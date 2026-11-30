@@ -25,7 +25,12 @@ sans Redis ni proxy.
 - En production, l'IP vient du routeur Scalingo (`trusted_proxies = {"hops":
   1}` dans `production.py`).
 - Les sources externes (OWASP CRS, DB-IP, Spamhaus, FireHOL, Tor, plages des
-  robots) sont mises à jour par un thread de fond, une instance à la fois.
+  robots) sont mises à jour par `cron.json` (`rempart_update_sources`), dans un
+  conteneur à part. Le planificateur interne est coupé : la mise à jour de
+  DB-IP monte à ~560 Mo et saturait le conteneur web de 512 Mo de dev
+  (502 le 30/11/2026). Premier chargement à la main après un déploiement
+  neuf : `python manage.py rempart_update_sources --source all --force` en
+  one-off de taille L.
 - Une purge quotidienne tourne par `cron.json` (`rempart_purge`) : événements
   gardés 30 jours, ledger 7 jours, compteurs 8 jours.
 
