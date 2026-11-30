@@ -13,6 +13,21 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
+# django-rempart (#641) : dépôt privé, la roue construite par
+# bin/rempart_wheel.sh est ajoutée à l'archive sous nitrates/vendor/ (secret
+# REMPART_DEPLOY_KEY). Rien n'est ajouté si ce commit n'embarque pas Rempart.
+ajouter_roue_rempart() {
+  local tar="$1" sha="$2" roue etape
+  roue="$(bash bin/rempart_wheel.sh "$sha" | tail -1)"
+  [ -n "$roue" ] || return 0
+  etape="$(mktemp -d)"
+  mkdir -p "$etape/nitrates/vendor"
+  cp "$roue" "$etape/nitrates/vendor/"
+  tar -rf "$tar" -C "$etape" "nitrates/$roue"
+  rm -rf "$etape"
+  echo "Roue ajoutée à l'archive : nitrates/$roue"
+}
+
 REF="${1:-HEAD}"
 SHA="$(git rev-parse "$REF")"
 ARCHIVE="/tmp/nitrates-${SHA}.tar.gz"
@@ -22,7 +37,9 @@ echo "== Deploiement de ${REF} (${SHA}) sur ${SCALINGO_APP} (${SCALINGO_REGION})
 # --prefix : Scalingo exige un tar avec un repertoire wrapper unique a la
 # racine. Sans prefixe, le deployeur echoue ("fail to handle tgz ... is a
 # directory"). Cf. deploy_dev_code.sh.
-git archive --format=tar.gz --prefix=nitrates/ -o "$ARCHIVE" "$SHA"
+git archive --format=tar --prefix=nitrates/ -o "${ARCHIVE%.gz}" "$SHA"
+ajouter_roue_rempart "${ARCHIVE%.gz}" "$SHA"
+gzip -f "${ARCHIVE%.gz}"
 ls -la "$ARCHIVE"
 
 # On etiquette le deploiement avec la ref lisible (tag) plutot que le sha nu,

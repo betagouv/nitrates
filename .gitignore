@@ -360,3 +360,6 @@ envergo/nitrates/specs/snapshot_miro/par_zar_grand_est/*/board.svg
 
 # Artefacts runtime du deploiement CI/CD (#50) — jamais commites
 _deploy_snapshot/
+
+# django-rempart, roue construite par bin/rempart_wheel.sh (#641)
+/vendor/

@@ -71,6 +71,7 @@ jobs:
       # --- 2. DEPLOY CODE : archive -> scalingo deploy ----------------------
       - name: Deploy code (archive)
         env:
+          REMPART_DEPLOY_KEY: ${{ secrets.REMPART_DEPLOY_KEY }}
           SCALINGO_API_TOKEN: ${{ secrets.SCALINGO_API_TOKEN }}
         run: bash .github/scripts/deploy_dev_code.sh "${{ github.sha }}"
 

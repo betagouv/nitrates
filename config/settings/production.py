@@ -413,4 +413,9 @@ SECURE_CSP_REPORT_ONLY = _CSP_POLICY
 
 RATELIMIT_IP_META_KEY = "HTTP_X_REAL_IP"
 
+# Rempart (#641) : le routeur Scalingo est le seul proxy devant Django, il
+# ajoute l'IP du client en dernière position de X-Forwarded-For. Une valeur
+# posée par le client lui-même reste en tête et n'est jamais prise en compte.
+REMPART["trusted_proxies"] = {"hops": 1}  # noqa: F405
+
 HASH_SALT_KEY = env.str("DJANGO_HASH_SALT_KEY")

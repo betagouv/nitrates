@@ -4,6 +4,16 @@ set -o errexit
 set -o pipefail
 set -o nounset
 
+# django-rempart (#641) vient d'un dépôt privé et n'est pas dans l'image : la
+# roue est construite sur le poste par bin/rempart_wheel.sh dans vendor/,
+# monté avec /app. Réinstallée à chaque démarrage (même numéro de version
+# possible d'un commit épinglé à l'autre).
+if ls vendor/django_rempart-*.whl >/dev/null 2>&1; then
+    pip install --quiet --root-user-action=ignore -r requirements/rempart.txt
+    pip install --quiet --root-user-action=ignore --no-deps --force-reinstall vendor/django_rempart-*.whl
+else
+    echo "django-rempart absent : lancer bin/rempart_wheel.sh sur le poste, puis redémarrer." >&2
+fi
 
 python manage.py migrate
 # `--threaded` : Werkzeug sert les requetes en parallele (1 thread par

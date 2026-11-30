@@ -9,6 +9,19 @@ from .base import env
 # (They are imported from .base)
 # flake8: noqa F405
 
+# Rempart (#641) : middleware retiré de la suite de tests (ses threads de fond
+# et son journal écriraient en base pendant les tests). Son intégration est
+# testée à part, dans envergo/nitrates/tests/test_rempart.py.
+# Nouvelles listes plutôt que des mutations : base.MIDDLEWARE et base.REMPART
+# restent ceux de la production, que ces tests relisent.
+MIDDLEWARE = [
+    m for m in MIDDLEWARE if m != "django_rempart.middleware.RempartMiddleware"
+]
+REMPART = {
+    **REMPART,
+    "modules": {**REMPART["modules"], "planificateur": {"mode": "off"}},
+}
+
 # GENERAL
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#secret-key
@@ -66,3 +79,6 @@ ADMIN_PASSWORD_LOGIN_DISABLED = False
 LOGGING.setdefault("loggers", {})
 LOGGING["loggers"]["envergo.petitions.demarches_simplifiees"] = {"level": "WARNING"}
 LOGGING["loggers"]["gql"] = {"level": "WARNING"}
+
+# Rempart (#641) : pas de proxy devant Django ici, REMOTE_ADDR est la bonne IP.
+SILENCED_SYSTEM_CHECKS = [*SILENCED_SYSTEM_CHECKS, "django_rempart.W001"]  # noqa: F405

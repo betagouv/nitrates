@@ -2,7 +2,8 @@
 
 REVERT_AT_MERGE_TIME_FOR_UPSTREAM_ENVERGO
 
-Ce fichier documente pourquoi `cron.json` est **vide** dans le fork nitrates.
+Ce fichier documente pourquoi `cron.json` ne porte plus les tâches d'Envergo
+amont dans le fork nitrates, et quelles tâches nitrates y figurent.
 L'explication vit ici et non dans `cron.json` : le format attendu par le
 Scalingo Scheduler ne prévoit que la clé `jobs`, et JSON n'accepte pas de
 commentaires.
@@ -64,3 +65,9 @@ Les futures tâches propres à nitrates viennent dans `cron.json`, format :
 
 Le Scheduler est activé automatiquement dès qu'un `cron.json` valide est
 présent à la racine ; un fichier avec `jobs: []` n'en planifie aucune.
+
+## Tâches nitrates en place
+
+| Tâche | Quand (UTC) | Rôle |
+|---|---|---|
+| `rempart_purge` | tous les jours à 03:17 | Rempart (#641) : supprime les événements de plus de 30 jours et le ledger des scores de plus de 7 jours (`REMPART["retention"]` dans `config/settings/base.py`). |

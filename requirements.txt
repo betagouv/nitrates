@@ -2,3 +2,6 @@
 # Do not modify by hand! Use pip-tools and requirements.in instead!
 
 -r requirements/production.txt
+
+# django-rempart (#641), hors pip-tools : voir requirements/rempart.txt.
+-r requirements/rempart.txt
