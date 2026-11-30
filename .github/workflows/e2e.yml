@@ -285,8 +285,16 @@ jobs:
         with:
           python-version: 3.12.8
 
+      # django-rempart (#641) : dépôt privé, roue construite au commit épinglé
+      # dans requirements/rempart.ref (clé de déploiement en lecture seule).
+      - name: Construire la roue django-rempart
+        env:
+          REMPART_DEPLOY_KEY: ${{ secrets.REMPART_DEPLOY_KEY }}
+          PYTHON: python
+        run: bash bin/rempart_wheel.sh
+
       - name: Install python dependencies
-        run: pip install -r requirements/local.txt
+        run: pip install -r requirements/local.txt -r requirements/rempart.txt
 
       - name: Setup Node
         uses: actions/setup-node@v7
