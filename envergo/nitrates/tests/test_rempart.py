@@ -98,6 +98,17 @@ def test_tout_est_en_observation():
             assert mode == "shadow", pack
 
 
+def test_sources_mises_a_jour_hors_des_workers_web():
+    """La mise à jour de DB-IP monte à ~560 Mo : jamais dans un worker web
+    (incident dev du 30/11/2026), toujours par cron.json."""
+    from pathlib import Path
+
+    assert base.REMPART["modules"]["planificateur"]["mode"] == "off"
+    cron = json.loads((Path(settings.ROOT_DIR) / "cron.json").read_text())
+    commandes = [job["command"] for job in cron["jobs"]]
+    assert any("rempart_update_sources --source all" in c for c in commandes)
+
+
 def test_proxy_scalingo_en_production():
     """Sans proxy en local ; derrière le routeur Scalingo en production
     (production.py ne s'importe pas sans les variables des environnements)."""

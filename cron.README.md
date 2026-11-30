@@ -71,3 +71,4 @@ présent à la racine ; un fichier avec `jobs: []` n'en planifie aucune.
 | Tâche | Quand (UTC) | Rôle |
 |---|---|---|
 | `rempart_purge` | tous les jours à 03:17 | Rempart (#641) : supprime les événements de plus de 30 jours et le ledger des scores de plus de 7 jours (`REMPART["retention"]` dans `config/settings/base.py`). |
+| `rempart_update_sources --source all` | tous les jours à 03:41 | Rempart (#641) : rafraîchit les sources dues selon leur fréquence (listes et plages de bots chaque jour, OWASP CRS chaque semaine, DB-IP chaque mois). Taille L : la base DB-IP monte à ~560 Mo, hors de portée d'un worker web. |

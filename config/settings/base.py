@@ -303,10 +303,12 @@ REMPART = {
             "mode": "shadow",
             "operators": ["google", "bing", "openai", "perplexity", "mistral"],
         },
-        # Mises à jour des sources (CRS hebdo, DB-IP mensuel, listes et plages
-        # de bots quotidiennes) par un thread de fond, une seule instance à la
-        # fois grâce à un verrou Postgres.
-        "planificateur": {"mode": "enforce"},
+        # Pas de mise à jour des sources dans les workers web : celle de DB-IP
+        # monte à ~560 Mo et a saturé le conteneur de 512 Mo de dev (502,
+        # 30/11/2026). Les sources (CRS hebdo, DB-IP mensuel, listes et plages
+        # de bots quotidiennes) sont rafraîchies par cron.json, dans un
+        # conteneur à part (rempart_update_sources).
+        "planificateur": {"mode": "off"},
     },
     # Purge quotidienne par cron.json (rempart_purge).
     "retention": {"events": "30d", "ledger": "7d"},
