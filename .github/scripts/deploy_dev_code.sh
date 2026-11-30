@@ -20,6 +20,10 @@ ajouter_roue_rempart() {
   etape="$(mktemp -d)"
   mkdir -p "$etape/nitrates/vendor"
   cp "$roue" "$etape/nitrates/vendor/"
+  # Le dossier d'abord, puis la roue : git archive ne contient pas vendor/
+  # (ignoré par git) et l'extraction de Scalingo ne crée pas les dossiers
+  # parents ("open .../vendor/<roue>: no such file or directory").
+  tar -rf "$tar" -C "$etape" --no-recursion "nitrates/vendor"
   tar -rf "$tar" -C "$etape" "nitrates/$roue"
   rm -rf "$etape"
   echo "Roue ajoutée à l'archive : nitrates/$roue"
