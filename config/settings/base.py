@@ -216,6 +216,102 @@ MIDDLEWARE = [
     "envergo.petitions.middleware.HandleInvitationTokenMiddleware",
 ]
 
+# REMPART (carte #641)
+# ------------------------------------------------------------------------------
+# Défense active (betagouv/django-rempart) : limitation de débit partagée,
+# score et bannissement d'IP, inspection des requêtes (packs maison et OWASP
+# CRS), réputation d'IP, pays, bots vérifiés. Tout part en OBSERVATION
+# (« shadow ») : Rempart journalise ce qu'il aurait bloqué, ne bloque rien.
+# Le passage en blocage se fait module par module depuis l'admin (page
+# Protection), une fois les faux positifs vérifiés sur le trafic réel.
+#
+# L'app reste installée dans tous les cas (tables, admin). Le middleware est
+# retiré si DJANGO_REMPART_ENABLED=False : coupe-circuit sans redéploiement de
+# code, il suffit de changer la variable et de redémarrer.
+REMPART_ENABLED = env.bool("DJANGO_REMPART_ENABLED", default=True)
+INSTALLED_APPS += ["django_rempart"]
+if REMPART_ENABLED:
+    # Après AuthenticationMiddleware : Rempart reconnaît l'équipe connectée
+    # (staff), dont le trafic est journalisé sans remplir la file « À
+    # examiner ». Avant RequireLoginEverywhere : les requêtes anonymes
+    # redirigées par le verrou sont inspectées elles aussi. WhiteNoise sert
+    # les statiques plus haut, Rempart ne les voit pas.
+    MIDDLEWARE.insert(
+        MIDDLEWARE.index("django.contrib.auth.middleware.AuthenticationMiddleware") + 1,
+        "django_rempart.middleware.RempartMiddleware",
+    )
+
+REMPART = {
+    # Sans proxy devant Django (local), seule REMOTE_ADDR fait foi. Sur
+    # Scalingo, production.py déclare le routeur comme proxy de confiance.
+    "trusted_proxies": {},
+    # Base indisponible : on laisse passer, on journalise.
+    "fail_mode": "open",
+    "modules": {
+        "ratelimit": {
+            "mode": "shadow",
+            "rules": [
+                # Formulaire de retour : seul POST public du simulateur.
+                {"path": "/api/retour/", "method": "POST", "key": "ip", "rate": "10/m"},
+                # Connexion ProConnect (admin).
+                {"path": "/oidc/", "key": "ip", "rate": "30/m"},
+                # Couches cartographiques, les plus coûteuses côté Postgres.
+                {"path": "/geojson/", "key": "ip", "rate": "120/m"},
+                {"path": "*", "key": "ip", "rate": "300/m"},
+                {"path": "*", "key": "subnet24", "rate": "1500/m"},
+            ],
+        },
+        "ban": {"mode": "shadow", "threshold": 100, "half_life_seconds": 3600},
+        "regex": {
+            "mode": "shadow",
+            "paranoia": 1,
+            # Packs maison et OWASP CRS : tous en observation.
+            "packs": {
+                pack: "shadow"
+                for pack in (
+                    "sqli",
+                    "xss",
+                    "ssti",
+                    "cmdi",
+                    "traversal",
+                    "ssrf_oast",
+                    "log4shell",
+                    "sensitive_probe",
+                    "tool_signature",
+                    "http_method",
+                )
+            },
+            "crs_paranoia": 1,
+            "crs_default_mode": "shadow",
+            "crs_version": "v4.30.0",
+        },
+        # Couche positive : contrat déclaré sur /api/retour/ (views_retour).
+        "meurtriere": {"mode": "shadow", "schema_mode": "shadow"},
+        "reputation": {
+            "mode": "shadow",
+            "lists": {
+                "spamhaus_drop": "ban",
+                "firehol_l1": {"signal": 40},
+                "tor_exits": "shadow",
+            },
+        },
+        # Aucun pays bloqué tant que le trafic réel n'a pas été observé.
+        "pays": {"mode": "shadow", "blocked_countries": [], "action": "ban"},
+        # Robots d'indexation et assistants IA : le simulateur leur est ouvert
+        # (robots.txt, llms.txt), Rempart vérifie qu'ils sont authentiques.
+        "saufconduit": {
+            "mode": "shadow",
+            "operators": ["google", "bing", "openai", "perplexity", "mistral"],
+        },
+        # Mises à jour des sources (CRS hebdo, DB-IP mensuel, listes et plages
+        # de bots quotidiennes) par un thread de fond, une seule instance à la
+        # fois grâce à un verrou Postgres.
+        "planificateur": {"mode": "enforce"},
+    },
+    # Purge quotidienne par cron.json (rempart_purge).
+    "retention": {"events": "30d", "ledger": "7d"},
+}
+
 # STATIC
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#static-root

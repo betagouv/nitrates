@@ -14,9 +14,34 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_POST
 from django.views.generic import View
 from django_ratelimit.decorators import ratelimit
+from django_rempart.meurtriere.schema import FieldSpec, ViewSchema
 
 from envergo.nitrates.forms_retour import RetourUtilisateurForm
 from envergo.nitrates.models_retour import RetourUtilisateur
+
+# Contrat de l'endpoint pour Rempart (#641, couche positive) : méthode, type
+# de contenu, clés attendues et bornes, tirés des trois scripts du front
+# (feedback_popup.js, bug_floater.js, region_alerte.js). Une clé inconnue, un
+# type inattendu ou un texte trop long est journalisé comme écart de schéma ;
+# en observation, la requête passe quand même et la vue la valide comme avant.
+RETOUR_SCHEMA = ViewSchema(
+    methods=("POST",),
+    content_type="application/json",
+    fields={
+        "type": FieldSpec(
+            type=str, pattern=r"^(feedback|bug|interet_region)$", required=False
+        ),
+        "note": FieldSpec(type=int, required=False),
+        # 4 000 : maxlength du champ « bug », le plus long des deux formulaires.
+        "commentaire": FieldSpec(type=str, max_length=4000, required=False),
+        "email": FieldSpec(type=str, max_length=254, required=False),
+        "consentement_email": FieldSpec(type=bool, required=False),
+        "region_code": FieldSpec(type=str, pattern=r"^[0-9]{0,3}$", required=False),
+        "contexte": FieldSpec(type=dict, required=False),
+        # Rattachement de l'email à un retour déjà envoyé.
+        "retour_id": FieldSpec(type=int, required=False),
+    },
+)
 
 
 @method_decorator(
@@ -36,6 +61,13 @@ class RetourUtilisateurCreateView(View):
     Réponses : 201 {ok:true, id}, 400 {ok:false, errors}, 415 si non-JSON.
     Protégé par CSRF (le front envoie le token dans l'en-tête X-CSRFToken).
     """
+
+    @classmethod
+    def as_view(cls, **initkwargs):
+        view = super().as_view(**initkwargs)
+        # Lu par RempartMiddleware.process_view.
+        view.rempart_schema = RETOUR_SCHEMA
+        return view
 
     def post(self, request, *args, **kwargs):
         content_type = (request.content_type or "").split(";")[0].strip()

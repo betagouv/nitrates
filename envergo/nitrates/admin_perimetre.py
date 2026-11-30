@@ -34,6 +34,10 @@ PERIMETRE = {
     "moulinette": {"Regulation", "Criterion", "Perimeter"},
     # Rapports de violation CSP envoyés par les navigateurs (sécurité).
     "analytics": {"CSPReport"},
+    # Défense active (#641) : Rempart gère lui-même ce qu'il montre dans la
+    # barre latérale (un groupe, ses tables brutes passent par « Données
+    # techniques »).
+    "django_rempart": None,
 }
 
 

@@ -148,3 +148,6 @@ ENV_NAME = "local"
 ADMIN_PASSWORD_LOGIN_DISABLED = env.bool(
     "DJANGO_ADMIN_PASSWORD_LOGIN_DISABLED", default=False
 )
+
+# Rempart (#641) : pas de proxy devant Django ici, REMOTE_ADDR est la bonne IP.
+SILENCED_SYSTEM_CHECKS = [*SILENCED_SYSTEM_CHECKS, "django_rempart.W001"]  # noqa: F405

@@ -108,6 +108,7 @@ jobs:
 
       - name: Redeployer la version cible
         env:
+          REMPART_DEPLOY_KEY: ${{ secrets.REMPART_DEPLOY_KEY }}
           SCALINGO_API_TOKEN: ${{ secrets.SCALINGO_API_TOKEN }}
           SCALINGO_REGION: ${{ steps.cible.outputs.region }}
           SCALINGO_APP: ${{ steps.cible.outputs.app }}

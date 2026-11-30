@@ -25,6 +25,13 @@ ALLOWED_HOSTS = env.list(
     default=["localhost", "127.0.0.1"],
 )
 
+# Rempart (#641) reste actif pendant les e2e (en observation, il ne bloque
+# rien), mais sans planificateur : aucun téléchargement de sources en CI.
+REMPART = {  # noqa: F405
+    **REMPART,  # noqa: F405
+    "modules": {**REMPART["modules"], "planificateur": {"mode": "off"}},  # noqa: F405
+}
+
 # CACHES
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#caches
@@ -79,3 +86,6 @@ LANGUAGE_CODE = "en-us"  # TODO: I force it in english because I can't achieve t
 # F1 : base.py ferme le form mot de passe par defaut. En CI on le REOUVRE
 # (les tests ciblant le 403 posent le flag a True explicitement).
 ADMIN_PASSWORD_LOGIN_DISABLED = False
+
+# Rempart (#641) : pas de proxy devant Django ici, REMOTE_ADDR est la bonne IP.
+SILENCED_SYSTEM_CHECKS = [*SILENCED_SYSTEM_CHECKS, "django_rempart.W001"]  # noqa: F405

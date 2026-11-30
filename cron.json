@@ -1,3 +1,5 @@
 {
-  "jobs": []
+  "jobs": [
+    { "command": "17 3 * * * python manage.py rempart_purge", "size": "S" }
+  ]
 }

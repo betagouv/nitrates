@@ -36,7 +36,12 @@ def test_registre_limite_au_perimetre():
     assert apps <= set(PERIMETRE)
     for app in ("petitions", "evaluations", "hedges", "pages", "urlmappings"):
         assert app not in apps
-    noms = {m.__name__ for m in admin.site._registry}
+    # Rempart (#641) a son propre modèle Event : on raisonne hors de son app.
+    noms = {
+        m.__name__
+        for m in admin.site._registry
+        if m._meta.app_label != "django_rempart"
+    }
     assert {"Regulation", "Criterion", "Map", "Zone", "CSPReport"} <= noms
     assert not {"ConfigHaie", "Line", "Event", "Site"} & noms
 
