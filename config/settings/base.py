@@ -250,6 +250,12 @@ REMPART = {
     "modules": {
         "ratelimit": {
             "mode": "shadow",
+            # Nombre total de workers gunicorn de la flotte, qui borne le
+            # dépassement des seuils entre workers. Prod et staging : 2
+            # conteneurs de 2 workers, et l'autoscaler de la prod peut en
+            # ajouter. Surestimer ne coûte que quelques requêtes SQL de plus
+            # près du seuil ; sous-estimer laisse fuir la limite.
+            "workers": 8,
             "rules": [
                 # Formulaire de retour : seul POST public du simulateur.
                 {"path": "/api/retour/", "method": "POST", "key": "ip", "rate": "10/m"},
@@ -279,8 +285,22 @@ REMPART = {
                     "sensitive_probe",
                     "tool_signature",
                     "http_method",
+                    # Sondes visant d'autres piles que la nôtre (Rempart
+                    # 0.2.0rc2) : PHP, Java, ASP, archives et sauvegardes,
+                    # fichiers de configuration, /.well-known/ hors liste,
+                    # API de LLM, outils d'infrastructure, méthodes hors liste.
+                    "foreign_stack",
+                    "backup_file",
+                    "config_file",
+                    "well_known",
+                    "llm_probe",
+                    "infra_probe",
+                    "method_allowlist",
                 )
             },
+            # Le serveur MCP (flag NITRATES_MCP) accepte DELETE pour clore une
+            # session. Le reste du site : GET, HEAD, POST, OPTIONS.
+            "allowed_methods_by_path": {"/mcp": ["DELETE"]},
             "crs_paranoia": 1,
             "crs_default_mode": "shadow",
             "crs_version": "v4.30.0",

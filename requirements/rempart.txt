@@ -2,7 +2,7 @@
 # Pas sur PyPI : la roue est construite par bin/rempart_wheel.sh dans vendor/
 # à partir du commit épinglé dans requirements/rempart.ref. Pour monter de
 # version : changer le commit dans rempart.ref et le nom de la roue ici.
-./vendor/django_rempart-0.2.0rc1-py3-none-any.whl
+./vendor/django_rempart-0.2.0rc2-py3-none-any.whl
 # Moteur d'expressions régulières en temps linéaire (pas de ReDoS) pour les
 # règles de Rempart et de l'OWASP CRS. Version du 05/11/2025.
 google-re2==1.1.20251105
