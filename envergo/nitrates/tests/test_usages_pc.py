@@ -94,3 +94,116 @@ def test_situations_suit_un_renvoi_arbre_cible_avec_patch():
 
 def test_situations_sans_arbre_cible_ignore_le_renvoi_arbre():
     assert list(situations(PAR)) == []
+
+
+# ─── Avec la base : arbres actifs, PC, fiche admin ─────────────────────────
+
+import copy  # noqa: E402
+
+import pytest  # noqa: E402
+from django.test import Client  # noqa: E402
+from django.urls import reverse  # noqa: E402
+
+from envergo.nitrates.models import CodePrescription, DecisionTree  # noqa: E402
+from envergo.nitrates.yaml_admin.usages_pc import (  # noqa: E402
+    feuilles_ou_apparait,
+    url_editeur,
+)
+from envergo.users.models import User  # noqa: E402
+
+
+def _pan_avec(codes):
+    pan = copy.deepcopy(PAN)
+    pan["arbre"]["noeud"]["branches"][0]["noeud"]["branches"][0]["regle"][
+        "code_prescription"
+    ] = codes
+    return pan
+
+
+@pytest.fixture
+def arbres_usages(db):
+    DecisionTree.objects.filter(status=DecisionTree.STATUS_ACTIVE).update(
+        status=DecisionTree.STATUS_ARCHIVE
+    )
+    for ident in ("pc4", "pc12", "pc14"):
+        CodePrescription.objects.get_or_create(identifiant=ident)
+    CodePrescription.objects.create(
+        identifiant="pc_x", scope="region", region_code="84", plafond=True
+    )
+    CodePrescription.objects.create(
+        identifiant="pc12_decl_84",
+        scope="region",
+        region_code="84",
+        variante_de=CodePrescription.objects.get(identifiant="pc12"),
+    )
+    pan = DecisionTree.objects.create(
+        name="pan usages",
+        status=DecisionTree.STATUS_ACTIVE,
+        weight=1,
+        contenu=_pan_avec(["pc4", "pc12"]),
+    )
+    par = DecisionTree.objects.create(
+        name="par usages",
+        status=DecisionTree.STATUS_ACTIVE,
+        scope=DecisionTree.SCOPE_REGION,
+        region_code="84",
+        weight=10,
+        contenu=copy.deepcopy(PAR),
+    )
+    return pan, par
+
+
+def test_pc_regionale_autonome_atteinte_par_le_patch_du_par(arbres_usages):
+    pan, par = arbres_usages
+    usages = feuilles_ou_apparait(CodePrescription.objects.get(identifiant="pc_x"))
+    assert [u["arbre"].pk for u in usages] == [par.pk]
+    feuilles = usages[0]["feuilles"]
+    assert [f["regle_id"] for f in feuilles] == ["r_ii"]
+    assert feuilles[0]["arbre_feuille"].pk == pan.pk
+    assert f"tree_id={pan.pk}" in feuilles[0]["url_editeur"]
+
+
+def test_declinaison_regionale_vue_sur_les_feuilles_du_pan(arbres_usages):
+    pan, _ = arbres_usages
+    decl = CodePrescription.objects.get(identifiant="pc12_decl_84")
+    usages = feuilles_ou_apparait(decl)
+    feuilles = [f for u in usages if u["arbre"].pk == pan.pk for f in u["feuilles"]]
+    assert {f["regle_id"] for f in feuilles} == {"r_ii"}
+    assert all(not f["citee"] for f in feuilles)
+
+
+def test_pc_nationale_et_pc_absente(arbres_usages):
+    pan, par = arbres_usages
+    usages = feuilles_ou_apparait(CodePrescription.objects.get(identifiant="pc14"))
+    # Sur le PAN, et sur le PAR qui y renvoie (le patch pc12 -> pc_x ne touche
+    # pas pc14, pose par le renvoi interne au PAN).
+    assert [u["arbre"].pk for u in usages] == [pan.pk, par.pk]
+    assert all(f["via_renvoi"] for u in usages for f in u["feuilles"])
+    orpheline = CodePrescription.objects.create(identifiant="pc_orpheline")
+    assert feuilles_ou_apparait(orpheline) == []
+
+
+def test_url_editeur_deplie_jusqu_a_la_regle():
+    url = url_editeur(7, ("n_zvn", "q_fert"), "r_ii")
+    assert url.startswith("/admin/nitrates/arbre-decision/?tree_id=7&mode=lecture")
+    assert "expand=n_zvn%2Fq_fert%2Fr_ii" in url
+    assert url.endswith("#node-n_zvnq_fertr_ii")
+
+
+def test_fiche_admin_affiche_les_feuilles(arbres_usages):
+    user = User.objects.create(
+        email="ops@test.local", is_staff=True, is_superuser=True, is_active=True
+    )
+    client = Client()
+    client.force_login(user)
+    pc = CodePrescription.objects.get(identifiant="pc14")
+    resp = client.get(reverse("admin:nitrates_codeprescription_change", args=[pc.pk]))
+    assert resp.status_code == 200
+    html = resp.content.decode()
+    assert "Feuilles des arbres actifs" in html
+    assert "<code>r_ii</code>" in html
+    orpheline = CodePrescription.objects.create(identifiant="pc_orpheline")
+    resp = client.get(
+        reverse("admin:nitrates_codeprescription_change", args=[orpheline.pk])
+    )
+    assert "ne s'affiche sur aucune feuille" in resp.content.decode()
