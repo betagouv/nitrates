@@ -96,6 +96,41 @@
       </div>
     {% endif %}
 
+    {% if branche.renvoi_arbre %}
+      <div class="yaml-tree__form-row">
+        <label class="yaml-tree__form-label">
+          <span>renvoi vers l'arbre</span>
+          <select name="renvoi_arbre_new">
+            {% for s in scopes_renvoi_arbre %}
+              <option value="{{ s }}" {% if s == branche.renvoi_arbre %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+      <div class="yaml-tree__form-row">
+        <label class="yaml-tree__form-label"
+               title="Optionnel : id du nœud de l'arbre cible où atterrir directement. Vide = re-parcours depuis sa racine.">
+          <span>nœud cible</span>
+          <input type="text"
+                 name="noeud_cible"
+                 value="{{ branche.noeud_cible|default_if_none:'' }}"
+                 placeholder="ex: q_cine_apres_0101_fertilisant"
+                 style="font-family:ui-monospace,monospace">
+        </label>
+      </div>
+      <div class="yaml-tree__form-row">
+        <label class="yaml-tree__form-label"
+               title="Optionnel : remplace des codes de prescription sur la feuille atteinte dans l'arbre cible. Une règle par ligne, format 'pcX -> pcY'. Vide = pas de patch.">
+          <span>patch prescription (remap, 1 par ligne)</span>
+          <textarea name="patch_pc"
+                    rows="2"
+                    placeholder="pc12 -> pc_12_cine_aura"
+                    style="width:100%;
+                           font-family:ui-monospace,monospace">{{ patch_pc_text }}</textarea>
+        </label>
+      </div>
+    {% endif %}
+
     <div class="yaml-tree__form-actions">
       <button type="submit" class="yaml-admin__btn yaml-admin__btn--primary">Enregistrer</button>
       <button type="button"

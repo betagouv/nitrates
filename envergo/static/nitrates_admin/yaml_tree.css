@@ -1193,6 +1193,13 @@ details[open] > summary.yaml-tree__row::before {
 
 /* Cible d'un renvoi vers : on la garde visible (utile au juriste pour
    suivre le flux). Pas de grisage. */
+/* Bloc renvoi (renvoi_vers / renvoi_arbre + noeud cible, remap, patch) :
+   ses badges restent groupes et ne se coupent jamais au milieu d'un code
+   ("→" d'un cote, "national" de l'autre). */
+.yaml-tree__renvoi .yaml-tag {
+  white-space: nowrap;
+}
+
 .yaml-tree__renvoi-target {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.85rem;
@@ -1200,6 +1207,7 @@ details[open] > summary.yaml-tree__row::before {
   background: #f5f7fb;
   padding: 0.05rem 0.35rem;
   border-radius: 3px;
+  white-space: nowrap;
 }
 
 /* Ids techniques (q_, n_, r_) revealed au survol/focus de la ligne. */
@@ -1510,9 +1518,11 @@ details[open] > summary.yaml-tree__row::before {
 
 .yaml-tree__renvoi {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.3rem 0.5rem;
   padding: 0.3rem 0;
+  min-width: 0;
 }
 
 .yaml-tree__badge {

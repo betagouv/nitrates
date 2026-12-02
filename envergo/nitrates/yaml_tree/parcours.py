@@ -208,6 +208,11 @@ class RenvoiArbre:
     # re-parcourir depuis la racine, l'evaluateur descend directement a ce noeud.
     # None = comportement historique (re-parcours depuis la racine).
     noeud_cible: str | None = None
+    # Patch optionnel des codes de prescription de la feuille finalement
+    # atteinte dans l'arbre cible (meme format que sur renvoi_vers :
+    # {"code_prescription": {pc12: pc_x}}). Permet a un PAR de renvoyer au PAN
+    # en changeant seulement les PC, sans recopier les feuilles.
+    patch: dict[str, Any] = field(default_factory=dict)
 
 
 class ParcoursError(Exception):
@@ -361,6 +366,7 @@ def _descendre_branche(
             chemin_partiel=chemin + [f"renvoi_arbre:{scope_cible}"],
             remap_contexte=dict(remap),
             noeud_cible=noeud_cible,
+            patch=dict(branche.get("patch") or {}),
         )
     if "renvoi_vers" in branche:
         cible_id = branche["renvoi_vers"]
@@ -387,7 +393,7 @@ def _descendre_branche(
         # changeant que les PC, sans dupliquer toutes les feuilles.
         patch = branche.get("patch")
         if patch and isinstance(res, Resultat):
-            _appliquer_patch(res, patch)
+            appliquer_patch(res, patch)
         return res
     raise ParcoursError(
         f"branche sans noeud/regle/renvoi_vers/renvoi_arbre : {branche!r}"
@@ -590,8 +596,9 @@ def _faire_resultat(
     )
 
 
-def _appliquer_patch(res: "Resultat", patch: dict) -> None:
-    """Applique un patch d'une branche renvoi_vers sur la feuille atteinte.
+def appliquer_patch(res: "Resultat", patch: dict) -> None:
+    """Applique un patch d'une branche renvoi_vers ou renvoi_arbre sur la
+    feuille atteinte.
 
     Aujourd'hui : remap des codes de prescription par valeur
     (`patch['code_prescription'] = {pc12: pc14}`). On ne touche que si la

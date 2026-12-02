@@ -674,3 +674,103 @@ def test_renvoi_arbre_vers_scope_absent_non_disponible(cascade_renvoi_scope_abse
 
     ev = _evaluateur(occupation_sol="prairie")
     assert ev.result == RESULTS.non_disponible
+
+
+# ─── renvoi_arbre AVEC patch des codes de prescription ─────────────────────
+
+
+def _poser_codes(tree, regle_id, codes):
+    """Pose `codes` sur la regle `regle_id` du contenu de `tree`."""
+
+    def walk(n):
+        if isinstance(n, dict):
+            if n.get("id") == regle_id:
+                n["code_prescription"] = codes
+            for v in n.values():
+                walk(v)
+        elif isinstance(n, list):
+            for v in n:
+                walk(v)
+
+    walk(tree.contenu)
+    tree.save()
+
+
+@pytest.fixture
+def cascade_patch(db):
+    """PAR renvoie au PAN (noeud_cible) avec un patch pc_test_base -> pc_x : la
+    feuille du PAN porte deux codes, le PAR veut afficher pc_x a la place de
+    pc_test_base sans recopier la feuille. Codes hors referentiel : la
+    selection geo les laisse tels quels, le test ne voit que le patch."""
+    _poser_pan_et_par_renvoi(remap=None, noeud_cible="q_printemps_fert")
+    _poser_codes(
+        DecisionTree.objects.get(name="pan"),
+        "r_pan_printemps_type_II",
+        ["pc_test_autre", "pc_test_base"],
+    )
+    par = DecisionTree.objects.get(name="par")
+
+    def walk(n):
+        if isinstance(n, dict):
+            if n.get("renvoi_arbre") == "national":
+                n["patch"] = {"code_prescription": {"pc_test_base": "pc_x"}}
+            for v in n.values():
+                walk(v)
+        elif isinstance(n, list):
+            for v in n:
+                walk(v)
+
+    walk(par.contenu)
+    par.save()
+
+
+def test_renvoi_arbre_patch_remappe_les_codes_de_la_feuille_pan(cascade_patch):
+    ev = _evaluateur(
+        occupation_sol="culture_principale",
+        sous_culture="autres_cultures",
+        type_fertilisant="type_II",
+    )
+    assert ev.regle is not None
+    assert ev.regle.regle_id == "r_pan_printemps_type_II"
+    assert list(ev.regle.codes_prescription) == ["pc_test_autre", "pc_x"]
+
+
+def test_renvoi_arbre_sans_patch_garde_les_codes_du_pan(cascade_noeud_cible):
+    _poser_codes(
+        DecisionTree.objects.get(name="pan"),
+        "r_pan_printemps_type_II",
+        ["pc_test_autre", "pc_test_base"],
+    )
+    ev = _evaluateur(
+        occupation_sol="culture_principale",
+        sous_culture="autres_cultures",
+        type_fertilisant="type_II",
+    )
+    assert list(ev.regle.codes_prescription) == ["pc_test_autre", "pc_test_base"]
+
+
+def test_patch_sur_renvoi_arbre_parcours():
+    """Le parcours remonte le patch avec le RenvoiArbre."""
+    from envergo.nitrates.yaml_tree.parcours import RenvoiArbre, parcours
+
+    arbre = {
+        "arbre": {
+            "noeud": {
+                "type_noeud": "formulaire",
+                "id": "q",
+                "champ": "c",
+                "niveau": "culture",
+                "texte": "?",
+                "branches": [
+                    {
+                        "valeur": "a",
+                        "renvoi_arbre": "national",
+                        "patch": {"code_prescription": {"pc_test_base": "pc_x"}},
+                    }
+                ],
+            }
+        }
+    }
+    res = parcours(arbre, {"c": "a"})
+    assert isinstance(res, RenvoiArbre)
+    assert res.patch == {"code_prescription": {"pc_test_base": "pc_x"}}

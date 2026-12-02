@@ -93,6 +93,19 @@ Variables : branche, is_editing, tree (en mode edit), parent_path, valeur.{% end
               title="Atterrissage direct à ce nœud dans l'arbre cible (renvoi ciblé)">
         @ {{ branche.noeud_cible }}</code>
       {% endif %}
+      {% if branche.patch.code_prescription %}
+        <span class="yaml-tag tag-renvoi"
+              title="Patch : remplace ces codes de prescription sur la feuille atteinte dans l'arbre cible">
+          <span class="yaml-tag__icon" aria-hidden="true">🩹</span>
+          <span class="yaml-tag__label">patch PC</span>
+        </span>
+        <code class="yaml-tree__renvoi-target">
+          {% for src, dst in branche.patch.code_prescription.items %}
+            {{ src }}→{{ dst }}
+            {% if not forloop.last %},{% endif %}
+          {% endfor %}
+        </code>
+      {% endif %}
       {% if branche.remap_contexte %}
         <span class="yaml-tag tag-renvoi"
               title="Remappe des champs du contexte avant le renvoi : {% for k, v in branche.remap_contexte.items %}{{ k }}={{ v }}{% if not forloop.last %}, {% endif %}{% endfor %}">

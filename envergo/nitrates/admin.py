@@ -630,7 +630,25 @@ class CodePrescriptionAdmin(
     autocomplete_fields = ("note_reglementaire", "variante_de")
     filter_horizontal = ("composants_fusion",)
     ordering = ("ordre_affichage", "identifiant")
-    readonly_fields = ("apercu_rendu", "historique_revisions")
+    readonly_fields = ("apercu_rendu", "feuilles_arbres_actifs", "historique_revisions")
+
+    @admin.display(description="Feuilles des arbres actifs")
+    def feuilles_arbres_actifs(self, obj):
+        """Feuilles des arbres actifs sur lesquelles cette PC s'affiche, y
+        compris par fusion ou declinaison (une PC regionale n'est citee par
+        aucun arbre)."""
+        if not obj or not obj.pk:
+            return "— (enregistrer d'abord)"
+        from django.template.loader import render_to_string
+
+        from envergo.nitrates.yaml_admin.usages_pc import feuilles_ou_apparait
+
+        return mark_safe(
+            render_to_string(
+                "admin/nitrates/codeprescription/_feuilles_arbres.html",
+                {"usages": feuilles_ou_apparait(obj)},
+            )
+        )
 
     @admin.display(description="Contenu riche", boolean=True)
     def a_du_contenu_riche(self, obj):
