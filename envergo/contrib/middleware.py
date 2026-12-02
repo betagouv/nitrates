@@ -82,6 +82,7 @@ class RequireLoginEverywhere:
       - /healthcheck/  (sonde Scalingo, si on en ajoute une)
       - robots.txt, sitemap.xml, llms.txt  (referencement, cf.
         CHEMINS_SEO_PUBLICS)
+      - /csp/reports/  (rapports CSP des navigateurs)
     """
 
     def __init__(self, get_response):
@@ -99,6 +100,13 @@ class RequireLoginEverywhere:
         # doit rester lisible par un anonyme meme en lockdown, c'est tout
         # son interet.
         if path in ("/.well-known/security.txt", "/security.txt"):
+            return True
+        # Rapports CSP des navigateurs : envoyés sans session, depuis toutes
+        # les pages. Sans cet exempt, le lockdown les redirige vers la
+        # connexion et ils sont perdus (701 sur 706 en prod la semaine du
+        # 23/11/2026). La vue est déjà exemptée du CSRF et limitée à 50/min
+        # par IP (envergo.analytics.views.CSPReportView).
+        if path == "/csp/reports/":
             return True
         # Sonde infra (carte #111) : doit rester lisible pendant un incident,
         # y compris quand l'auth elle-meme rame. La route n'existe que si
