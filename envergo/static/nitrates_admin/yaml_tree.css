@@ -1191,8 +1191,6 @@ details[open] > summary.yaml-tree__row::before {
   cursor: pointer;
 }
 
-/* Cible d'un renvoi vers : on la garde visible (utile au juriste pour
-   suivre le flux). Pas de grisage. */
 /* Bloc renvoi (renvoi_vers / renvoi_arbre + noeud cible, remap, patch) :
    ses badges restent groupes et ne se coupent jamais au milieu d'un code
    ("→" d'un cote, "national" de l'autre). */
@@ -1200,6 +1198,8 @@ details[open] > summary.yaml-tree__row::before {
   white-space: nowrap;
 }
 
+/* Cible d'un renvoi vers : on la garde visible (utile au juriste pour
+   suivre le flux). Pas de grisage. */
 .yaml-tree__renvoi-target {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.85rem;
