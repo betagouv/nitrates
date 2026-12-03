@@ -51,6 +51,7 @@ from envergo.nitrates.yaml_tree import (
     resoudre_codes_prescription,
     select_active_trees,
 )
+from envergo.nitrates.yaml_tree.parcours import appliquer_patch
 
 # Mapping regle.type (YAML) -> RESULTS Envergo.
 TYPE_REGLE_TO_RESULT = {
@@ -141,6 +142,10 @@ class ArbreDecisionEvaluator(CriterionEvaluator):
         # `noeud_depart` = id d'atterrissage pour un arbre atteint via renvoi
         # cible (la collecte des QC doit demarrer la, pas a la racine).
         self._arbres_traverses: list[tuple[dict, str | None]] = []
+        # Patchs de codes portes par les renvoi_arbre traverses, dans l'ordre
+        # de la cascade. Appliques a la feuille finale, le plus proche d'elle
+        # d'abord (comme des renvoi_vers imbriques).
+        self._patches_renvoi: list[dict] = []
 
         # CASCADE d'overrides (cf. plan LOT 1b) : les arbres sont tries par
         # poids decroissant [ZAR, PAR, PAN]. On tente le plus specifique
@@ -210,6 +215,8 @@ class ArbreDecisionEvaluator(CriterionEvaluator):
                 # parcouru A PARTIR de ce noeud (pas de sa racine) au prochain
                 # tour de boucle.
                 noeud_depart_prochain = issue.noeud_cible
+                if issue.patch:
+                    self._patches_renvoi.append(issue.patch)
                 restants = [a for a in restants if a.scope != issue.scope_cible]
                 restants.insert(0, cible)
                 continue
@@ -448,6 +455,10 @@ class ArbreDecisionEvaluator(CriterionEvaluator):
         # par fallback de cascade en Grand Est affiche la version Grand Est.
         # Tout l'aval (drawer, plafonds inline, calendrier, JSON) consomme
         # res.codes_prescription : on remappe ici, une seule fois.
+        # Patch d'un renvoi_arbre (ex PAR -> PAN, pc12 -> PC regionale
+        # autonome) : avant la selection geo, comme un patch de renvoi_vers.
+        for patch in reversed(self._patches_renvoi):
+            appliquer_patch(res, patch)
         codes_feuille = list(res.codes_prescription)
         if codes_feuille:
             referentiel = load_referentiels().get("codes_prescription", {})

@@ -1037,16 +1037,20 @@ def _check_references_referentiels(arbre: dict, referentiels: dict) -> list[str]
     for branche in _walk_branches(arbre):
         patch = branche.get("patch") if isinstance(branche, dict) else None
         remap = (patch or {}).get("code_prescription") or {}
+        if isinstance(branche, dict) and branche.get("renvoi_arbre"):
+            cible = f"renvoi_arbre '{branche.get('renvoi_arbre')}'"
+        else:
+            cible = f"renvoi_vers '{(branche or {}).get('renvoi_vers')}'"
         for src, dst in remap.items():
             for pc in (src, dst):
                 if pc not in codes_pc:
                     errors.append(
-                        f"[reference] patch renvoi_vers '{branche.get('renvoi_vers')}'"
+                        f"[reference] patch {cible}"
                         f" : code_prescription '{pc}' inconnu dans le référentiel (DB)"
                     )
                 elif _pc_declinaison_de(referentiels, pc):
                     errors.append(
-                        f"[reference] patch renvoi_vers '{branche.get('renvoi_vers')}'"
+                        f"[reference] patch {cible}"
                         f" : code_prescription '{pc}' est une déclinaison "
                         f"géographique — remapper entre PC de base, la "
                         f"déclinaison est choisie selon la géo (#147)"

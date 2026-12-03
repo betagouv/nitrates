@@ -794,6 +794,7 @@ class EditBrancheView(View):
                 ),
                 "valeur_choices": _branche_value_choices(tree.contenu, parent_path),
                 "patch_pc_text": patch_pc_text,
+                "scopes_renvoi_arbre": _SCOPES_RENVOI_ARBRE,
             },
         )
 
@@ -947,6 +948,23 @@ class EditBrancheView(View):
                     branche["patch"] = {"code_prescription": remap}
                 else:
                     branche.pop("patch", None)
+            # renvoi_arbre : arbre cible, noeud d'atterrissage et patch des
+            # codes de la feuille atteinte dans l'arbre cible. Le remap de
+            # contexte, plus rare, reste edite dans le YAML.
+            if "renvoi_arbre" in branche:
+                scope = request.POST.get("renvoi_arbre_new", "").strip()
+                if scope in _SCOPES_RENVOI_ARBRE:
+                    branche["renvoi_arbre"] = scope
+                noeud_cible = request.POST.get("noeud_cible", "").strip()
+                if noeud_cible:
+                    branche["noeud_cible"] = noeud_cible
+                else:
+                    branche.pop("noeud_cible", None)
+                remap = _parse_patch_pc(request.POST.get("patch_pc", ""))
+                if remap:
+                    branche["patch"] = {"code_prescription": remap}
+                else:
+                    branche.pop("patch", None)
             tree.contenu_yaml_brut = editor._dump_yaml(tree.contenu)
             tree.save(update_fields=["contenu", "contenu_yaml_brut", "updated_at"])
 
@@ -1075,6 +1093,9 @@ def _normalise_pc(token: str) -> str:
     if t.isdigit():
         return f"pc{t}"
     return t
+
+
+_SCOPES_RENVOI_ARBRE = ("national", "region", "zar")
 
 
 def _parse_patch_pc(raw: str) -> dict:

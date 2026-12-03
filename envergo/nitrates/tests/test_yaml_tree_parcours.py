@@ -2091,7 +2091,7 @@ def test_catalogue_parametre_aucune_expression_vraie_leve_erreur():
 def test_renvoi_vers_avec_patch_remappe_codes_prescription():
     """Une branche renvoi_vers peut porter un `patch` qui remappe les codes de
     prescription de la feuille atteinte (ex pc12 -> pc14), pour reutiliser un
-    sous-arbre en ne changeant que les PC (`_appliquer_patch`)."""
+    sous-arbre en ne changeant que les PC (`appliquer_patch`)."""
     arbre = {
         "arbre": {
             "noeud": {
