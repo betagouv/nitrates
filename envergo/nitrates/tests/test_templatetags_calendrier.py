@@ -627,3 +627,120 @@ def test_today_pct_est_expose_sans_borne_pour_le_css():
         mock_date.today.return_value = date(2026, 7, 1)
         ctx = calendrier_epandage(_regle())
     assert ctx["today_pct"] == pytest.approx(0.0, abs=0.001)
+
+
+# ─── #683 : fusion des bornes de 2 periodes contiguës (non-regression) ─────
+#
+# Deux periodes qui s'enchainent a J+1 (interdit jusqu'au 31/01, sous condition
+# des le 01/02) posent 2 bornes au MEME bord geometrique. Le dedoublonnage ne
+# comparait que les labels identiques : on voyait « 31/01 » et « 01/02 »
+# l'un sur l'autre. Regle metier : un seul tick, qui porte la date externe de
+# l'interdiction.
+
+
+def _labels(ctx):
+    return sorted((round(b["pct"], 3), b["label"]) for b in ctx["bornes"])
+
+
+@pytest.mark.parametrize(
+    "periodes, attendu, absent",
+    [
+        # Interdit jusqu'au 31/01 puis sous condition : on lit 31/01.
+        (
+            [
+                {"du": "01/07", "au": "31/01", "regime": "interdiction"},
+                {"du": "01/02", "au": "28/02", "regime": "autorisation_sous_condition"},
+            ],
+            "31/01",
+            "01/02",
+        ),
+        # Sous condition jusqu'au 31/08 puis interdit : on lit 01/09.
+        (
+            [
+                {"du": "01/07", "au": "31/08", "regime": "autorisation_sous_condition"},
+                {"du": "01/09", "au": "31/01", "regime": "interdiction"},
+            ],
+            "01/09",
+            "31/08",
+        ),
+        # Ordre des periodes inverse dans le YAML : meme resultat.
+        (
+            [
+                {"du": "01/10", "au": "31/01", "regime": "interdiction"},
+                {"du": "01/09", "au": "30/09", "regime": "autorisation_sous_condition"},
+            ],
+            "01/10",
+            "30/09",
+        ),
+        # PAN : sous condition 15/10->15/11 puis interdit des le 16/11.
+        (
+            [
+                {"du": "15/10", "au": "15/11", "regime": "autorisation_sous_condition"},
+                {"du": "16/11", "au": "15/01", "regime": "interdiction"},
+            ],
+            "16/11",
+            "15/11",
+        ),
+    ],
+)
+def test_bornes_contigues_fusionnees_sur_la_date_de_linterdiction(
+    periodes, attendu, absent
+):
+    ctx = calendrier_epandage(_regle(type="mixte", periodes=periodes))
+    labels = [b["label"] for b in ctx["bornes"]]
+    assert attendu in labels
+    assert absent not in labels
+    # Jamais 2 ticks au meme endroit.
+    pcts = [round(b["pct"], 2) for b in ctx["bornes"]]
+    assert len(pcts) == len(set(pcts)), _labels(ctx)
+
+
+def test_bornes_contigues_au_debut_et_a_la_fin_de_linterdiction():
+    """ARA : sous condition / interdit / sous condition. 4 bornes au lieu de 6,
+    et les 2 pivots portent les dates de l'interdiction."""
+    ctx = calendrier_epandage(
+        _regle(
+            type="mixte",
+            periodes=[
+                {"du": "01/07", "au": "31/08", "regime": "autorisation_sous_condition"},
+                {"du": "01/09", "au": "31/01", "regime": "interdiction"},
+                {"du": "01/02", "au": "28/02", "regime": "autorisation_sous_condition"},
+            ],
+        )
+    )
+    assert [b["label"] for b in sorted(ctx["bornes"], key=lambda b: b["pct"])] == [
+        "01/07",
+        "01/09",
+        "31/01",
+        "28/02",
+    ]
+
+
+def test_bornes_partageant_la_meme_date_restent_fusionnees():
+    """Cas historique (#28) : 2 periodes qui partagent le 31/08."""
+    ctx = calendrier_epandage(
+        _regle(
+            type="mixte",
+            periodes=[
+                {"du": "01/07", "au": "31/08", "regime": "autorisation_sous_condition"},
+                {"du": "31/08", "au": "31/01", "regime": "interdiction"},
+            ],
+        )
+    )
+    assert [b["label"] for b in ctx["bornes"]].count("31/08") == 1
+
+
+def test_bornes_non_contigues_ne_sont_pas_fusionnees():
+    """Un trou d'un jour entre 2 periodes = 2 bords distincts, 2 ticks."""
+    ctx = calendrier_epandage(
+        _regle(
+            type="mixte",
+            periodes=[
+                {"du": "01/09", "au": "30/09", "regime": "autorisation_sous_condition"},
+                {"du": "02/10", "au": "31/01", "regime": "interdiction"},
+            ],
+        )
+    )
+    labels = [b["label"] for b in ctx["bornes"]]
+    assert "30/09" in labels
+    assert "02/10" in labels
