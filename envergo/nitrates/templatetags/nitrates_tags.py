@@ -187,6 +187,7 @@ _RANG_RESTRICTION = {"rouge": 2, "orange": 1}
 _VERBE_ZONE = {
     "rouge": "Interdit",
     "orange": "Autorisé sous conditions",
+    "vert": "Autorisé",
 }
 
 _LABEL_PAR_TYPE = {
@@ -781,11 +782,15 @@ def calendrier_epandage(regle, referentiel=None):
     periodes_phenologiques = []  # non parsables (ex: brunissement_soies)
     for p in periodes:
         regime_effectif = p.get("regime") or regle_type
-        # Regle 100% plafond : une periode ASC devient une periode autorisee
-        # (vert). On saute son overlay -> le fond vert porte le sens.
+        # Regle 100% plafond : une periode ASC devient une periode autorisee.
+        # On la peint en zone VERTE plutot que de la sauter (#686) : sautee,
+        # elle laissait voir l'interdiction qu'elle chevauche (maïs irrigue
+        # AURA : interdit des le 15/07 mais autorise jusqu'au brunissement des
+        # soies), alors que la section texte la donnait bien « autorisée ».
         if tous_plafonds and regime_effectif == "autorisation_sous_condition":
-            continue
-        couleur = _COULEUR_ZONE_PAR_TYPE.get(regime_effectif)
+            couleur = "vert"
+        else:
+            couleur = _COULEUR_ZONE_PAR_TYPE.get(regime_effectif)
         if not couleur:
             # `libre` (= pas d'overlay) ou type sans overlay : on n'affiche
             # rien pour cette periode (le fond suffit a porter le sens).
@@ -864,6 +869,10 @@ def calendrier_epandage(regle, referentiel=None):
             # l'interdiction, comme les bornes de zone, pas du noir).
             regime_effectif = p.get("regime") or regle_type
             couleur_borne = _COULEUR_ZONE_PAR_TYPE.get(regime_effectif)
+            # #686 : periode ASC d'une regle 100% plafond = autorisee, peinte en
+            # vert : sa borne phenologique prend la couleur de sa zone (#107).
+            if tous_plafonds and regime_effectif == "autorisation_sous_condition":
+                couleur_borne = "vert"
             bornes_brutes.append(
                 {
                     # Label affiche sous le tick : pour une borne phenologique
@@ -986,8 +995,9 @@ def calendrier_epandage(regle, referentiel=None):
                     "flottant": True,
                 }
             )
-    # Le fond "Autorise" (vert) est toujours present quand fond=vert.
-    if fond == "vert":
+    # Le fond "Autorise" (vert) est toujours present quand fond=vert, ou quand
+    # une zone verte est peinte (#686, regle 100% plafond).
+    if fond == "vert" or "vert" in couleurs_simples | couleurs_flottantes:
         legende.append({"couleur": "vert", "label": "Autorisé", "flottant": False})
 
     return {

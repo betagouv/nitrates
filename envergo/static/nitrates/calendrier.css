@@ -120,6 +120,17 @@
   z-index: 1;
 }
 
+/* #686 : periode « sous condition » d'une regle dont toutes les PC sont des
+   plafonds = periode autorisee (CR 2026-08). Elle peut chevaucher une
+   interdiction (mais irrigue : interdit des le 15/07, autorise jusqu'au
+   brunissement des soies) : on la peint en vert PAR-DESSUS, comme une
+   derogation, au lieu de la laisser disparaitre sous le rouge. */
+.calendrier-epandage__zone--vert {
+  background: var(--cal-vert-fill);
+  border: 1px solid var(--cal-vert-ink);
+  z-index: 1;
+}
+
 /* Pas de bordure laterale de zone (dynamique ET statique, #132/#134). Chaque
    frontiere est materialisee par l'unique tic de la borne, qui traverse toute
    la barre (cf. .period-date::before plein-hauteur ci-dessous) -> un seul trait
@@ -128,7 +139,8 @@
    barre : deux objets distincts, jamais pile alignes (decalage 1px visible).
    On garde les bordures top/bottom (maquette #130) pour encadrer la zone. */
 .calendrier-epandage__zone--rouge,
-.calendrier-epandage__zone--orange {
+.calendrier-epandage__zone--orange,
+.calendrier-epandage__zone--vert {
   border-left: none;
   border-right: none;
 }
@@ -472,6 +484,16 @@
   background: var(--cal-rouge-ink);
 }
 
+.calendrier-epandage__period-date--vert {
+  color: var(--cal-vert-ink);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.calendrier-epandage__period-date--vert::before {
+  background: var(--cal-vert-ink);
+}
+
 .calendrier-epandage__period-date--orange {
   color: var(--cal-orange-ink);
   font-style: normal;
@@ -529,6 +551,13 @@
 .calendrier-epandage__period-date--rouge
   .calendrier-epandage__period-date-connecteur {
   background: var(--cal-rouge-ink);
+}
+
+/* #686 : idem pour la borne d'une periode autorisee peinte en vert (periode
+   sous condition d'une regle dont toutes les PC sont des plafonds). */
+.calendrier-epandage__period-date--vert
+  .calendrier-epandage__period-date-connecteur {
+  background: var(--cal-vert-ink);
 }
 
 .calendrier-epandage__period-date-boite {
@@ -1063,7 +1092,8 @@ ul.calc-cal__recap-list {
 [data-fr-theme="dark"]
   .calendrier-epandage__period-date--phenologique:not(
     .calendrier-epandage__period-date--rouge,
-    .calendrier-epandage__period-date--orange
+    .calendrier-epandage__period-date--orange,
+    .calendrier-epandage__period-date--vert
   ) {
   color: var(--cal-ink-neutre-dark);
 }
@@ -1071,7 +1101,8 @@ ul.calc-cal__recap-list {
 [data-fr-theme="dark"]
   .calendrier-epandage__period-date--phenologique:not(
     .calendrier-epandage__period-date--rouge,
-    .calendrier-epandage__period-date--orange
+    .calendrier-epandage__period-date--orange,
+    .calendrier-epandage__period-date--vert
   )::before {
   background: var(--cal-ink-neutre-dark);
 }
@@ -1080,7 +1111,8 @@ ul.calc-cal__recap-list {
   .calc-cal
   .calendrier-epandage__period-date--phenologique:not(
     .calendrier-epandage__period-date--rouge,
-    .calendrier-epandage__period-date--orange
+    .calendrier-epandage__period-date--orange,
+    .calendrier-epandage__period-date--vert
   )
   .calendrier-epandage__period-date-label {
   color: var(--cal-ink-neutre-dark);

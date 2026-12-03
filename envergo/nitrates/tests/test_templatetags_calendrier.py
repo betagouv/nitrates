@@ -744,3 +744,57 @@ def test_bornes_non_contigues_ne_sont_pas_fusionnees():
     labels = [b["label"] for b in ctx["bornes"]]
     assert "30/09" in labels
     assert "02/10" in labels
+
+
+# ─── #686 : ASC d'une regle 100% plafond qui chevauche une interdiction ────
+
+
+def test_tout_plafond_asc_chevauchant_linterdiction_reste_visible_en_vert():
+    """Maïs irrigué AURA : interdit du 15/07 au 28/02, mais sous condition du
+    15/07 au brunissement des soies, avec une seule PC qui est un plafond.
+    La periode ASC est autorisee (CR 2026-08) : elle doit etre peinte en vert
+    PAR-DESSUS le rouge, pas sautee (sinon on ne voit que l'interdiction)."""
+    regle = _regle(
+        type="mixte",
+        codes_prescription=["pc12"],
+        periodes=[
+            {"du": "15/07", "au": "28/02", "regime": "interdiction"},
+            {"du": "15/07", "au": "01/09", "regime": "autorisation_sous_condition"},
+        ],
+    )
+    ctx = calendrier_epandage(regle, _REF_PLAFOND)
+    couleurs = [s["couleur"] for s in ctx["segments"]]
+    assert "rouge" in couleurs
+    assert "vert" in couleurs
+    assert "orange" not in couleurs
+    vert = next(s for s in ctx["segments"] if s["couleur"] == "vert")
+    assert vert["tooltip"].startswith("Autorisé")
+    assert any(e["couleur"] == "vert" for e in ctx["legende"])
+
+
+def test_tout_plafond_borne_phenologique_de_lasc_passe_en_vert():
+    regle = _regle(
+        type="mixte",
+        codes_prescription=["pc12"],
+        periodes=[
+            {"du": "15/07", "au": "28/02", "regime": "interdiction"},
+            {
+                "du": "15/07",
+                "au": "brunissement_des_soies",
+                "regime": "autorisation_sous_condition",
+            },
+        ],
+    )
+    with patch(
+        "envergo.nitrates.templatetags.nitrates_tags._parse_jjmm",
+        side_effect=lambda s: (
+            (1, 9)
+            if s == "brunissement_des_soies"
+            else tuple(int(x) for x in s.split("/")) if s else None
+        ),
+    ):
+        ctx = calendrier_epandage(regle, _REF_PLAFOND)
+    assert all(b.get("couleur") != "orange" for b in ctx["bornes"])
+    pheno = next(b for b in ctx["bornes"] if b["is_phenologique"])
+    assert pheno["couleur"] == "vert"
+    assert "vert" in [s["couleur"] for s in ctx["segments"]]
