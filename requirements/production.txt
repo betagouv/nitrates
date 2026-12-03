@@ -106,7 +106,7 @@ cryptography==48.0.1
     #   mozilla-django-oidc
 dacite==1.9.2
     # via -r base.txt
-django==5.2.18
+django==5.2.20
     # via
     #   -r base.txt
     #   django-allauth

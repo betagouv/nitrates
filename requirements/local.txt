@@ -117,7 +117,7 @@ decorator==5.2.1
     #   ipython
 distlib==0.4.0
     # via virtualenv
-django==5.2.18
+django==5.2.20
     # via
     #   -r base.txt
     #   django-allauth
