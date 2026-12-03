@@ -155,7 +155,7 @@ def test_status_badge_pour_chaque_statut():
 def test_region_col_et_weight_col():
     admin_instance = DecisionTreeAdmin(DecisionTree, AdminSite())
     tree = DecisionTree(name="x", status="draft", region_code="44", weight=7)
-    assert admin_instance.region_col(tree) == "44"
+    assert admin_instance.region_col(tree) == "Grand Est"
     assert admin_instance.weight_col(tree) == 7
     tree_sans_region = DecisionTree(name="x", status="draft", region_code="")
     assert admin_instance.region_col(tree_sans_region) == "—"

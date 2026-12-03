@@ -47,7 +47,7 @@ def test_str_bug_commentaire_tronque_a_40():
 
 def test_str_interet_region_avec_code():
     r = _retour(type=RetourUtilisateur.Type.INTERET_REGION, region_code="44")
-    assert "Intérêt région 44" in str(r)
+    assert "Intérêt région Grand Est" in str(r)
 
 
 def test_str_interet_region_sans_code():

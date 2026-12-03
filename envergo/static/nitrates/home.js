@@ -167,7 +167,7 @@
         <dt>Département</dt><dd>${data.department_code || "hors métropole"}</dd>
         <dt>Région</dt><dd>${
           data.region_code
-            ? `${data.region_code} (${data.region_label})`
+            ? data.region_label || "—"
             : "—"
         }</dd>
         <dt>Parcelle RPG</dt><dd>${parcelHtml}</dd>

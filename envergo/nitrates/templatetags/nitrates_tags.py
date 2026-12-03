@@ -19,6 +19,14 @@ DATE_JJMM_RE = re.compile(r"^\d{2}/\d{2}$")
 register = template.Library()
 
 
+@register.filter
+def libelle_region(code):
+    """Code region INSEE -> libelle ("44" -> "Grand Est")."""
+    from envergo.nitrates.regions import libelle_region as _libelle
+
+    return _libelle(code)
+
+
 @register.simple_tag
 def static_v(path: str) -> str:
     """Comme {% static %}, mais ajoute ?v=<mtime> en DEBUG pour casser le

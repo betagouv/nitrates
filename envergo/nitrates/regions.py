@@ -145,6 +145,16 @@ DEPARTMENT_TO_REGION = {
 }
 
 
+def libelle_region(code):
+    """Libelle en toutes lettres d'un code region ("44" -> "Grand Est").
+
+    Vide si pas de code ; un code inconnu est renvoye tel quel (filet).
+    """
+    if not code:
+        return ""
+    return REGIONS.get(str(code), str(code))
+
+
 def region_for_department(department_code):
     """Retourne (region_code, region_label) ou (None, None)."""
     code = DEPARTMENT_TO_REGION.get(department_code)

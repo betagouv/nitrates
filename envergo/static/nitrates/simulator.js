@@ -1281,7 +1281,7 @@
         <dt>Département</dt><dd>${data.department_code || "hors métropole"}</dd>
         <dt>Région</dt><dd>${
           data.region_code
-            ? `${data.region_code} (${data.region_label})`
+            ? data.region_label || "—"
             : "—"
         }</dd>
         ${rpgDebugHtml(rpgSel)}
@@ -1314,9 +1314,7 @@
     if (deptDisplay)
       deptDisplay.textContent = data.department_code || "—";
     if (regionDisplay) {
-      const r = data.region_code
-        ? `${data.region_label || ""} (${data.region_code})`
-        : "—";
+      const r = data.region_code ? data.region_label || "—" : "—";
       regionDisplay.textContent = r;
     }
     localisationReadonly.hidden = false;
