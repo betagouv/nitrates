@@ -173,8 +173,11 @@ class RetourUtilisateurCreateView(View):
         try:
             valider_contexte(type_, payload.get("contexte"), request)
         except ContexteInvalide as exc:
+            # le detail reste dans les logs, jamais renvoye au client (CodeQL)
+            logger.info("Retour refuse (contexte) : %s", exc)
             return JsonResponse(
-                {"ok": False, "errors": {"contexte": [str(exc)]}}, status=400
+                {"ok": False, "errors": {"contexte": ["Contexte refusé."]}},
+                status=400,
             )
 
         form = RetourUtilisateurForm(payload)
