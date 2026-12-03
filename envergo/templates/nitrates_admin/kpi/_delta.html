@@ -1,0 +1,7 @@
+{% if d %}
+  {% if d.avant %}
+    <small><span class="{{ d.sens }}">{{ d.signe }}{{ d.ecart }}</span> vs période préc. ({{ d.avant }})</small>
+  {% else %}
+    <small>période préc. : 0</small>
+  {% endif %}
+{% endif %}

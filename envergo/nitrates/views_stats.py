@@ -8,7 +8,8 @@ ressource externe, et un tableau de données en alternative (RGAA).
 
 from django.views.generic import TemplateView
 
-from envergo.nitrates.stats_matomo import simulations_par_periode
+from envergo.nitrates.kpi import avis_publics
+from envergo.nitrates.stats_matomo import _date_debut, simulations_par_periode
 
 PERIODES = {
     "semaine": ("week", "Par semaine"),
@@ -117,6 +118,8 @@ class StatsView(TemplateView):
                 "periode_texte": TEXTES_PERIODE[choix][0],
                 "colonne_periode": TEXTES_PERIODE[choix][1],
                 "graphe": geometrie(points) if points else None,
+                # #674 : avis laisses en fin de simulation (base, pas Matomo)
+                "avis": avis_publics(_date_debut()),
             }
         )
         return context

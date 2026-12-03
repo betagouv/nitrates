@@ -11,6 +11,7 @@ from django.views.decorators.gzip import gzip_page
 from django.views.generic import View
 
 from envergo.geodata.models import MAP_TYPES, Department, Zone
+from envergo.nitrates import usage
 from envergo.nitrates.bassins import (
     bassin_code_from_attributes,
     bassin_label_from_attributes,
@@ -19,6 +20,7 @@ from envergo.nitrates.contenu_rich.compilateur import resume_texte
 from envergo.nitrates.form_backfill import backfill_form_fields
 from envergo.nitrates.models import CodePrescription, DecisionTree, MoulinetteNitrates
 from envergo.nitrates.models_ouverture import departement_est_ouvert
+from envergo.nitrates.models_usage import MesureUsage
 from envergo.nitrates.regions import region_for_department
 from envergo.nitrates.yaml_tree import load_active_tree, load_referentiels
 from envergo.nitrates.zonage_zones_est import est_zone_grand_est_1, est_zone_grand_est_2
@@ -396,6 +398,15 @@ class DebugView(View):
         simulateur_ouvert = (
             departement_est_ouvert(department_code) if geo_appliquee else True
         )
+        if geo_appliquee:
+            # #640 : compte les points places, dont ceux en departement ferme
+            usage.enregistrer(
+                request,
+                MesureUsage.Evenement.LOCALISATION,
+                departement=department_code or "",
+                commune=usage.commune_valide(code_insee),
+                ouvert=simulateur_ouvert,
+            )
 
         return JsonResponse(
             {
@@ -654,6 +665,12 @@ class MoulinetteView(View):
 
         # Sans lat/lng -> on rend juste le panneau form (pas de resultat).
         if "lng" not in request.GET or "lat" not in request.GET:
+            if self.geo_appliquee and not request.headers.get("HX-Request"):
+                usage.enregistrer(
+                    request,
+                    MesureUsage.Evenement.VISITE,
+                    source=usage.source_visite(request),
+                )
             return render(request, "nitrates/simulateur.html", ctx)
 
         # Avec lat/lng -> moulinette + resultat dans la 2e colonne.
@@ -815,6 +832,16 @@ class MoulinetteView(View):
                 "qc_repondues_champs": [e["champ"] for e in qc_repondues],
             }
         )
+        if self.geo_appliquee:
+            usage.enregistrer(
+                request,
+                MesureUsage.Evenement.RESULTAT,
+                departement=usage.departement_de_commune(request.GET.get("code_insee"))
+                or (ctx["catalog_js"] or {}).get("department_code", ""),
+                commune=usage.commune_valide(request.GET.get("code_insee")),
+                simulation=usage.empreinte_simulation(request.GET),
+                qc_en_attente=premier_qc is not None,
+            )
         return render(request, "nitrates/simulateur.html", ctx)
 
     def _arbre_apercu(self, request) -> dict | None:

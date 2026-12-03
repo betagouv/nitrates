@@ -1,0 +1,36 @@
+{% load l10n %}
+
+{% comment %}Barres verticales : g = kpi.barres(...). a = usagers, b = sorti des chiffres (empile au-dessus). Infobulle native via title.{% endcomment %}
+{% localize off %}
+<div class="kpi-chart">
+  <svg viewBox="0 0 {{ g.largeur }} {{ g.hauteur }}"
+       role="img"
+       aria-label="{{ aria }}">
+    {% for t in g.graduations %}
+      <line class="kpi-gridl" x1="{{ g.x0 }}" x2="{{ g.largeur }}" y1="{{ t.y }}" y2="{{ t.y }}" />
+      <text x="{{ g.x0|add:'-6' }}" y="{{ t.y }}" dy="4" text-anchor="end">{{ t.v }}</text>
+    {% endfor %}
+    {% for b in g.barres %}
+      <g class="kpi-bar">
+      <title>{{ b.titre }}</title>
+      <rect class="kpi-cible" x="{{ b.slot_x }}" y="{{ g.y_haut }}" width="{{ b.slot_w }}" height="{{ g.hauteur_zone }}" />
+      {% if b.ha %}
+        <rect class="kpi-a
+        {% if b.en_cours %}kpi-en-cours{% endif %}
+        " x="{{ b.x }}" y="{{ b.ya }}" width="{{ b.w }}" height="{{ b.ha }}" rx="3" />
+      {% endif %}
+      {% if b.hb %}
+        <rect class="kpi-b" x="{{ b.x }}" y="{{ b.yb }}" width="{{ b.w }}" height="{{ b.hb }}" rx="3" />
+      {% endif %}
+      {% if g.valeurs and b.a %}
+        <text class="kpi-val" x="{{ b.centre }}" y="{{ b.y_val }}" text-anchor="middle">{{ b.a }}</text>
+      {% endif %}
+      {% if b.etiquette %}
+        <text x="{{ b.centre }}" y="{{ g.y_etiquettes }}" text-anchor="middle">{{ b.libelle }}</text>
+      {% endif %}
+      </g>
+    {% endfor %}
+    <line class="kpi-axis" x1="{{ g.x0 }}" x2="{{ g.largeur }}" y1="{{ g.y0 }}" y2="{{ g.y0 }}" />
+  </svg>
+</div>
+{% endlocalize %}
