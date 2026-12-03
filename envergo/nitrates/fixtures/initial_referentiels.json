@@ -9154,6 +9154,12 @@
         },
         {
           "data": {
+            "texte": "Lors d'un signalement de bug, l'Utilisateur peut, s'il le souhaite et en cochant la case de consentement, laisser son adresse e-mail pour être recontacté. Elle est alors conservée avec le signalement et ses informations techniques, dont l'adresse de la page consultée, dans le seul but d'enquêter sur le problème signalé. En dehors de ce cas, une adresse e-mail n'est jamais associée à l'adresse d'une page consultée ni à une simulation."
+          },
+          "type": "paragraphe"
+        },
+        {
+          "data": {
             "texte": "Article 5 - Déploiement du Service"
           },
           "type": "titre_principal"
@@ -9674,7 +9680,7 @@
                     "texte": "Adresse e-mail : "
                   },
                   {
-                    "texte": "collectée uniquement si vous la saisissez et cochez la case de consentement, pour être recontacté (avis sur l'outil, ouverture du service dans votre région). Elle est conservée seule, sans lien avec vos simulations."
+                    "texte": "collectée uniquement si vous la saisissez et cochez la case de consentement, pour être recontacté (avis sur l'outil, signalement d'un problème, ouverture du service dans votre région). Laissée avec un avis, elle est conservée avec la note et le commentaire, jamais avec la page consultée ni avec votre simulation. Elle n'est associée à l'adresse de la page consultée que si vous signalez explicitement un problème et cochez la case de consentement, dans le seul but d'enquêter sur ce problème."
                   }
                 ]
               },
@@ -9685,7 +9691,7 @@
                     "texte": "Avis et signalements : "
                   },
                   {
-                    "texte": "la note, le commentaire libre et, pour un signalement de bug, des informations techniques sur votre navigateur (type de navigateur, page consultée, messages d'erreur) servent à améliorer la plateforme."
+                    "texte": "la note et le commentaire libre servent à améliorer la plateforme. Un signalement de problème comprend en plus des informations techniques sur votre navigateur (type de navigateur, adresse de la page consultée, qui peut contenir la localisation de la parcelle simulée, messages d'erreur), utilisées uniquement pour comprendre et corriger le problème."
                   }
                 ]
               },
