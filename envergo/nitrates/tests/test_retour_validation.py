@@ -352,7 +352,7 @@ def test_contexte_trop_volumineux_refuse(client):
     contexte = {"console": [{"level": "log", "message": "x" * 2000, "t": ""}] * 200}
     resp = _post(client, {"type": "bug", "commentaire": "x", "contexte": contexte})
     assert resp.status_code == 400
-    assert "volumineux" in resp.json()["errors"]["contexte"][0]
+    assert resp.json()["errors"]["contexte"] == ["Contexte refusé."]
 
 
 def test_contexte_trop_profond_refuse(client, caplog):
