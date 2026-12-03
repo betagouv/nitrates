@@ -1615,3 +1615,45 @@ html.nitrates-plein-ecran-ouvert body {
   font-size: 0.75rem;
   font-weight: 700;
 }
+
+/* #684 : bandeau « evaluation sur un arbre specifique, hors cascade ».
+   Fixe en haut a droite, au-dessus de la carte Leaflet (z-index 400 a 1000),
+   pour qu'on ne lise jamais un resultat de preview en le croyant issu de la
+   cascade PAN / PAR / ZAR. Couleurs d'avertissement DSFR (suivent le theme). */
+.nitrates-arbre-apercu {
+  position: fixed;
+  top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  right: calc(0.75rem + env(safe-area-inset-right, 0px));
+  z-index: 1100;
+  max-width: min(22rem, calc(100vw - 1.5rem));
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--border-plain-warning);
+  border-radius: 4px;
+  background: var(--background-contrast-warning);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.nitrates-arbre-apercu p {
+  margin: 0;
+}
+
+.nitrates-arbre-apercu p + p {
+  margin-top: 0.375rem;
+}
+
+.nitrates-arbre-apercu__titre {
+  color: var(--text-default-warning);
+  font-weight: 700;
+}
+
+.nitrates-arbre-apercu__arbre a {
+  font-weight: 700;
+}
+
+.nitrates-arbre-apercu__meta {
+  display: block;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.75rem;
+}

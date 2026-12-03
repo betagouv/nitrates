@@ -583,6 +583,12 @@ class MoulinetteView(View):
         # silencieux sur l'actif, pas d'erreur) pour eviter qu'un visiteur
         # non-staff puisse voir un brouillon non publie via une URL devinee.
         self._guard_draft_tree_id(request)
+        # Bandeau « hors cascade » (#684) : la preview d'un draft l'evalue SEUL,
+        # sans PAN/PAR/ZAR derriere. Utile pour tester un arbre isole, mais un
+        # PAR qui renvoie au PAN sur une feuille vide y donne « non
+        # disponible ». On le signale bien en vue, avec un lien vers l'arbre et
+        # un lien pour revenir a la cascade globale. Rien en cascade normale.
+        arbre_apercu = self._arbre_apercu(request)
 
         # Champs deja rendus dans le form principal (cascade + lat/lng +
         # code_insee + hidden type_fertilisant). On les exclut du
@@ -643,6 +649,7 @@ class MoulinetteView(View):
             "cascade_fields": cascade_fields,
             "qc_actifs": [],
             "qc_repondues_champs": [],
+            "arbre_apercu": arbre_apercu,
         }
 
         # Sans lat/lng -> on rend juste le panneau form (pas de resultat).
@@ -809,6 +816,27 @@ class MoulinetteView(View):
             }
         )
         return render(request, "nitrates/simulateur.html", ctx)
+
+    def _arbre_apercu(self, request) -> dict | None:
+        """Arbre evalue hors cascade via `?draft_tree_id=<pk>` (deja filtre
+        par `_guard_draft_tree_id`), ou None en cascade normale."""
+        draft_id = request.GET.get("draft_tree_id")
+        if not draft_id:
+            return None
+        try:
+            tree = DecisionTree.objects.get(pk=int(draft_id))
+        except (DecisionTree.DoesNotExist, ValueError, TypeError):
+            return None
+        params = request.GET.copy()
+        params.pop("draft_tree_id", None)
+        qs = params.urlencode()
+        return {
+            "pk": tree.pk,
+            "nom": tree.name,
+            "statut": tree.get_status_display(),
+            "url_arbre": f"/admin/nitrates/arbre-decision/?tree_id={tree.pk}&mode=lecture",
+            "url_cascade": request.path + (f"?{qs}" if qs else ""),
+        }
 
     def _guard_draft_tree_id(self, request) -> None:
         """Si `?draft_tree_id=<pk>` est present mais que l'utilisateur n'a
