@@ -1,0 +1,1069 @@
+{% extends "nitrates_admin/base.html" %}
+
+{% block title %}Tableau de bord KPI{% endblock %}
+
+{% block extra_css %}
+  <style>
+    .kpi {
+      --bg: #f4f5f9;
+      --surface: #fff;
+      --line: #dfe2ea;
+      --grid: #eceef3;
+      --ink: #12141c;
+      --ink-2: #4a4f5e;
+      --ink-3: #6b7283;
+      --accent: #000091;
+      --accent-soft: #e8e8fb;
+      --c1: #2a78d6;
+      --c3: #1baf7a;
+      --filtre: #b9bdc8;
+      --good: #0f7b3f;
+      --bad: #b3261e;
+
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 15px;
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .kpi {
+        --bg: #12141a;
+        --surface: #1c1f26;
+        --line: #2e323c;
+        --grid: #262a33;
+        --ink: #f2f3f6;
+        --ink-2: #bcc1cc;
+        --ink-3: #959bab;
+        --accent: #8f8ff5;
+        --accent-soft: #23244a;
+        --c1: #3987e5;
+        --c3: #199e70;
+        --filtre: #4a4f5c;
+        --good: #4cc27f;
+        --bad: #f08a80;
+      }
+    }
+
+    .kpi-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 56px;
+      display: grid;
+      gap: 24px;
+    }
+
+    .kpi h1 {
+      font-size: 28px;
+      line-height: 1.15;
+      margin: 0;
+    }
+
+    .kpi h2 {
+      font-size: 19px;
+      line-height: 1.3;
+      margin: 0;
+    }
+
+    .kpi h3 {
+      font-size: 15px;
+      margin: 0;
+    }
+
+    .kpi-eyebrow {
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .kpi-lede {
+      color: var(--ink-2);
+      max-width: 78ch;
+      margin: 0;
+    }
+
+    .kpi-periodes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .kpi-periodes a {
+      padding: 4px 12px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    .kpi-periodes a[aria-current="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .kpi-periodes .kpi-equipe {
+      margin-left: auto;
+    }
+
+    .kpi-tuiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-tuile {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px 16px;
+      display: grid;
+      gap: 2px;
+      align-content: start;
+    }
+
+    .kpi-tuile b {
+      font-size: 30px;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-tuile span {
+      color: var(--ink-2);
+      font-size: 14px;
+    }
+
+    .kpi small,
+    .kpi-note {
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+
+    .kpi .up {
+      color: var(--good);
+    }
+
+    .kpi .down {
+      color: var(--bad);
+    }
+
+    .kpi-panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 20px;
+      display: grid;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .kpi-panel>p {
+      margin: 0;
+      color: var(--ink-2);
+      max-width: 78ch;
+    }
+
+    .kpi-grid2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (width <=860px) {
+      .kpi-grid2 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .kpi-tbl {
+      overflow-x: auto;
+    }
+
+    .kpi table {
+      border-collapse: collapse;
+      width: 100%;
+      font-variant-numeric: tabular-nums;
+      font-size: 14px;
+    }
+
+    .kpi th,
+    .kpi td {
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--grid);
+      text-align: right;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    .kpi th:first-child,
+    .kpi td:first-child,
+    .kpi td.texte,
+    .kpi th.texte {
+      text-align: left;
+      white-space: normal;
+    }
+
+    .kpi th {
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--ink-3);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom-color: var(--line);
+    }
+
+    .kpi tfoot td {
+      font-weight: 700;
+      border-top: 1px solid var(--line);
+    }
+
+    .kpi td.bar {
+      width: 32%;
+      min-width: 80px;
+    }
+
+    .kpi-grid2 td.bar {
+      width: 26%;
+      min-width: 50px;
+    }
+
+    .kpi-fill {
+      height: 12px;
+      border-radius: 0 4px 4px 0;
+      background: var(--c1);
+      min-width: 2px;
+    }
+
+    .kpi-fill.alt {
+      background: var(--c3);
+    }
+
+    .kpi-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      font-size: 13px;
+      color: var(--ink-2);
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    .kpi-legend i {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+      margin-right: 6px;
+      vertical-align: -1px;
+    }
+
+    .kpi-chart svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    .kpi-chart text {
+      fill: var(--ink-3);
+      font-size: 12px;
+    }
+
+    .kpi-chart .kpi-val {
+      fill: var(--ink-2);
+      font-weight: 600;
+    }
+
+    .kpi-gridl {
+      stroke: var(--grid);
+    }
+
+    .kpi-axis {
+      stroke: var(--line);
+    }
+
+    .kpi-a {
+      fill: var(--c1);
+    }
+
+    .kpi-a.kpi-en-cours {
+      fill: none;
+      stroke: var(--c1);
+      stroke-width: 1.5;
+      stroke-dasharray: 3 2;
+    }
+
+    .kpi-b {
+      fill: var(--filtre);
+    }
+
+    .kpi-cible {
+      fill: transparent;
+    }
+
+    .kpi-bar:hover .kpi-cible {
+      fill: var(--grid);
+    }
+
+    .kpi-tag {
+      display: inline-block;
+      font-size: 12px;
+      padding: 1px 7px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .kpi-tag.grey {
+      background: var(--grid);
+      color: var(--ink-2);
+    }
+
+    .kpi ul.plain {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--ink-2);
+      display: grid;
+      gap: 4px;
+    }
+
+    .kpi-export {
+      padding: 4px 12px;
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .kpi-export-date {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+
+
+    @page {
+      size: a4 portrait;
+      margin: 12mm 10mm 16mm;
+
+      @bottom-right {
+        content: counter(page) " / " counter(pages);
+        font-size: 9px;
+        color: #5a6070;
+      }
+    }
+
+    @media print {
+
+      .admin-topbar,
+      .yaml-admin__toasts,
+      .kpi-periodes {
+        display: none !important;
+      }
+
+      body {
+        background: #fff !important;
+      }
+
+      .kpi {
+        --bg: #fff;
+        --surface: #fff;
+        --line: #d5d8e0;
+        --grid: #e6e8ee;
+        --ink: #12141c;
+        --ink-2: #3d4250;
+        --ink-3: #5a6070;
+        --accent: #000091;
+        --accent-soft: #e8e8fb;
+        --c1: #2a78d6;
+        --c3: #1baf7a;
+        --filtre: #b9bdc8;
+        --good: #0f7b3f;
+        --bad: #b3261e;
+
+        min-height: 0;
+        font-size: 12px;
+        print-color-adjust: exact;
+      }
+
+      .kpi-wrap {
+        padding: 0;
+        gap: 12px;
+        max-width: none;
+      }
+
+      .kpi-tuiles {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .kpi-grid2 {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+        gap: 10px;
+      }
+
+      .kpi th,
+      .kpi td {
+        padding: 4px 6px;
+      }
+
+      .kpi-tuile,
+      .kpi tr,
+      .kpi-chart,
+      .kpi-grid2>.kpi-panel {
+        break-inside: avoid;
+      }
+
+      .kpi-panel {
+        padding: 12px;
+      }
+
+      .kpi h2 {
+        break-after: avoid;
+      }
+
+    }
+
+    .kpi blockquote {
+      margin: 0;
+      padding: 8px 12px;
+      border-left: 3px solid var(--line);
+      color: var(--ink-2);
+    }
+  </style>
+  <style id="kpi-pied-page">
+    @page {
+      @bottom-left {
+        content: "Nitrat'Info · tableau de bord KPI · {{ periode_libelle|lower }} · exporté le {{ genere_le|date:'j F Y à H:i' }}";
+        font-size: 9px;
+        color: #5a6070;
+      }
+    }
+  </style>
+{% endblock %}
+
+{% block global_overlay %}{% endblock %}
+
+{% block content %}
+  <div class="kpi">
+    <div class="kpi-wrap">
+      <header style="display:grid;gap:6px;">
+        <div class="kpi-eyebrow">Simulateur public · mesure serveur</div>
+        <h1>Tableau de bord KPI : {{ periode_libelle|lower }}</h1>
+        <p class="kpi-lede">
+          Du {{ r.fenetre.debut|date:"j F Y à H:i" }} au {{ r.fenetre.fin|date:"j F Y à H:i" }}.
+          Robots et outils ne sont pas comptés. L'équipe et les rafales d'une même IP sont <strong>sorties des chiffres</strong> et présentées en bas de page.
+        </p>
+        <p class="kpi-export-date">
+          Exporté le <span data-kpi-date-export>{{ genere_le|date:"j F Y à H:i" }}</span>
+          {% if avec_equipe %}(équipe incluse){% endif %}
+        </p>
+      </header>
+
+      <nav class="kpi-periodes" aria-label="Période">
+        {% for cle, libelle in periodes %}
+          <a href="?periode={{ cle }}{% if avec_equipe %}&equipe=1{% endif %}"
+             {% if cle == periode %}aria-current="true"{% endif %}>{{ libelle }}</a>
+        {% endfor %}
+        {% if avec_equipe %}
+          <a class="kpi-equipe" href="?periode={{ periode }}">Exclure l'équipe</a>
+        {% else %}
+          <a class="kpi-equipe" href="?periode={{ periode }}&equipe=1">Inclure l'équipe</a>
+        {% endif %}
+        <button type="button"
+                class="kpi-export"
+                id="kpi-export-pdf"
+                data-periode="{{ periode_libelle }}">Exporter en PDF</button>
+      </nav>
+
+      <div class="kpi-tuiles">
+        <div class="kpi-tuile">
+          <b>{{ r.kpi.visites }}</b><span>visite{{ r.kpi.visites|pluralize }} ({{ r.kpi.visiteurs }} IP)</span>
+          {% include "nitrates_admin/kpi/_delta.html" with d=r.deltas.visites %}
+        </div>
+        <div class="kpi-tuile">
+          <b>{{ r.kpi.sims }}</b><span>simulation{{ r.kpi.sims|pluralize }} lancée{{ r.kpi.sims|pluralize }}</span>
+          {% include "nitrates_admin/kpi/_delta.html" with d=r.deltas.sims %}
+        </div>
+        <div class="kpi-tuile">
+          <b>{{ r.kpi.ips_sim }}</b><span>IP qui ont simulé</span>
+          {% include "nitrates_admin/kpi/_delta.html" with d=r.deltas.ips_sim %}
+        </div>
+        <div class="kpi-tuile">
+          <b>{{ r.kpi.depts }}</b><span>département{{ r.kpi.depts|pluralize }}, {{ r.kpi.communes }} commune{{ r.kpi.communes|pluralize }}</span>
+        </div>
+        <div class="kpi-tuile">
+          <b>{{ r.notes.n }}</b>
+          <span>{{ r.notes.phrase_tuile }}</span>
+          <small>depuis l'ouverture : {{ r.notes_cumul.phrase }}</small>
+        </div>
+        <div class="kpi-tuile">
+          <b>{{ r.kpi.ip_fermes }}</b><span>IP bloquées sur un département fermé</span>
+          <small>{{ r.interet|length }} email{{ r.interet|length|pluralize }} « prévenez-moi » ({{ r.interet_cumul }} au total)</small>
+        </div>
+      </div>
+
+      <div class="kpi-grid2">
+        <section class="kpi-panel">
+          <h2>
+            Visites
+            {% if r.par_jour %}
+              par jour
+            {% else %}
+              par semaine
+            {% endif %}
+          </h2>
+          <p>Une visite : même IP et même navigateur, coupée après 30 minutes sans activité.</p>
+          {% include "nitrates_admin/kpi/_barres.html" with g=r.graphe_visites aria="Visites" %}
+        </section>
+        <section class="kpi-panel">
+          <h2>
+            Simulations
+            {% if r.par_jour %}
+              par jour
+            {% else %}
+              par semaine
+            {% endif %}
+          </h2>
+          {% include "nitrates_admin/kpi/_barres.html" with g=r.graphe_sims aria="Simulations" %}
+          <ul class="kpi-legend">
+            <li>
+              <i style="background:var(--c1)"></i>usagers
+            </li>
+            <li>
+              <i style="background:var(--filtre)"></i>équipe et rafales (sortis des chiffres)
+            </li>
+            {% if not r.par_jour %}
+              <li>
+                <i style="border:1.5px dashed var(--c1)"></i>semaine en cours
+              </li>
+            {% endif %}
+          </ul>
+        </section>
+      </div>
+
+      <div class="kpi-grid2">
+        <section class="kpi-panel">
+          <h2>Parcours des visiteurs</h2>
+          <div class="kpi-tbl">
+            <table>
+              <thead>
+                <tr>
+                  <th>Étape</th>
+                  <th>Visites</th>
+                  <th>Part</th>
+                  <th aria-hidden="true"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for e in r.entonnoir %}
+                  <tr>
+                    <td>{{ e.libelle }}</td>
+                    <td>{{ e.valeur }}</td>
+                    <td>
+                      {% if e.part is not None %}
+                        {{ e.part }} %
+                      {% else %}
+                        -
+                      {% endif %}
+                    </td>
+                    <td class="bar" aria-hidden="true">
+                      <div class="kpi-fill" style="width:{{ e.largeur }}%"></div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <p class="kpi-note">
+            Les notes ne sont pas rattachées aux visites : un avis ne garde aucun lien avec la simulation notée.
+          </p>
+        </section>
+        <section class="kpi-panel">
+          <h2>D'où viennent les visites</h2>
+          <p>Paramètre utm_source du lien d'arrivée, sinon le site d'où vient le visiteur.</p>
+          {% if r.sources %}
+            <div class="kpi-tbl">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Source</th>
+                    <th>Visites</th>
+                    <th>Avec simulation</th>
+                    <th aria-hidden="true"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for s in r.sources %}
+                    <tr>
+                      <td>{{ s.libelle }}</td>
+                      <td>{{ s.valeur }}</td>
+                      <td>{{ s.avec_sim }}</td>
+                      <td class="bar" aria-hidden="true">
+                        <div class="kpi-fill alt" style="width:{{ s.largeur }}%"></div>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="kpi-note">Aucune visite sur la période.</p>
+          {% endif %}
+        </section>
+      </div>
+
+      <section class="kpi-panel">
+        <h2>Simulations par département</h2>
+        <p>Le département est celui de la commune simulée. Une IP peut simuler dans plusieurs départements.</p>
+        {% if r.depts %}
+          <div class="kpi-tbl">
+            <table>
+              <thead>
+                <tr>
+                  <th>Département</th>
+                  <th>Simulations</th>
+                  <th>IP</th>
+                  <th>Communes</th>
+                  <th>Part</th>
+                  <th aria-hidden="true"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for d in r.depts %}
+                  <tr>
+                    <td>{{ d.libelle }}</td>
+                    <td>{{ d.valeur }}</td>
+                    <td>{{ d.ips }}</td>
+                    <td>{{ d.communes }}</td>
+                    <td>{{ d.part }} %</td>
+                    <td class="bar" aria-hidden="true">
+                      <div class="kpi-fill" style="width:{{ d.largeur }}%"></div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>Total</td>
+                  <td>{{ r.kpi.sims }}</td>
+                  <td>{{ r.kpi.ips_sim }}</td>
+                  <td>{{ r.kpi.communes }}</td>
+                  <td>100 %</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        {% else %}
+          <p class="kpi-note">Aucune simulation sur la période.</p>
+        {% endif %}
+      </section>
+
+      <section class="kpi-panel">
+        <h2>Combien de simulations par IP</h2>
+        <p>
+          {% if r.sims_par_ip is not None %}Moyenne : {{ r.sims_par_ip }} simulation(s) par IP.{% endif %}
+          Une IP n'est pas une personne : un bureau ou une box partagent une adresse, un téléphone en change.
+          {{ r.kpi.sims_abouties }} simulation{{ r.kpi.sims_abouties|pluralize }} sur {{ r.kpi.sims }} sont allées jusqu'au résultat (questions complémentaires toutes répondues).
+        </p>
+        {% if r.par_ip %}
+          <div class="kpi-tbl">
+            <table>
+              <thead>
+                <tr>
+                  <th>Simulations par IP</th>
+                  <th>IP</th>
+                  <th>Simulations</th>
+                  <th aria-hidden="true"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for t in r.par_ip %}
+                  <tr>
+                    <td>{{ t.libelle }}</td>
+                    <td>{{ t.valeur }}</td>
+                    <td>{{ t.sims }}</td>
+                    <td class="bar" aria-hidden="true">
+                      <div class="kpi-fill" style="width:{{ t.largeur }}%"></div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="kpi-panel">
+        <h2>Notes laissées en fin de simulation</h2>
+        <p>
+          Sur la période : {{ r.notes.phrase }}
+          {% if r.notes_delta %}({{ r.notes_delta.avant }} la période précédente){% endif %}
+          .
+          Depuis l'ouverture : {{ r.notes_cumul.phrase_mediane }}.
+        </p>
+        <div class="kpi-grid2">
+          <div>
+            <h3>Répartition depuis l'ouverture</h3>
+            {% include "nitrates_admin/kpi/_barres.html" with g=r.graphe_notes aria="Répartition des notes" %}
+          </div>
+          <div>
+            <h3>Notes de la période</h3>
+            <div class="kpi-tbl">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Quand</th>
+                    <th>Note</th>
+                    <th class="texte">Région</th>
+                    <th class="texte">Commentaire</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for n in r.liste_notes %}
+                    <tr>
+                      <td>{{ n.quand|date:"d/m H:i" }}</td>
+                      <td>{{ n.note }} / 5</td>
+                      <td class="texte">{{ n.region|default:"-" }}</td>
+                      <td class="texte">
+                        {% if n.commentaire %}
+                          {{ n.commentaire }}
+                        {% else %}
+                          <span class="kpi-note">sans commentaire</span>
+                        {% endif %}
+                        {% if n.email %}<span class="kpi-tag">email laissé</span>{% endif %}
+                      </td>
+                    </tr>
+                  {% empty %}
+                    <tr>
+                      <td colspan="4">Aucune note sur la période.</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        {% if r.notes_basses %}
+          <div>
+            <h3>Notes de 3 / 5 ou moins depuis l'ouverture</h3>
+            <div class="kpi-tbl">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Déposée le</th>
+                    <th>Note</th>
+                    <th class="texte">Région</th>
+                    <th class="texte">Commentaire</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for n in r.notes_basses %}
+                    <tr>
+                      <td>{{ n.quand|date:"d/m/Y H:i" }}</td>
+                      <td>{{ n.note }} / 5</td>
+                      <td class="texte">{{ n.region|default:"-" }}</td>
+                      <td class="texte">
+                        {% if n.commentaire %}
+                          « {{ n.commentaire }} »
+                        {% else %}
+                          <span class="kpi-note">aucun</span>
+                        {% endif %}
+                        {% if n.email %}<span class="kpi-tag">email laissé</span>{% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        {% endif %}
+        {% if r.bugs %}
+          <div style="display:grid;gap:8px;">
+            <h3>Signalements (bouton « un problème ? »)</h3>
+            {% for b in r.bugs %}
+              <blockquote>
+                {{ b.quand|date:"d/m H:i" }} · {{ b.page|default:"page inconnue" }}
+                {% if b.email %}<span class="kpi-tag">email laissé</span>{% endif %}
+                <br>
+                {{ b.commentaire|default:"(sans texte)" }}
+              </blockquote>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="kpi-note">Aucun signalement par le bouton « un problème ? » sur la période.</p>
+        {% endif %}
+      </section>
+
+      <div class="kpi-grid2">
+        <section class="kpi-panel">
+          <h2>Départements fermés demandés</h2>
+          <p>
+            IP qui ont placé un point dans un département pas encore ouvert et ont vu le message « pas encore ouvert » : {{ r.kpi.ip_fermes }} IP, {{ r.kpi.loc_fermes }} clic{{ r.kpi.loc_fermes|pluralize }}.
+          </p>
+          {% if r.fermes %}
+            <div class="kpi-tbl">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Département</th>
+                    <th class="texte">Région</th>
+                    <th>IP</th>
+                    <th>Clics</th>
+                    <th aria-hidden="true"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for d in r.fermes %}
+                    <tr>
+                      <td>{{ d.libelle }}</td>
+                      <td class="texte">{{ d.region }}</td>
+                      <td>{{ d.valeur }}</td>
+                      <td>{{ d.clics }}</td>
+                      <td class="bar" aria-hidden="true">
+                        <div class="kpi-fill alt" style="width:{{ d.largeur }}%"></div>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% endif %}
+        </section>
+        <section class="kpi-panel">
+          <h2>Par région</h2>
+          <p>Même mesure, regroupée par région (IP distinctes).</p>
+          {% if r.fermes_regions %}
+            <div class="kpi-tbl">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Région</th>
+                    <th>IP</th>
+                    <th aria-hidden="true"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for d in r.fermes_regions %}
+                    <tr>
+                      <td>{{ d.libelle }}</td>
+                      <td>{{ d.valeur }}</td>
+                      <td class="bar" aria-hidden="true">
+                        <div class="kpi-fill alt" style="width:{{ d.largeur }}%"></div>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="kpi-note">Aucun point placé dans un département fermé sur la période.</p>
+          {% endif %}
+        </section>
+      </div>
+
+      <section class="kpi-panel">
+        <h2>Emails « prévenez-moi à l'ouverture de ma région »</h2>
+        <p>
+          Laissés dans l'encart qui s'affiche sur un département fermé (email seul, avec consentement, jamais affiché ici).
+        </p>
+        <div class="kpi-grid2">
+          <div>
+            <h3>Sur la période ({{ r.interet|length }})</h3>
+            <ul class="plain">
+              {% for i in r.interet %}
+                <li>{{ i.quand|date:"d/m H:i" }} : {{ i.region }}</li>
+              {% empty %}
+                <li>Aucun.</li>
+              {% endfor %}
+            </ul>
+          </div>
+          <div>
+            <h3>Depuis l'ouverture, par région</h3>
+            <ul class="plain">
+              {% for region, n in r.interet_regions %}
+                <li>{{ region }} : {{ n }}</li>
+              {% empty %}
+                <li>Aucun.</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="kpi-panel">
+        <h2>
+          {% if r.par_jour %}
+            Tableau des jours
+          {% else %}
+            Tableau des semaines
+          {% endif %}
+        </h2>
+        <div class="kpi-tbl">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  {% if r.par_jour %}
+                    Jour
+                  {% else %}
+                    Semaine du
+                  {% endif %}
+                </th>
+                <th>Visites</th>
+                <th>IP visiteuses</th>
+                <th>Simulations</th>
+                <th>IP qui simulent</th>
+                <th>Sorties des chiffres</th>
+                <th>IP sur dépt fermé</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in r.series reversed %}
+                <tr>
+                  <td>
+                    {% if r.par_jour %}
+                      {{ s.debut|date:"l j F" }}
+                    {% else %}
+                      {{ s.debut|date:"j F Y" }}
+                    {% endif %}
+                    {% if s.en_cours %}<span class="kpi-tag grey">en cours</span>{% endif %}
+                  </td>
+                  <td>{{ s.visites }}</td>
+                  <td>{{ s.visiteurs }}</td>
+                  <td>{{ s.sims }}</td>
+                  <td>{{ s.ips_sim }}</td>
+                  <td>{{ s.filtrees }}</td>
+                  <td>{{ s.ip_fermes }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="kpi-panel">
+        <h2>Ce qui a été sorti des chiffres</h2>
+        <p>
+          {{ r.sims_brutes }} simulation{{ r.sims_brutes|pluralize }} brute{{ r.sims_brutes|pluralize }} sur la période, {{ r.kpi.sims }} gardée{{ r.kpi.sims|pluralize }}.
+        </p>
+        {% if r.sorties %}
+          <div class="kpi-tbl">
+            <table>
+              <thead>
+                <tr>
+                  <th>Catégorie</th>
+                  <th>IP</th>
+                  <th>Simulations</th>
+                  <th>Visites</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for s in r.sorties %}
+                  <tr>
+                    <td>{{ s.categorie }}</td>
+                    <td>{{ s.ips }}</td>
+                    <td>{{ s.sims }}</td>
+                    <td>{{ s.visites }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="kpi-note">Rien de sorti sur la période.</p>
+        {% endif %}
+        {% if r.rafales %}
+          <div>
+            <h3>Rafales (au moins {{ r.seuil_rafale }} simulations dans la journée depuis une IP)</h3>
+            <ul class="plain">
+              {% for f in r.rafales %}
+                <li>
+                  IP {{ f.visiteur }} : {{ f.sims }} simulations (
+                  {% for j in f.jours %}
+                    {{ j|date:"d/m" }}
+                    {% if not forloop.last %},{% endif %}
+                  {% endfor %}
+                  ),
+                  {{ f.communes }} commune{{ f.communes|pluralize }}, {{ f.navigateurs }} navigateur{{ f.navigateurs|pluralize }} ;
+                  {% for d, n in f.depts %}
+                    {{ d }} : {{ n }}
+                    {% if not forloop.last %},{% endif %}
+                  {% endfor %}
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="kpi-panel">
+        <h2>Comment c'est compté</h2>
+        <ul class="plain">
+          <li>
+            <strong>Source</strong> : mesure faite par le serveur sur le simulateur public (/), indépendante de Matomo et des bloqueurs. Robots déclarés et outils (curl, python, navigateurs sans écran, scanners) ignorés.
+          </li>
+          <li>
+            <strong>IP</strong> : jamais stockée en clair, seulement une empreinte HMAC (IPv6 ramenée à son /64). Mesures conservées 13 mois.
+          </li>
+          <li>
+            <strong>Visite</strong> : même IP et même navigateur, coupée après 30 minutes sans activité.
+          </li>
+          <li>
+            <strong>Simulation lancée</strong> : un couple IP + point + culture + fertilisant. Répondre aux questions complémentaires ou recharger la page n'en crée pas de nouvelle.
+          </li>
+          <li>
+            <strong>Équipe</strong> : comptes staff connectés et IP déclarées (DJANGO_NITRATES_KPI_IPS_EQUIPE).
+          </li>
+          <li>
+            <strong>Rafale</strong> : une IP qui lance au moins {{ r.seuil_rafale }} simulations dans une même journée balaie le simulateur (recette, démonstration) ; toute sa semaine est sortie des chiffres.
+          </li>
+          <li>
+            <strong>Notes</strong> : base de données, jamais rapprochées d'une simulation ni d'une visite.
+          </li>
+          <li>
+            <strong>Comparaison</strong> : les écarts sont calculés sur la période précédente de même durée.
+          </li>
+        </ul>
+      </section>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+  <script nonce="{{ csp_nonce }}">
+    (function () {
+      // export PDF = impression du navigateur (« Enregistrer au format PDF »),
+      // date d'export remise a l'heure, titre = nom de fichier propose
+      var bouton = document.getElementById("kpi-export-pdf");
+      var titreInitial = document.title;
+      function d2(n) { return String(n).padStart(2, "0"); }
+      function horodater() {
+        var d = new Date();
+        var lisible = d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) +
+          " à " + d2(d.getHours()) + ":" + d2(d.getMinutes());
+        document.querySelectorAll("[data-kpi-date-export]").forEach(function (el) { el.textContent = lisible; });
+        var pied = document.getElementById("kpi-pied-page");
+        if (pied) pied.textContent = pied.textContent.replace(/exporté le [^"]*"/, "exporté le " + lisible + '"');
+        var periode = bouton ? bouton.getAttribute("data-periode") : "";
+        document.title = "KPI Nitrat'Info - " + periode + " - export du " + d.getFullYear() + "-" +
+          d2(d.getMonth() + 1) + "-" + d2(d.getDate()) + " " + d2(d.getHours()) + "h" + d2(d.getMinutes());
+      }
+      window.addEventListener("beforeprint", horodater);
+      window.addEventListener("afterprint", function () { document.title = titreInitial; });
+      if (bouton) bouton.addEventListener("click", function () { horodater(); window.print(); });
+    })();
+  </script>
+{% endblock %}

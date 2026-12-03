@@ -15,7 +15,7 @@ par la vue (views_stats.geometrie) + tableau de données équivalent.
 {% block title %}{{ titre }}{% endblock %}
 
 {% block description %}
-  Mesure d'usage de Nitrat'Info : nombre de simulations effectuées par semaine et par mois.
+  Mesure d'usage de Nitrat'Info : nombre de simulations effectuées par semaine et par mois, avis des utilisateurs.
 {% endblock %}
 
 {% block article %}
@@ -104,6 +104,38 @@ par la vue (views_stats.geometrie) + tableau de données équivalent.
         </tbody>
       </table>
     </div>
+  {% endif %}
+
+  <h2>Avis des utilisateurs</h2>
+  {% if avis.nb %}
+    <p class="page-stats__total">
+      <span class="page-stats__total-valeur">{{ avis.moyenne }}/5</span>
+      note moyenne sur {{ avis.nb }} avis
+    </p>
+    <div class="fr-table fr-table--sm">
+      <table>
+        <caption>Avis par mois</caption>
+        <thead>
+          <tr>
+            <th scope="col">Mois</th>
+            <th scope="col">Avis</th>
+            <th scope="col">Note moyenne</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in avis.mois %}
+            <tr>
+              <td>{{ m.libelle|capfirst }}</td>
+              <td>{{ m.nb }}</td>
+              <td>{{ m.moyenne }}/5</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="fr-text--sm">En fin de simulation, chaque utilisateur peut noter l'utilité de l'outil de 0 à 5.</p>
+  {% else %}
+    <p>Aucun avis pour le moment.</p>
   {% endif %}
 </div>
 {% endblock %}

@@ -656,6 +656,18 @@ NITRATES_MIRO_BOARD_ID = env("DJANGO_NITRATES_MIRO_BOARD_ID", default="uXjVG_mix
 # Vide = les 12 dernières semaines / 12 derniers mois.
 NITRATES_STATS_DATE_DEBUT = env("DJANGO_NITRATES_STATS_DATE_DEBUT", default="")
 
+# Mesure d'usage interne du simulateur public (#640, tableau de bord KPI admin).
+# L'IP n'est jamais stockee : HMAC avec NITRATES_KPI_CLE_IP (vide = cle derivee
+# de SECRET_KEY, les visiteurs ne se recoupent plus si SECRET_KEY change).
+NITRATES_KPI_ACTIF = env.bool("DJANGO_NITRATES_KPI_ACTIF", default=True)
+NITRATES_KPI_CLE_IP = env("DJANGO_NITRATES_KPI_CLE_IP", default="")
+# IP ou reseaux (CIDR) de l'equipe, marques « equipe » et exclus des chiffres.
+NITRATES_KPI_IPS_EQUIPE = env.list("DJANGO_NITRATES_KPI_IPS_EQUIPE", default=[])
+# Conservation des mesures, en jours (13 mois, recommandation CNIL audience).
+NITRATES_KPI_RETENTION_JOURS = env.int(
+    "DJANGO_NITRATES_KPI_RETENTION_JOURS", default=395
+)
+
 # Sonde d'observabilite infrastructure (carte #111). Vide = routes non montees.
 # Les metriques Scalingo ne suffisent pas a diagnostiquer les ralentissements
 # intermittents ; cette sonde lit cgroup v2 + PSI dans le container.

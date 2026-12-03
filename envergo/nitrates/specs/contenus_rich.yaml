@@ -822,8 +822,11 @@ contenus:
       - texte:
         - texte: "Mesure d'audience : "
           gras: true
-        - texte: des statistiques de fréquentation anonymes (adresses IP anonymisées, non reliées à un
-            parcours ou à une parcelle).
+        - texte: des statistiques de fréquentation anonymes avec Matomo (adresses IP anonymisées, non
+            reliées à un parcours ou à une parcelle). Le serveur compte aussi les visites et les
+            simulations à partir d'une empreinte chiffrée de l'adresse IP, qui ne permet pas de la
+            retrouver, de la commune simulée et du type de navigateur. Ces mesures ne sont jamais
+            reliées à une adresse e-mail ni à un avis, et sont supprimées au bout de 13 mois.
   - type: titre_principal
     data:
       texte: Base légale

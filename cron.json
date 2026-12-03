@@ -1,6 +1,7 @@
 {
   "jobs": [
     { "command": "17 3 * * * python manage.py rempart_purge", "size": "S" },
+    { "command": "23 3 * * * python manage.py purger_mesures_usage", "size": "S" },
     { "command": "41 3 * * * python manage.py rempart_update_sources --source all", "size": "L" }
   ]
 }

@@ -14,6 +14,7 @@ from envergo.nitrates.views import (
     ZoneVulnerableGeoJSONView,
 )
 from envergo.nitrates.views_admin_aplsh import aplsh_index
+from envergo.nitrates.views_admin_kpi import kpi_index
 from envergo.nitrates.views_admin_matrice import matrice_index
 from envergo.nitrates.views_admin_meteo import meteo_index
 from envergo.nitrates.views_admin_nuclei import nuclei_index, nuclei_report
@@ -408,6 +409,8 @@ urlpatterns = [
         matrice_index,
         name="nitrates_admin_matrice_index",
     ),
+    # Tableau de bord KPI interne (#640).
+    path("admin/nitrates/kpi/", kpi_index, name="nitrates_admin_kpi_index"),
     # Bornage géographique du simulateur (carte #57).
     path(
         "admin/nitrates/ouverture-geographique/",
