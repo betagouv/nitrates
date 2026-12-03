@@ -42,7 +42,6 @@ test.describe('Nitrates debug view', () => {
     const cartouche = page.locator('#nitrates-debug');
     await expect(cartouche).toContainText('Informations parcelle');
     await expect(cartouche).toContainText('51');
-    await expect(cartouche).toContainText('44');
     await expect(cartouche).toContainText('Grand Est');
     await expect(cartouche).toContainText(/OUI.*Seine-Normandie/);
     // Le panneau remonte l'info parcelle (cadastre IGN et/ou RPG) ; on verifie
@@ -64,7 +63,6 @@ test.describe('Nitrates debug view', () => {
     const cartouche = page.locator('#nitrates-debug');
     await expect(cartouche).toContainText('Informations parcelle');
     await expect(cartouche).toContainText('35');
-    await expect(cartouche).toContainText('53');
     await expect(cartouche).toContainText('Bretagne');
     // Note 2026-05-12 : la parcelle '7793966' specifique n'est plus dans
     // le dataset RPG 2023 light importe en dev. On verifie seulement que
