@@ -145,17 +145,17 @@ def test_retour_conforme_sans_ecart_de_schema(rempart, client):
     assert not [e for e in _evenements() if e["rule_id"] == "schema"]
 
 
-def test_retour_hors_schema_journalise_et_traite_quand_meme(rempart, client):
+def test_retour_hors_schema_journalise_et_refuse_par_la_vue(rempart, client):
     payload = dict(RETOUR_VALIDE, __class__="x", email_pirate="a@b.c")
     resp = client.post(
         reverse("nitrates_retour"),
         data=json.dumps(payload),
         content_type="application/json",
     )
-    # En observation, la vue traite la requête comme avant (clés inconnues
-    # ignorées par le formulaire) ; Rempart note l'écart.
-    assert resp.status_code == 201
-    assert RetourUtilisateur.objects.count() == 1
+    # Rempart en observation ne bloque pas mais note l'écart ; la vue, elle,
+    # refuse les clés inconnues depuis #645.
+    assert resp.status_code == 400
+    assert RetourUtilisateur.objects.count() == 0
     schema = [e for e in _evenements() if e["rule_id"] == "schema"]
     assert schema and schema[0]["kind"] == "shadow"
 

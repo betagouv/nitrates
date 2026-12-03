@@ -1,13 +1,17 @@
-"""Formulaire de validation des retours utilisateurs (#284/#287).
+"""Formulaire de validation des retours utilisateurs (#284/#287/#285).
 
-Valide côté serveur les données postées par le front (popup feedback fin de
-simulation, capture email région fermée) avant création du RetourUtilisateur.
-RGPD : un email n'est accepté que si le consentement est coché.
+Valide côté serveur les données postées par le front (encart d'avis,
+signalement de bug, capture email région fermée) avant création du
+RetourUtilisateur. RGPD : un email n'est gardé que si le consentement est
+coché, sur un avis comme sur un bug ; un avis avec email perd tout contexte
+autre que sa source (#645). Clés, types, contexte et charges d'injection sont
+contrôlés en amont par la vue (retour_validation.py).
 """
 
 from django import forms
 
 from envergo.nitrates.models_retour import RetourUtilisateur
+from envergo.nitrates.retour_validation import epurer_contexte_feedback
 
 
 class RetourUtilisateurForm(forms.ModelForm):
@@ -29,6 +33,17 @@ class RetourUtilisateurForm(forms.ModelForm):
             raise forms.ValidationError("La note doit être comprise entre 0 et 5.")
         return note
 
+    def clean_commentaire(self):
+        # Meme borne que le maxlength du front (champ bug, le plus long).
+        commentaire = self.cleaned_data.get("commentaire") or ""
+        if len(commentaire) > 4000:
+            raise forms.ValidationError("Commentaire trop long (4 000 caractères).")
+        return commentaire
+
+    def clean_contexte(self):
+        # {} ou absent arrive ici en None : la colonne est NOT NULL
+        return self.cleaned_data.get("contexte") or {}
+
     def clean(self):
         cleaned = super().clean()
         type_ = cleaned.get("type")
@@ -46,6 +61,10 @@ class RetourUtilisateurForm(forms.ModelForm):
         if email and not consentement:
             cleaned["email"] = ""
             cleaned["consentement_email"] = False
+
+        # Avis avec email : rien qui rattache l'avis a la simulation (#645).
+        if type_ == RetourUtilisateur.Type.FEEDBACK and cleaned.get("email"):
+            cleaned["contexte"] = epurer_contexte_feedback(cleaned.get("contexte"))
 
         # Un intérêt région sans email n'a aucune valeur : on l'exige.
         if type_ == RetourUtilisateur.Type.INTERET_REGION and not cleaned.get("email"):

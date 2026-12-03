@@ -11,23 +11,37 @@ discriminées par le champ `type` :
   signale un bug ou un ressenti ; on capture en plus, dans `contexte`, le maximum
   d'infos techniques (URL, user-agent, logs console, requêtes réseau) pour reproduire.
 
-RGPD (exigence forte des trois cartes) :
-- L'email est stocké SEUL, jamais joint aux données de simulation. Le champ
-  `contexte` ne contient que des métadonnées ANONYMES (ex : type de résultat),
-  aucune donnée localisante ni parcellaire.
+RGPD (exigence forte des trois cartes, règle précisée par #645) :
+- **bug** : le `contexte` est technique et complet (URL de la page avec sa
+  query string, referrer, logs console, URLs des dernières requêtes réseau) ;
+  il peut donc porter des coordonnées, donc localiser une parcelle. Un email
+  peut y être joint, seulement avec consentement, pour recontacter la
+  personne qui signale le problème.
+- **feedback** (avis) : email + note + commentaire. Jamais rien qui permette
+  de retrouver la simulation : le `contexte` se limite à la source et au
+  chemin de la page (sans query string), et dès qu'un email est présent
+  (création directe ou ajout via `retour_id`), il est réduit à la seule
+  source. Le `region_code` (région, non localisant) est gardé.
+- **interet_region** : email + code région, contexte limité à la source.
 - Une case de consentement (`consentement_email`) doit être cochée pour qu'un
-  email soit collecté.
+  email soit collecté ; sans elle, l'email est ignoré.
 - Aucune transmission à des organismes régionaux / externes / de contrôle.
+- Le contenu est validé côté serveur (views_retour.py, retour_validation.py) :
+  clés et types attendus, contexte borné par type, email au format strict,
+  charges d'injection rejetées.
 """
 
 from django.db import models
 
 
 class RetourUtilisateur(models.Model):
-    """Un retour utilisateur : feedback fin de simulation OU intérêt région.
+    """Un retour utilisateur : feedback, intérêt région ou signalement de bug.
 
     Modèle append-only (audit) : on n'édite pas les lignes, on les lit en
-    admin. Aucune FK vers une simulation (les retours restent anonymes).
+    admin (seule exception : l'email ajouté après coup à un feedback, qui
+    réduit son contexte à la source). Aucune FK vers une simulation. Le
+    contexte d'un bug peut localiser une parcelle (URL avec coordonnées) et
+    porter un email consenti ; un avis avec email ne dit rien de la simulation.
     """
 
     class Type(models.TextChoices):
@@ -54,7 +68,7 @@ class RetourUtilisateur(models.Model):
         help_text="Commentaire libre de l'utilisateur (feedback).",
     )
 
-    # Email optionnel. Collecté UNIQUEMENT avec consentement explicite.
+    # Email optionnel (avis, bug, interet region), UNIQUEMENT avec consentement.
     email = models.EmailField(
         blank=True,
         help_text="Email optionnel (alpha-testeur / alerte ouverture région). "
@@ -73,8 +87,8 @@ class RetourUtilisateur(models.Model):
         help_text="Code région INSEE concernée (ex : '44'). Non localisant.",
     )
 
-    # Métadonnées ANONYMES uniquement (jamais lat/lng ni parcelle) : ex type de
-    # résultat, page d'origine. Sert à interpréter les retours sans ré-identifier.
+    # Bug : URL complete, referrer, console et reseau (coordonnees possibles).
+    # Feedback : source + chemin, source seule des qu'il y a un email.
     contexte = models.JSONField(
         default=dict,
         blank=True,
