@@ -19,6 +19,7 @@ from django.views.decorators.http import require_POST
 from envergo.nitrates.connexion import staff_member_required
 from envergo.nitrates.models import DepartementOuverture
 from envergo.nitrates.permissions import is_external_observator
+from envergo.nitrates.regions import libelle_region
 
 
 def _refuser_observateur(user):
@@ -145,7 +146,8 @@ def ouverture_toggle_region(request):
     resp["HX-Trigger"] = json.dumps(
         {
             "showToast": {
-                "message": "Région %s %s (%d départements)" % (region_code, etat, n)
+                "message": "Région %s %s (%d départements)"
+                % (libelle_region(region_code), etat, n)
             }
         }
     )

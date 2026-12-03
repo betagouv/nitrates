@@ -36,10 +36,9 @@ from envergo.nitrates.regions import REGIONS
 
 # Choices lisibles pour le code region INSEE des declinaisons de PC (meme
 # convention que DecisionTree.region_code et catalog["region_code"] : code
-# sans prefixe R, ex "44"). Le libelle n'est que du confort admin.
-REGION_CODE_CHOICES = [
-    (code, f"{label} ({code})") for code, label in sorted(REGIONS.items())
-]
+# sans prefixe R, ex "44"). Le libelle n'est que du confort admin, jamais
+# le code (ca ne parle a personne).
+REGION_CODE_CHOICES = [(code, label) for code, label in sorted(REGIONS.items())]
 
 # ─── Support clefs naturelles (seed fixture idempotent, #226) ─────────────────
 #

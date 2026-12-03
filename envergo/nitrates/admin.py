@@ -26,6 +26,7 @@ from envergo.nitrates.permissions import (
     can_delete_tree,
     can_edit_active,
 )
+from envergo.nitrates.regions import REGIONS, libelle_region
 
 # ─── Éditeur de contenu riche WYSIWYG (cartes #131/#136) ─────────────────────
 # Widget + helper partagés par ContenuRichDSFR (textes volants) ET
@@ -172,6 +173,21 @@ class RpgCultureAdmin(admin.ModelAdmin):
     ordering = ("code",)
 
 
+class RegionListFilter(admin.SimpleListFilter):
+    """Filtre par region avec le libelle en toutes lettres (jamais le code)."""
+
+    title = "région"
+    parameter_name = "region_code"
+
+    def lookups(self, request, model_admin):
+        return sorted(((c, l) for c, l in REGIONS.items()), key=lambda cl: cl[1])
+
+    def queryset(self, request, queryset):
+        if self.value():
+            return queryset.filter(region_code=self.value())
+        return queryset
+
+
 @admin.register(DecisionTree)
 class DecisionTreeAdmin(admin.ModelAdmin):
     change_list_template = "admin/nitrates/decisiontree/change_list.html"
@@ -208,7 +224,7 @@ class DecisionTreeAdmin(admin.ModelAdmin):
         "created_by",
         "actions_links",
     )
-    list_filter = ("status", "scope", "region_code")
+    list_filter = ("status", "scope", RegionListFilter)
     search_fields = ("name", "region_code")
 
     def get_queryset(self, request):
@@ -359,9 +375,7 @@ class DecisionTreeAdmin(admin.ModelAdmin):
 
     @admin.display(description="Rég.", ordering="region_code")
     def region_col(self, obj):
-        # En-tete court : la valeur fait 2 chiffres, inutile d'imposer la
-        # largeur de "Code region" a la colonne.
-        return obj.region_code or "—"
+        return libelle_region(obj.region_code) or "—"
 
     @admin.display(description="Poids", ordering="weight")
     def weight_col(self, obj):
@@ -858,10 +872,10 @@ class RetourUtilisateurAdmin(admin.ModelAdmin):
         "type",
         "note",
         "a_email",
-        "region_code",
+        "region_col",
         "apercu_commentaire",
     )
-    list_filter = ("type", "consentement_email", "region_code")
+    list_filter = ("type", "consentement_email", RegionListFilter)
     search_fields = ("email", "commentaire", "region_code")
     date_hierarchy = "cree_le"
     ordering = ("-cree_le",)
@@ -871,11 +885,15 @@ class RetourUtilisateurAdmin(admin.ModelAdmin):
         "commentaire",
         "email",
         "consentement_email",
-        "region_code",
+        "region_col",
         "contexte_lisible",
         "contexte",
         "cree_le",
     )
+
+    @admin.display(description="Région", ordering="region_code")
+    def region_col(self, obj):
+        return libelle_region(obj.region_code) or "—"
 
     @admin.display(description="A un email", boolean=True)
     def a_email(self, obj):

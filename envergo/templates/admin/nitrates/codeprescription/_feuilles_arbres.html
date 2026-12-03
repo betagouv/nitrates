@@ -2,6 +2,8 @@
 Fiche admin d'une PC : feuilles des arbres actifs ou elle s'affiche
 (cf. yaml_admin/usages_pc.py).
 {% endcomment %}
+{% load nitrates_tags %}
+
 {% if not usages %}
   <p>Cette PC ne s'affiche sur aucune feuille des arbres actifs.</p>
 {% else %}
@@ -14,7 +16,7 @@ Fiche admin d'une PC : feuilles des arbres actifs ou elle s'affiche
       <summary>
         <strong>{{ usage.arbre.name }}</strong>
         ({{ usage.arbre.get_scope_display }}
-        {% if usage.arbre.region_code %}, région {{ usage.arbre.region_code }}{% endif %}
+        {% if usage.arbre.region_code %}, région {{ usage.arbre.region_code|libelle_region }}{% endif %}
         , arbre #{{ usage.arbre.pk }}) :
         {{ usage.feuilles|length }} feuille{{ usage.feuilles|length|pluralize }}
       </summary>

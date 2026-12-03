@@ -61,7 +61,7 @@ moulinette, request (pour draft_tree_id).
           <code>{{ ev.pc_resolution.feuille|join:", " }}</code>
           → <code>{{ ev.pc_resolution.affiches|join:", " }}</code>
           <br>
-          (région {{ ev.pc_resolution.region_code|default:"?" }}
+          (région {{ ev.pc_resolution.region_code|libelle_region|default:"?" }}
           {% if ev.pc_resolution.en_zar %}, en ZAR{% endif %}
           )
         </dd>
@@ -209,7 +209,7 @@ moulinette, request (pour draft_tree_id).
         </dd>
         <dt>region</dt>
         <dd>
-          <code>{{ moulinette.catalog.region_code|default:"—" }} ({{ moulinette.catalog.region_label|default:"—" }})</code>
+          <code>{{ moulinette.catalog.region_label|default:"—" }}</code>
         </dd>
       </dl>
     </div>

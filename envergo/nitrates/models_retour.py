@@ -33,6 +33,8 @@ RGPD (exigence forte des trois cartes, règle précisée par #645) :
 
 from django.db import models
 
+from envergo.nitrates.regions import libelle_region
+
 
 class RetourUtilisateur(models.Model):
     """Un retour utilisateur : feedback, intérêt région ou signalement de bug.
@@ -112,9 +114,8 @@ class RetourUtilisateur(models.Model):
         if self.type == self.Type.BUG:
             apercu = (self.commentaire or "").strip()[:40]
             return f"Bug/retour « {apercu or '(sans texte)'} » - {self.cree_le:%Y-%m-%d %H:%M}"
-        return (
-            f"Intérêt région {self.region_code or '?'} - {self.cree_le:%Y-%m-%d %H:%M}"
-        )
+        region = libelle_region(self.region_code) or "?"
+        return f"Intérêt région {region} - {self.cree_le:%Y-%m-%d %H:%M}"
 
     @property
     def a_email(self) -> bool:
