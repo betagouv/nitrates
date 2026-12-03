@@ -1,0 +1,19 @@
+{% comment %}
+#684 : evaluation sur UN arbre precis (?draft_tree_id=<pk>), sans la cascade
+PAN / PAR / ZAR. Rendu uniquement dans ce cas (staff autorise, cf.
+_guard_draft_tree_id). Le lien « cascade globale » est recalcule au clic depuis
+l'URL courante par bandeau_arbre_apercu.js : apres une soumission htmx, l'URL
+n'est plus celle du rendu serveur.
+{% endcomment %}
+<aside class="nitrates-arbre-apercu"
+       data-arbre-apercu
+       aria-label="Évaluation hors cascade">
+  <p class="nitrates-arbre-apercu__titre">Évaluation sur un arbre spécifique, hors cascade</p>
+  <p class="nitrates-arbre-apercu__arbre">
+    <a href="{{ arbre_apercu.url_arbre }}" target="_blank" rel="noopener">{{ arbre_apercu.nom }}</a>
+    <span class="nitrates-arbre-apercu__meta">{{ arbre_apercu.statut|lower }} · draft_tree_id={{ arbre_apercu.pk }}</span>
+  </p>
+  <p class="nitrates-arbre-apercu__sortie">
+    <a href="{{ arbre_apercu.url_cascade }}" data-arbre-apercu-cascade>Évaluer en cascade globale</a>
+  </p>
+</aside>

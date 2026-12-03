@@ -178,10 +178,16 @@ _COULEUR_ZONE_PAR_TYPE = {
     "plafonnement": "orange",
 }
 
+# Rang de restriction d'une borne selon la couleur de sa periode (#683) :
+# quand 2 bornes tombent sur le meme bord, on garde le label de la plus
+# restrictive. Aligne sur TICK_PRIORITE de calculatrice-calendrier.js.
+_RANG_RESTRICTION = {"rouge": 2, "orange": 1}
+
 # Verbe du tooltip de zone selon sa couleur (#134), aligne sur la legende.
 _VERBE_ZONE = {
     "rouge": "Interdit",
     "orange": "Autorisé sous conditions",
+    "vert": "Autorisé",
 }
 
 _LABEL_PAR_TYPE = {
@@ -776,11 +782,15 @@ def calendrier_epandage(regle, referentiel=None):
     periodes_phenologiques = []  # non parsables (ex: brunissement_soies)
     for p in periodes:
         regime_effectif = p.get("regime") or regle_type
-        # Regle 100% plafond : une periode ASC devient une periode autorisee
-        # (vert). On saute son overlay -> le fond vert porte le sens.
+        # Regle 100% plafond : une periode ASC devient une periode autorisee.
+        # On la peint en zone VERTE plutot que de la sauter (#686) : sautee,
+        # elle laissait voir l'interdiction qu'elle chevauche (maïs irrigue
+        # AURA : interdit des le 15/07 mais autorise jusqu'au brunissement des
+        # soies), alors que la section texte la donnait bien « autorisée ».
         if tous_plafonds and regime_effectif == "autorisation_sous_condition":
-            continue
-        couleur = _COULEUR_ZONE_PAR_TYPE.get(regime_effectif)
+            couleur = "vert"
+        else:
+            couleur = _COULEUR_ZONE_PAR_TYPE.get(regime_effectif)
         if not couleur:
             # `libre` (= pas d'overlay) ou type sans overlay : on n'affiche
             # rien pour cette periode (le fond suffit a porter le sens).
@@ -843,9 +853,11 @@ def calendrier_epandage(regle, referentiel=None):
     today_pct = _day_of_year(today.day, today.month) / _TOTAL_DAYS * 100
 
     # Texte des dates limites a afficher sous la barre (ex: "15/12", "15/01").
-    # Fusion des bornes pivot : si 2 periodes contiguës partagent une date
-    # (ex 01/07->31/08 puis 31/08->31/01), on n'affiche qu'une fois "31/08".
-    # Sans ca le rendu duplique le label avec une legere superposition.
+    # Fusion des bornes pivot (#683) : 2 periodes contiguës produisent 2
+    # bornes au MEME bord geometrique, qu'elles partagent leur date
+    # (01/07->31/08 puis 31/08->31/01) ou qu'elles s'enchainent a J+1
+    # (01/07->31/01 interdit puis 01/02->28/02 sous condition). On n'affiche
+    # qu'un tick, voir la fusion plus bas.
     bornes_brutes = []
     for p in periodes:
         if _parse_jjmm(p.get("du", "")) and _parse_jjmm(p.get("au", "")):
@@ -857,6 +869,10 @@ def calendrier_epandage(regle, referentiel=None):
             # l'interdiction, comme les bornes de zone, pas du noir).
             regime_effectif = p.get("regime") or regle_type
             couleur_borne = _COULEUR_ZONE_PAR_TYPE.get(regime_effectif)
+            # #686 : periode ASC d'une regle 100% plafond = autorisee, peinte en
+            # vert : sa borne phenologique prend la couleur de sa zone (#107).
+            if tous_plafonds and regime_effectif == "autorisation_sous_condition":
+                couleur_borne = "vert"
             bornes_brutes.append(
                 {
                     # Label affiche sous le tick : pour une borne phenologique
@@ -872,6 +888,7 @@ def calendrier_epandage(regle, referentiel=None):
                     "date_exemple": (
                         _date_exemple_phenologique(p["du"]) if du_pheno else None
                     ),
+                    "rang": _RANG_RESTRICTION.get(couleur_borne, 0),
                 }
             )
             if len(seg) == 1:
@@ -888,23 +905,39 @@ def calendrier_epandage(regle, referentiel=None):
                     "date_exemple": (
                         _date_exemple_phenologique(p["au"]) if au_pheno else None
                     ),
+                    "rang": _RANG_RESTRICTION.get(couleur_borne, 0),
                 }
             )
 
-    # Deduplication par couple (label, pct~). 2 bornes a moins de 1% de
-    # distance avec le meme label sont fusionnees en une seule.
+    # Fusion des bornes (#683, regression du dedoublonnage par label seul) :
+    #   - 2 bornes au MEME bord geometrique (a moins d'une demi-journee) n'en
+    #     font qu'une. Le label retenu est celui de la periode la plus
+    #     restrictive (interdiction > sous condition) : c'est la date externe
+    #     de l'interdiction qui compte. Interdit jusqu'au 31/01 puis sous
+    #     condition des le 01/02 -> un seul tick « 31/01 » ; sous condition
+    #     jusqu'au 31/08 puis interdit des le 01/09 -> un seul tick « 01/09 ».
+    #     A restriction egale, la 1re borne rencontree est gardee.
+    #   - 2 bornes au meme label a moins de 1% restent fusionnees (cas
+    #     historique, 01/07->31/08 puis 31/08->31/01).
+    # Meme regle que le calendrier dynamique (calculatrice-calendrier.js,
+    # renderBornes : un tick par jour, label de la zone la plus restrictive).
     bornes = []
     for b in bornes_brutes:
-        deja = next(
+        idx = next(
             (
-                x
-                for x in bornes
-                if x["label"] == b["label"] and abs(x["pct"] - b["pct"]) < 1.0
+                i
+                for i, x in enumerate(bornes)
+                if abs(x["pct"] - b["pct"]) < _EPS_BORD_PCT
+                or (x["label"] == b["label"] and abs(x["pct"] - b["pct"]) < 1.0)
             ),
             None,
         )
-        if not deja:
+        if idx is None:
             bornes.append(b)
+        elif b["rang"] > bornes[idx]["rang"]:
+            bornes[idx] = b
+    for b in bornes:
+        del b["rang"]
 
     # Empilage deterministe : dates fixes (JJ/MM) toujours en row=0 (ligne du
     # haut, position canonique), dates phenologiques toujours en row=1 (ligne
@@ -962,8 +995,9 @@ def calendrier_epandage(regle, referentiel=None):
                     "flottant": True,
                 }
             )
-    # Le fond "Autorise" (vert) est toujours present quand fond=vert.
-    if fond == "vert":
+    # Le fond "Autorise" (vert) est toujours present quand fond=vert, ou quand
+    # une zone verte est peinte (#686, regle 100% plafond).
+    if fond == "vert" or "vert" in couleurs_simples | couleurs_flottantes:
         legende.append({"couleur": "vert", "label": "Autorisé", "flottant": False})
 
     return {

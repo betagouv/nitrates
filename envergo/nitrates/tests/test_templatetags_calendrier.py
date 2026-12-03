@@ -627,3 +627,174 @@ def test_today_pct_est_expose_sans_borne_pour_le_css():
         mock_date.today.return_value = date(2026, 7, 1)
         ctx = calendrier_epandage(_regle())
     assert ctx["today_pct"] == pytest.approx(0.0, abs=0.001)
+
+
+# ─── #683 : fusion des bornes de 2 periodes contiguës (non-regression) ─────
+#
+# Deux periodes qui s'enchainent a J+1 (interdit jusqu'au 31/01, sous condition
+# des le 01/02) posent 2 bornes au MEME bord geometrique. Le dedoublonnage ne
+# comparait que les labels identiques : on voyait « 31/01 » et « 01/02 »
+# l'un sur l'autre. Regle metier : un seul tick, qui porte la date externe de
+# l'interdiction.
+
+
+def _labels(ctx):
+    return sorted((round(b["pct"], 3), b["label"]) for b in ctx["bornes"])
+
+
+@pytest.mark.parametrize(
+    "periodes, attendu, absent",
+    [
+        # Interdit jusqu'au 31/01 puis sous condition : on lit 31/01.
+        (
+            [
+                {"du": "01/07", "au": "31/01", "regime": "interdiction"},
+                {"du": "01/02", "au": "28/02", "regime": "autorisation_sous_condition"},
+            ],
+            "31/01",
+            "01/02",
+        ),
+        # Sous condition jusqu'au 31/08 puis interdit : on lit 01/09.
+        (
+            [
+                {"du": "01/07", "au": "31/08", "regime": "autorisation_sous_condition"},
+                {"du": "01/09", "au": "31/01", "regime": "interdiction"},
+            ],
+            "01/09",
+            "31/08",
+        ),
+        # Ordre des periodes inverse dans le YAML : meme resultat.
+        (
+            [
+                {"du": "01/10", "au": "31/01", "regime": "interdiction"},
+                {"du": "01/09", "au": "30/09", "regime": "autorisation_sous_condition"},
+            ],
+            "01/10",
+            "30/09",
+        ),
+        # PAN : sous condition 15/10->15/11 puis interdit des le 16/11.
+        (
+            [
+                {"du": "15/10", "au": "15/11", "regime": "autorisation_sous_condition"},
+                {"du": "16/11", "au": "15/01", "regime": "interdiction"},
+            ],
+            "16/11",
+            "15/11",
+        ),
+    ],
+)
+def test_bornes_contigues_fusionnees_sur_la_date_de_linterdiction(
+    periodes, attendu, absent
+):
+    ctx = calendrier_epandage(_regle(type="mixte", periodes=periodes))
+    labels = [b["label"] for b in ctx["bornes"]]
+    assert attendu in labels
+    assert absent not in labels
+    # Jamais 2 ticks au meme endroit.
+    pcts = [round(b["pct"], 2) for b in ctx["bornes"]]
+    assert len(pcts) == len(set(pcts)), _labels(ctx)
+
+
+def test_bornes_contigues_au_debut_et_a_la_fin_de_linterdiction():
+    """ARA : sous condition / interdit / sous condition. 4 bornes au lieu de 6,
+    et les 2 pivots portent les dates de l'interdiction."""
+    ctx = calendrier_epandage(
+        _regle(
+            type="mixte",
+            periodes=[
+                {"du": "01/07", "au": "31/08", "regime": "autorisation_sous_condition"},
+                {"du": "01/09", "au": "31/01", "regime": "interdiction"},
+                {"du": "01/02", "au": "28/02", "regime": "autorisation_sous_condition"},
+            ],
+        )
+    )
+    assert [b["label"] for b in sorted(ctx["bornes"], key=lambda b: b["pct"])] == [
+        "01/07",
+        "01/09",
+        "31/01",
+        "28/02",
+    ]
+
+
+def test_bornes_partageant_la_meme_date_restent_fusionnees():
+    """Cas historique (#28) : 2 periodes qui partagent le 31/08."""
+    ctx = calendrier_epandage(
+        _regle(
+            type="mixte",
+            periodes=[
+                {"du": "01/07", "au": "31/08", "regime": "autorisation_sous_condition"},
+                {"du": "31/08", "au": "31/01", "regime": "interdiction"},
+            ],
+        )
+    )
+    assert [b["label"] for b in ctx["bornes"]].count("31/08") == 1
+
+
+def test_bornes_non_contigues_ne_sont_pas_fusionnees():
+    """Un trou d'un jour entre 2 periodes = 2 bords distincts, 2 ticks."""
+    ctx = calendrier_epandage(
+        _regle(
+            type="mixte",
+            periodes=[
+                {"du": "01/09", "au": "30/09", "regime": "autorisation_sous_condition"},
+                {"du": "02/10", "au": "31/01", "regime": "interdiction"},
+            ],
+        )
+    )
+    labels = [b["label"] for b in ctx["bornes"]]
+    assert "30/09" in labels
+    assert "02/10" in labels
+
+
+# ─── #686 : ASC d'une regle 100% plafond qui chevauche une interdiction ────
+
+
+def test_tout_plafond_asc_chevauchant_linterdiction_reste_visible_en_vert():
+    """Maïs irrigué AURA : interdit du 15/07 au 28/02, mais sous condition du
+    15/07 au brunissement des soies, avec une seule PC qui est un plafond.
+    La periode ASC est autorisee (CR 2026-08) : elle doit etre peinte en vert
+    PAR-DESSUS le rouge, pas sautee (sinon on ne voit que l'interdiction)."""
+    regle = _regle(
+        type="mixte",
+        codes_prescription=["pc12"],
+        periodes=[
+            {"du": "15/07", "au": "28/02", "regime": "interdiction"},
+            {"du": "15/07", "au": "01/09", "regime": "autorisation_sous_condition"},
+        ],
+    )
+    ctx = calendrier_epandage(regle, _REF_PLAFOND)
+    couleurs = [s["couleur"] for s in ctx["segments"]]
+    assert "rouge" in couleurs
+    assert "vert" in couleurs
+    assert "orange" not in couleurs
+    vert = next(s for s in ctx["segments"] if s["couleur"] == "vert")
+    assert vert["tooltip"].startswith("Autorisé")
+    assert any(e["couleur"] == "vert" for e in ctx["legende"])
+
+
+def test_tout_plafond_borne_phenologique_de_lasc_passe_en_vert():
+    regle = _regle(
+        type="mixte",
+        codes_prescription=["pc12"],
+        periodes=[
+            {"du": "15/07", "au": "28/02", "regime": "interdiction"},
+            {
+                "du": "15/07",
+                "au": "brunissement_des_soies",
+                "regime": "autorisation_sous_condition",
+            },
+        ],
+    )
+    with patch(
+        "envergo.nitrates.templatetags.nitrates_tags._parse_jjmm",
+        side_effect=lambda s: (
+            (1, 9)
+            if s == "brunissement_des_soies"
+            else tuple(int(x) for x in s.split("/")) if s else None
+        ),
+    ):
+        ctx = calendrier_epandage(regle, _REF_PLAFOND)
+    assert all(b.get("couleur") != "orange" for b in ctx["bornes"])
+    pheno = next(b for b in ctx["bornes"] if b["is_phenologique"])
+    assert pheno["couleur"] == "vert"
+    assert "vert" in [s["couleur"] for s in ctx["segments"]]

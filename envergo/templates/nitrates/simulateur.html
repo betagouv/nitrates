@@ -79,6 +79,9 @@
   <script defer src="{% static_v 'nitrates/rpg_parcelle.js' %}"></script>
   <script defer src="{% static_v 'nitrates/communes_carte.js' %}"></script>
   <script defer src="{% static_v 'nitrates/simulator.js' %}"></script>
+  {% if arbre_apercu %}
+    <script defer src="{% static_v 'nitrates/bandeau_arbre_apercu.js' %}"></script>
+  {% endif %}
   {# #287 : recueil email « prévenez-moi à l'ouverture de ma région » (zone fermée). #}
   <script defer src="{% static_v 'nitrates/region_alerte.js' %}"></script>
   <script defer src="{% static_v 'nitrates/cascade.js' %}"></script>
@@ -127,6 +130,9 @@
 {% endblock %}
 
 {% block content %}
+  {% if arbre_apercu %}
+    {% include "nitrates/fragments/_bandeau_arbre_apercu.html" %}
+  {% endif %}
   {% comment %}
   Barre de progression du parcours (Carte #154), fixee en haut pleine largeur,
   facon YouTube, violet DSFR. Pilotee par progress.js. Affichee UNIQUEMENT
