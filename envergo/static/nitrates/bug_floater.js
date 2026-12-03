@@ -10,8 +10,9 @@
  *   3. À l'envoi, POST JSON /api/retour/ (type "bug") avec, dans `contexte`, le
  *      dump technique + les infos page (URL, user-agent, écran).
  *
- * Aucune donnée de simulation ni parcellaire n'est jointe : uniquement le texte
- * de l'utilisateur et un contexte technique anonyme.
+ * Sont joints : le texte de l'utilisateur, le contexte technique (dont l'URL
+ * de la page, qui peut porter des coordonnées) et, s'il le souhaite, son email
+ * avec la case de consentement cochée (même règle que l'encart d'avis, #645).
  *
  * NB : ce script est chargé en `defer` sur toutes les pages nitrates. Les
  * capteurs s'installent donc au parse du script (après le HTML), ce qui suffit
@@ -119,7 +120,7 @@
         method: (method || "GET").toUpperCase(),
         url: trunc(url || "", MAX_URL_LEN),
         status: status,
-        extra: extra || "",
+        extra: trunc(extra || "", MAX_MSG_LEN), // borne cote serveur (#645)
         t: new Date().toISOString(),
       },
       MAX_NETWORK
@@ -204,6 +205,8 @@
     var racine = document.getElementById("nitrates-retours");
 
     var commentaire = modale.querySelector("#nitrates-bug-commentaire");
+    var email = modale.querySelector("#nitrates-bug-email");
+    var consent = modale.querySelector("#nitrates-bug-consent");
     var submit = modale.querySelector("[data-bug-submit]");
     var erreur = modale.querySelector("[data-bug-erreur]");
     var voletsForm = modale.querySelectorAll("[data-bug-volet-form]");
@@ -216,14 +219,22 @@
       });
     }
 
+    function emailSaisi() {
+      return email ? (email.value || "").trim() : "";
+    }
+
+    // Email facultatif, mais s'il est saisi la case de consentement est requise.
     function majEtatSubmit() {
-      submit.disabled = !commentaire.value.trim() || envoiEnCours;
+      var emailSansConsent = !!emailSaisi() && !(consent && consent.checked);
+      submit.disabled = !commentaire.value.trim() || envoiEnCours || emailSansConsent;
     }
 
     // A chaque fermeture, on remet le formulaire pour un prochain signalement.
     modale.addEventListener("dsfr.conceal", function () {
       if (voletsMerci[0] && !voletsMerci[0].hidden) {
         commentaire.value = "";
+        if (email) email.value = "";
+        if (consent) consent.checked = false;
         afficher(voletsMerci, false);
         afficher(voletsForm, true);
       }
@@ -237,6 +248,8 @@
     });
 
     commentaire.addEventListener("input", majEtatSubmit);
+    if (email) email.addEventListener("input", majEtatSubmit);
+    if (consent) consent.addEventListener("change", majEtatSubmit);
     majEtatSubmit();
 
     submit.addEventListener("click", function () {
@@ -254,18 +267,26 @@
       // l'encart d'avis (feedback), ce formulaire est donc toujours un bug.
       contexte.sous_type = "bug";
 
+      var payload = {
+        type: "bug",
+        commentaire: texte,
+        region_code: (racine && racine.getAttribute("data-region-code")) || "",
+        contexte: contexte,
+      };
+      // Email seulement avec consentement (le serveur l'ignore sinon).
+      if (emailSaisi() && consent && consent.checked) {
+        payload.email = emailSaisi();
+        payload.consentement_email = true;
+      }
+
       fetch("/api/retour/", {
         method: "POST",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
           "X-CSRFToken": getCsrfToken(),
         },
-        body: JSON.stringify({
-          type: "bug",
-          commentaire: texte,
-          region_code: (racine && racine.getAttribute("data-region-code")) || "",
-          contexte: contexte,
-        }),
+        body: JSON.stringify(payload),
       })
         .then(function (resp) {
           if (!resp.ok) throw new Error("HTTP " + resp.status);

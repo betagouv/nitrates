@@ -28,7 +28,7 @@ def test_feedback_avec_email_et_consentement(client):
             "email": "alpha@test.fr",
             "consentement_email": True,
             "region_code": "44",
-            "contexte": {"resultat": "autorise"},
+            "contexte": {"source": "encart_avis", "page": "/simulateur/resultat/"},
         },
     )
     assert resp.status_code == 201
@@ -162,7 +162,7 @@ def test_bug_signalement_sans_note_ni_email(client):
             "type": "bug",
             "commentaire": "Le bouton Suivant ne réagit pas.",
             "contexte": {
-                "url": "https://exemple.fr/simulateur",
+                "url": "http://testserver/simulateur/",
                 "user_agent": "Mozilla/5.0",
                 "sous_type": "bug",
                 "console": [
@@ -184,7 +184,7 @@ def test_bug_signalement_sans_note_ni_email(client):
 
 
 def test_bug_ignore_email_sans_consentement(client):
-    """RGPD : même sur un bug, un email sans consentement est ignoré."""
+    """RGPD : sur un bug, un email sans consentement est ignoré."""
     resp = _post(
         client,
         {
@@ -197,6 +197,7 @@ def test_bug_ignore_email_sans_consentement(client):
     assert resp.status_code == 201
     r = RetourUtilisateur.objects.get(pk=resp.json()["id"])
     assert r.email == ""
+    assert r.consentement_email is False
 
 
 def test_get_refuse(client):

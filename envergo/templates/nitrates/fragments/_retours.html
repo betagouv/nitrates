@@ -8,8 +8,10 @@
     puis proposition de devenir bêta-testeur (feedback_popup.js, POST type
     "feedback"). L'encart s'ouvre aussi tout seul UNE fois après la première
     simulation ; ensuite seulement sur clic du bouton.
-Back-end inchangé (/api/retour/). Le csrf_token ci-dessous fournit le jeton aux
-deux scripts sur toutes les pages (le simulateur était le seul à en porter un).
+Envoi sur /api/retour/ (validé côté serveur, #645). Le csrf_token ci-dessous
+fournit le jeton aux deux scripts sur toutes les pages (le simulateur était le
+seul à en porter un). Email facultatif sur l'avis comme sur le bug, gardé
+seulement avec la case de consentement cochée.
 {% endcomment %}
 {% csrf_token %}
 
@@ -107,7 +109,7 @@ deux scripts sur toutes les pages (le simulateur était le seul à en porter un)
           <input type="checkbox" id="nitrates-feedback-consent">
           <label class="fr-label" for="nitrates-feedback-consent">
             J'accepte d'être recontacté à cette adresse. Mon email est conservé
-            seul, sans lien avec mon avis ni ma simulation.
+            avec mon avis, sans lien avec ma simulation.
           </label>
         </div>
 
@@ -183,10 +185,31 @@ deux scripts sur toutes les pages (le simulateur était le seul à en porter un)
                         rows="4"
                         maxlength="4000"
                         placeholder="Ex : au clic sur Suivant, la page ne change pas..."></textarea>
+              <label class="fr-label fr-mt-2w" for="nitrates-bug-email">
+                Laissez votre email (facultatif)
+                <span class="fr-hint-text">Pour que nous puissions vous recontacter à propos de ce signalement.</span>
+              </label>
+              <input type="email"
+                     class="fr-input"
+                     id="nitrates-bug-email"
+                     autocomplete="email"
+                     maxlength="254"
+                     placeholder="prenom.nom@exemple.fr">
+
+              <div class="fr-checkbox-group fr-mt-2w">
+                <input type="checkbox" id="nitrates-bug-consent">
+                <label class="fr-label" for="nitrates-bug-consent">
+                  J'accepte d'être recontacté à cette adresse. Mon email est conservé
+                  avec mon signalement et ses informations techniques.
+                </label>
+              </div>
+
               <p class="nitrates-bug__rgpd fr-text--sm fr-mt-3w">
-                Aucune donnée personnelle n'est transmise, seules des informations
-                techniques de simulation (adresse de la page, journal d'erreurs)
-                peuvent être jointes pour nous aider à reproduire le problème.
+                Des informations techniques de simulation (adresse de la page,
+                journal d'erreurs) sont jointes pour nous aider à reproduire le
+                problème. Votre email n'est conservé que si vous cochez la case
+                ci-dessus. Vos réponses ne sont transmises à aucun organisme
+                régional, externe ni instance de contrôle, quels qu'ils soient.
               </p>
               <p class="nitrates-bug__erreur fr-error-text" data-bug-erreur hidden>Une erreur est survenue. Réessayez plus tard.</p>
             </div>

@@ -13,7 +13,8 @@
  *     session (sessionStorage), et plus du tout une fois l'email laissé.
  *
  * L'encart est NON MODAL (aria-live) : pas de vol de focus à l'ouverture auto.
- * Envoi : POST JSON /api/retour/ avec token CSRF (back-end inchangé).
+ * Envoi : POST JSON /api/retour/ avec token CSRF. Le cookie de session relie
+ * le feedback a l'email ajoute ensuite (retour_id), cf. #645.
  */
 (function () {
   "use strict";
@@ -56,6 +57,7 @@
   function poster(payload) {
     return fetch("/api/retour/", {
       method: "POST",
+      credentials: "same-origin", // cookie de session : retour_id lie a la session (#645)
       headers: {
         "Content-Type": "application/json",
         "X-CSRFToken": getCsrfToken(),
