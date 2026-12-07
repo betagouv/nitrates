@@ -3,7 +3,7 @@
 {% load onglet_tags %}
 {% onglet_meta icone="📅" %}
 {% onglet_meta onglet=tree|onglet_arbre %}
-{% onglet_meta onglet=onglet favicon=request.user.is_staff %}
+{% onglet_meta onglet=onglet favicon=False %}
 """
 
 from django import template
@@ -67,3 +67,10 @@ def onglet_admin(context):
             # l'objet … à changer ».
             og["titre"] = str(opts.verbose_name_plural).capitalize()
     return og
+
+
+@register.filter
+def icone_modele(model):
+    """Pastille d'un modèle de la liste admin (entrée de `app_list`)."""
+    classe = model.get("model") if isinstance(model, dict) else None
+    return _onglet.icone_modele(classe._meta) if classe else ""

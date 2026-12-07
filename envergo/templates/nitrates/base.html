@@ -17,7 +17,7 @@ s'applique à tous.
 {% block extra_head %}
   {{ block.super }}
   {% block onglet %}
-    {% onglet_meta icone="🧮" favicon=request.user.is_staff %}
+    {% onglet_meta icone="🧮" favicon=False %}
   {% endblock onglet %}
 {% endblock extra_head %}
 

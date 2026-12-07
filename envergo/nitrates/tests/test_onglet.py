@@ -181,10 +181,30 @@ def test_resultat_titre_defilant(client, nitrates_site, connecte, settings):
     assert "Vignes" in _titre(html)
     metas = _metas(html)
     assert metas["defilant"] == "1"
-    assert ("icone" in metas) is connecte
+    # Site officiel : la Marianne reste, même pour l'équipe connectée.
+    assert "icone" not in metas
+    assert "dsfr/dist/favicon" in html
 
 
 def test_simulateur_vide_garde_son_titre(client, nitrates_site):
     html = client.get("/simulateur/").content.decode()
     assert _titre(html).startswith("Conditions d'épandage")
     assert "defilant" not in _metas(html)
+
+
+def test_accueil_admin_nitrates_pastille_chaque_modele(client, staff, settings):
+    settings.NITRATES_POC_APLSH = True
+    html = client.get("/admin/nitrates/").content.decode()
+    pastilles = dict(
+        re.findall(
+            r'class="model-(\w+)">\s*<th scope="row">\s*'
+            r'<span class="nitrates-model-icon">([^<]*)</span>',
+            html,
+        )
+    )
+    assert pastilles["revisioncontenu"] == "🕰️"
+    assert pastilles["lienreference"] == "🔗"
+    assert pastilles["referentielaplsh"] == "🧪"
+    assert pastilles["retourutilisateur"] == "💬"
+    assert pastilles["decisiontree"] == "🌳"
+    assert all(pastilles.values()), pastilles

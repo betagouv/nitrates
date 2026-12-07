@@ -16,7 +16,7 @@ Sans lui, la page standalone rend des puces/indent cassés (#467).
 {% endblock %}
 
 {% block onglet %}
-  {% onglet_meta onglet=pc|onglet_prescription favicon=request.user.is_staff %}
+  {% onglet_meta onglet=pc|onglet_prescription favicon=False %}
 {% endblock onglet %}
 
 {% block description %}{{ meta_description }}{% endblock %}

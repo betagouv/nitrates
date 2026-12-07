@@ -56,12 +56,13 @@ ICONES = {
     "admin": "🛠️",
 }
 
-# Icône des pages de l'admin Django, par modèle (app_label.model_name).
+# Icône de chaque modèle de l'admin (app_label.model_name) : pastille de la
+# liste des modèles (/admin/nitrates/) et favicon de ses pages.
 ICONES_MODELES = {
     "nitrates.decisiontree": ICONES["arbre"],
     "nitrates.decisiontreerevision": ICONES["arbre"],
     "nitrates.codeprescription": ICONES["prescription"],
-    "nitrates.notereglementaire": "🗒️",
+    "nitrates.notereglementaire": "📑",
     "nitrates.contenurichdsfr": ICONES["contenu"],
     "nitrates.revisioncontenu": ICONES["historique"],
     "nitrates.retourutilisateur": ICONES["retours"],
@@ -69,12 +70,13 @@ ICONES_MODELES = {
     "nitrates.departementouverture": ICONES["ouverture"],
     "nitrates.referentielaplsh": ICONES["aplsh"],
     "nitrates.lienreference": "🔗",
-    "nitrates.culture": "🌱",
+    "nitrates.culture": "🌾",
     "nitrates.groupecultureui": "🌱",
     "nitrates.brancheculturale": "🌿",
-    "nitrates.fertilisant": "🧴",
-    "nitrates.evenementphenologique": "🌾",
+    "nitrates.fertilisant": "🪣",
+    "nitrates.evenementphenologique": "🌸",
     "nitrates.couleurzone": "🎨",
+    "nitrates.rpgculture": ICONES["kpi"],
     "nitrates.mesureusage": ICONES["kpi"],
     "users.user": "👤",
 }
@@ -130,6 +132,11 @@ def onglet_prescription(pc) -> dict:
     }
 
 
+def icone_modele(opts) -> str:
+    cle = f"{opts.app_label}.{opts.model_name}" if opts else ""
+    return ICONES_MODELES.get(cle, "")
+
+
 def onglet_modele(opts, original=None) -> dict:
     """Admin Django : icône du modèle, titre = l'objet ouvert s'il y en a un."""
     cle = f"{opts.app_label}.{opts.model_name}" if opts else ""
@@ -138,7 +145,7 @@ def onglet_modele(opts, original=None) -> dict:
             return onglet_arbre(original)
         if cle == "nitrates.codeprescription":
             return onglet_prescription(original)
-    return {"icone": ICONES_MODELES.get(cle, ICONES["admin"]), "badge": "", "titre": ""}
+    return {"icone": icone_modele(opts) or ICONES["admin"], "badge": "", "titre": ""}
 
 
 def _libelle(referentiel: dict, cle: str) -> str:

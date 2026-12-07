@@ -12,9 +12,9 @@
 
 {% block onglet %}
   {% if onglet %}
-    {% onglet_meta onglet=onglet favicon=request.user.is_staff %}
+    {% onglet_meta onglet=onglet favicon=False %}
   {% else %}
-    {% onglet_meta icone="🧮" favicon=request.user.is_staff %}
+    {% onglet_meta icone="🧮" favicon=False %}
   {% endif %}
 {% endblock onglet %}
 
