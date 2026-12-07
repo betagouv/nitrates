@@ -46,7 +46,7 @@
     } else {
       const largeur = Math.min(60, 8 + badge.length * 15);
       svg +=
-        '<text x="32" y="31" font-size="32" text-anchor="middle">' +
+        '<text x="32" y="31" font-size="28" text-anchor="middle">' +
         echapper(icone) +
         "</text>" +
         '<rect x="0" y="34" width="64" height="30" rx="7" fill="#000091"/>' +
