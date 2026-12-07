@@ -876,6 +876,145 @@ def test_limite_sur_les_seuls_appels_d_outils(client, mcp_actif, monkeypatch):
     assert statuts == [200, 200, 429]
 
 
+# ─── Lots et limite par appel d'outil (refs #705) ─────────────────────────────
+
+
+def _message_outil(id_=1):
+    message = {
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {"name": "lister_cultures", "arguments": {}},
+    }
+    if id_ is not None:
+        message["id"] = id_
+    return message
+
+
+def _lot(client, messages):
+    return client.post(
+        "/mcp/", data=json.dumps(messages), content_type="application/json"
+    )
+
+
+@pytest.fixture
+def executions(monkeypatch):
+    """Espionne l'outil lister_cultures : une entrée par exécution réelle."""
+    import dataclasses
+
+    from envergo.nitrates.mcp import protocole
+
+    appels = []
+    outil = protocole.OUTILS_PAR_NOM["lister_cultures"]
+
+    def espion(arguments, base_url):
+        appels.append(arguments)
+        return {"cultures": []}
+
+    monkeypatch.setitem(
+        protocole.OUTILS_PAR_NOM,
+        "lister_cultures",
+        dataclasses.replace(outil, executer=espion),
+    )
+    return appels
+
+
+@pytest.fixture
+def limite_2(mcp_actif, monkeypatch):
+    from envergo.nitrates import views_mcp
+
+    mcp_actif.RATELIMIT_ENABLE = True  # coupé dans les réglages de test
+    monkeypatch.setattr(views_mcp, "LIMITE_APPELS_OUTILS", "2/m")
+    return mcp_actif
+
+
+def test_lot_au_dela_de_la_limite_refuse_sans_execution(client, limite_2, executions):
+    reponse = _lot(client, [_message_outil(i) for i in range(1, 4)])
+    assert reponse.status_code == 429
+    assert reponse["Access-Control-Allow-Origin"] == "*"
+    assert executions == []
+
+
+def test_lot_consomme_une_unite_par_appel(client, limite_2, executions):
+    reponse = _lot(client, [_message_outil(1), _message_outil(2)])
+    assert reponse.status_code == 200
+    assert [r["id"] for r in reponse.json()] == [1, 2]
+    assert len(executions) == 2
+    # Le lot a consommé les deux unités : l'appel isolé suivant est refusé.
+    suivant = _rpc(client, "tools/call", {"name": "lister_cultures", "arguments": {}})
+    assert suivant.status_code == 429
+    assert len(executions) == 2
+
+
+def test_lot_trop_grand_400_avant_tout_comptage(client, limite_2, executions):
+    reponse = _lot(client, [_message_outil(i) for i in range(1, 22)])
+    assert reponse.status_code == 400
+    assert reponse["Access-Control-Allow-Origin"] == "*"
+    erreur = reponse.json()
+    assert erreur["id"] is None
+    assert erreur["error"]["code"] == -32600
+    assert executions == []
+    # Rien n'a été compté : les deux appels autorisés passent encore.
+    statuts = [_lot(client, _message_outil()).status_code for _ in range(2)]
+    assert statuts == [200, 200]
+
+
+def test_lot_trop_grand_entrees_non_conformes_comprises(client, limite_2, executions):
+    reponse = _lot(client, [_message_outil()] + [0] * 20)
+    assert reponse.status_code == 400
+    assert executions == []
+
+
+def test_lot_de_vingt_accepte(client, mcp_actif, executions):
+    mcp_actif.RATELIMIT_ENABLE = True  # limite réelle : 30 par minute
+    reponse = _lot(client, [_message_outil(i) for i in range(1, 21)])
+    assert reponse.status_code == 200
+    assert len(reponse.json()) == 20
+    assert len(executions) == 20
+
+
+def test_notification_d_outil_consomme_une_unite(client, limite_2, executions):
+    assert _lot(client, _message_outil(id_=None)).status_code == 202
+    assert len(executions) == 1
+    statuts = [_lot(client, _message_outil()).status_code for _ in range(2)]
+    assert statuts == [200, 429]
+    assert len(executions) == 2
+
+
+def test_lot_sans_appel_d_outil_ne_consomme_rien(client, limite_2, executions):
+    lot = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+    ]
+    for _ in range(3):
+        assert _lot(client, lot).status_code == 200
+    statuts = [_lot(client, _message_outil()).status_code for _ in range(3)]
+    assert statuts == [200, 200, 429]
+    assert len(executions) == 2
+
+
+def test_corps_tres_imbrique_traite_comme_json_invalide(client, mcp_actif, executions):
+    """json.loads lève RecursionError sur ce corps (Python 3.12) : réponse
+    JSON-RPC « JSON invalide », pas d'erreur 500, aucun outil exécuté."""
+    from envergo.nitrates.mcp.protocole import traiter_corps
+
+    corps = "[" * 100_000
+    with pytest.raises(RecursionError):
+        json.loads(corps)
+    reponse = client.post("/mcp/", data=corps, content_type="application/json")
+    assert reponse.status_code == 200
+    assert reponse.json()["error"]["code"] == -32700
+    assert executions == []
+    assert traiter_corps(corps.encode(), "")["error"]["code"] == -32700
+
+
+def test_appel_isole_inchange(client, limite_2, executions):
+    reponse = _lot(client, _message_outil(7))
+    assert reponse.status_code == 200
+    assert reponse.json()["id"] == 7
+    assert reponse.json()["result"]["structuredContent"] == {"cultures": []}
+    assert len(executions) == 1
+
+
 def test_comparer_des_produits_precis_en_une_vue(client, parcelle_marne):
     """Deux composts entre lesquels l'agriculteur hesite : une seule vue
     plutot qu'un simuler_epandage par produit."""

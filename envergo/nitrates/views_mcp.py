@@ -6,7 +6,9 @@ qui n'ouvre pas de flux SSE ni de session.
 
 Sans authentification ni CSRF : les clients sont des serveurs d'assistants
 (ChatGPT, Le Chat...) et tout ce qui est exposé est déjà public. Lecture seule,
-appels d'outils limités par IP. Derrière le flag NITRATES_MCP : 404 sinon.
+appels d'outils limités par IP : chaque `tools/call` compte, y compris dans un
+lot, dont la taille est plafonnée (refs #705). Derrière le flag NITRATES_MCP :
+404 sinon.
 """
 
 import json
@@ -20,7 +22,12 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import View
 from django_ratelimit.core import is_ratelimited
 
-from envergo.nitrates.mcp.protocole import CLE_IMAGE, traiter_corps
+from envergo.nitrates.mcp.protocole import (
+    CLE_IMAGE,
+    ERREUR_REQUETE,
+    erreur_parse,
+    traiter_donnees,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +35,10 @@ logger = logging.getLogger(__name__)
 # large : les appels de ChatGPT partent d'adresses partagees entre ses
 # utilisateurs.
 LIMITE_APPELS_OUTILS = "30/m"
+
+# Messages par lot JSON-RPC, entrées non conformes comprises. Au-delà : 400
+# avant toute exécution.
+LIMITE_MESSAGES_PAR_LOT = 20
 
 # Les inspecteurs MCP tournent dans le navigateur : on autorise le CORS. Aucun
 # cookie n'est lu, donc rien a proteger cote origine.
@@ -55,12 +66,9 @@ def _reponse(contenu=None, status=200):
     return reponse
 
 
-def _messages(request) -> list:
-    try:
-        messages = json.loads(request.body or b"")
-    except (ValueError, UnicodeDecodeError):
-        return []
-    messages = messages if isinstance(messages, list) else [messages]
+def _messages(donnees) -> list:
+    """Messages (dict) d'un corps décodé, qu'il soit un message ou un lot."""
+    messages = donnees if isinstance(donnees, list) else [donnees]
     return [m for m in messages if isinstance(m, dict)]
 
 
@@ -81,15 +89,21 @@ def _trop_d_appels(messages, request) -> bool:
     """Limite sur les seuls appels d'outils (ceux qui coûtent : géographie,
     simulation). L'application ChatGPT rouvre une session à chaque appel
     (server/discover, initialize, notification, puis l'appel) : limiter
-    toutes les requêtes revenait à diviser la limite par quatre."""
-    if not any(m.get("method") == "tools/call" for m in messages):
-        return False
-    return is_ratelimited(
-        request,
-        group="nitrates-mcp-outils",
-        key="ip",
-        rate=LIMITE_APPELS_OUTILS,
-        increment=True,
+    toutes les requêtes revenait à diviser la limite par quatre.
+
+    Chaque `tools/call` consomme une unité, notifications comprises : un lot
+    de N appels compte pour N. Dès qu'un appel dépasse la limite, la requête
+    entière est refusée et aucun outil n'est exécuté."""
+    appels = sum(1 for m in messages if m.get("method") == "tools/call")
+    return any(
+        is_ratelimited(
+            request,
+            group="nitrates-mcp-outils",
+            key="ip",
+            rate=LIMITE_APPELS_OUTILS,
+            increment=True,
+        )
+        for _ in range(appels)
     )
 
 
@@ -109,7 +123,28 @@ class McpView(View):
         return super().dispatch(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):
-        messages = _messages(request)
+        try:
+            donnees = json.loads(request.body or b"")
+        except (ValueError, UnicodeDecodeError, RecursionError):
+            # RecursionError : corps très imbriqué, traité comme un JSON invalide.
+            return _reponse(erreur_parse())
+        if isinstance(donnees, list) and len(donnees) > LIMITE_MESSAGES_PAR_LOT:
+            # Avant tout comptage et toute exécution.
+            return _reponse(
+                {
+                    "jsonrpc": "2.0",
+                    "id": None,
+                    "error": {
+                        "code": ERREUR_REQUETE,
+                        "message": (
+                            "Lot trop grand : au plus "
+                            f"{LIMITE_MESSAGES_PAR_LOT} messages par requête."
+                        ),
+                    },
+                },
+                status=400,
+            )
+        messages = _messages(donnees)
         _journaliser(messages, request)
         if _trop_d_appels(messages, request):
             return _reponse(
@@ -124,7 +159,7 @@ class McpView(View):
                 status=429,
             )
         base_url = request.build_absolute_uri("/").rstrip("/")
-        reponse = traiter_corps(request.body, base_url)
+        reponse = traiter_donnees(donnees, base_url)
         if reponse is None:
             # Notification ou reponse du client : accuse de reception seul.
             return _reponse(status=202)
