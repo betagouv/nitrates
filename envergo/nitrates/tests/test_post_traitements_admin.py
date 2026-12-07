@@ -175,6 +175,20 @@ def test_formulaire_vierge_pour_une_nouvelle_regle(client, alice, draft):
     assert "Écrivez la condition" in html
 
 
+def test_la_verification_de_la_condition_est_silencieuse(client, alice, draft):
+    """La vérification à la frappe est un POST qui ne modifie rien : elle ne
+    doit pas déclencher la fenêtre plein écran « Sauvegarde en cours »."""
+    client.force_login(alice)
+    html = client.get(_url_regle(draft)).content.decode()
+    champ = html.partition('name="si"')[2].partition("</textarea>")[0]
+    assert "data-no-busy-overlay" in champ
+    assert "delay:800ms" in champ
+    page = client.get(
+        reverse("nitrates_admin_yaml_tree"), {"tree_id": draft.pk}
+    ).content.decode()
+    assert "closest('[data-no-busy-overlay]')" in page
+
+
 def test_creation_d_une_regle_par_le_formulaire(client, alice, draft):
     client.force_login(alice)
     resp = client.post(

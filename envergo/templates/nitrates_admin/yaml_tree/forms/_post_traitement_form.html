@@ -84,7 +84,8 @@ clonées depuis des <template> par post_traitements.js.
                   placeholder="Ex. : occupation_sol == 'culture_principale' and sous_fertilisant == 'fraction_liquide_digestat_methanisation'"
                   data-pt-condition
                   hx-post="{% url 'nitrates_admin_post_traitement_condition' tree_pk=tree.pk %}"
-                  hx-trigger="input changed delay:400ms, pt-verifier"
+                  hx-trigger="input changed delay:800ms, pt-verifier"
+                  data-no-busy-overlay
                   hx-target="#pt-diagnostic"
                   hx-swap="innerHTML">{{ regle.si }}</textarea>
       </label>
