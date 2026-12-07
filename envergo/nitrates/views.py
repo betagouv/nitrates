@@ -1,9 +1,10 @@
 import json
 import logging
+from functools import wraps
 
 from django.conf import settings
 from django.contrib.gis.geos import Point
-from django.http import JsonResponse
+from django.http import HttpResponsePermanentRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_page
@@ -42,6 +43,25 @@ def _cache_in_prod(seconds):
 
         return _noop
     return cache_page(seconds)
+
+
+def _sans_query_string(view):
+    """Redirige (301) vers l'adresse nue toute requête qui porte une query
+    string, avant le cache et tout calcul.
+
+    Pour les couches GeoJSON : la réponse ne dépend d'aucun paramètre, et
+    cache_page met la query string dans sa clé. On garde une seule entrée de
+    cache par couche (le calcul à l'import est suivi par la carte #206).
+    refs #705
+    """
+
+    @wraps(view)
+    def _vue(request, *args, **kwargs):
+        if request.META.get("QUERY_STRING"):
+            return HttpResponsePermanentRedirect(request.path)
+        return view(request, *args, **kwargs)
+
+    return _vue
 
 
 # Mapping pour le recap des QC repondues (rendu dans le panneau gauche apres
@@ -207,6 +227,8 @@ class PrescriptionDetailView(View):
         )
 
 
+# Le plus externe : la redirection court-circuite cache_page.
+@method_decorator(_sans_query_string, name="dispatch")
 @method_decorator(_cache_in_prod(60 * 60 * 24), name="dispatch")
 @method_decorator(gzip_page, name="dispatch")
 class ZoneVulnerableGeoJSONView(View):
@@ -264,6 +286,8 @@ class ZoneVulnerableGeoJSONView(View):
         return JsonResponse({"type": "FeatureCollection", "features": features})
 
 
+# Le plus externe : la redirection court-circuite cache_page.
+@method_decorator(_sans_query_string, name="dispatch")
 @method_decorator(_cache_in_prod(60 * 60 * 24), name="dispatch")
 @method_decorator(gzip_page, name="dispatch")
 class ZoneActionRenforceeGeoJSONView(View):
