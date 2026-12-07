@@ -37,25 +37,34 @@ nœuds `catalogue_parametre` (cf. expression.py), sur le contexte final du
 parcours (réponses du formulaire, zonages résolus sur le chemin) enrichi de
 `en_zar`, `region_code`, `regle_id` et `regle_type`. Un nom absent vaut None ;
 un nom qui correspond à une référence de catalogue SIG est résolu à la demande.
+Une réponse Oui / Non vaut True / False (`fertirrigation == True`).
 
 Actions :
   - `remplacer_pc` : {code présent: code de remplacement} (mode patch) ;
   - `ajouter_pc`   : codes ajoutés à la feuille (sans doublon) ;
-  - `periodes`     : périodes superposées au calendrier de la feuille, avec la
-    grammaire des feuilles calculatrice (`inputs_requis`, bornes sur
-    événement, `condition`, `masque`).
+  - `periodes`     : périodes posées sur le calendrier de la feuille (`du`,
+    `au`, `regime`, et pour une borne sur une date saisie : `inputs_requis`,
+    bornes sur événement, `condition`).
 
-Superposition des périodes :
-  - feuille à dates fixes + périodes à dates fixes : la période ajoutée
-    REMPLACE ce qu'elle recouvre ; le calendrier est recalculé jour par jour et
-    réécrit en périodes disjointes ;
-  - feuille calculatrice : les périodes sont ajoutées telles quelles et le
-    calendrier dynamique les résout (entre périodes principales la plus sévère
-    l'emporte ; `masque: true` écrase la période qu'il recouvre) ;
-  - feuille à dates fixes + périodes sur événement : la feuille devient une
-    calculatrice (`calendrier_dynamique_couvert`) ;
+Superposition des périodes : un post-traitement SURCHARGE, sans arbitrage de
+sévérité. Sur les jours qu'elle couvre, la période posée remplace ce que le
+calendrier disait ; le reste du calendrier est conservé (la période existante
+est coupée aux dates de la période posée). Entre deux post-traitements, le
+dernier appliqué a le dernier mot.
+  - feuille à dates fixes + périodes à dates fixes : le calendrier est
+    recalculé jour par jour et réécrit en périodes disjointes ;
+  - feuille calculatrice, ou période posée sur une date saisie (la feuille
+    devient alors une calculatrice `calendrier_dynamique_couvert`) : les
+    périodes posées portent la clé `surcharge` (id de la règle) ; le calendrier
+    dynamique les peint en dernier, par-dessus ses périodes principales et ses
+    masques ;
   - feuille à bornes phénologiques : périodes à dates fixes ajoutées en fin de
-    liste (peintes par-dessus), périodes sur événement ignorées.
+    liste (peintes par-dessus, sauf le régime `libre`), périodes sur date
+    saisie ignorées.
+
+Origine : `res.origines` garde, pour chaque période et chaque PC de la feuille
+finale, d'où elle vient (feuille de quel arbre, ou quel post-traitement). Le
+panneau de debug du simulateur l'affiche.
 
 Les PC ajoutées ou remplacées sont des PC de base : la fusion et la
 déclinaison géographique (#147) passent après.
@@ -84,7 +93,10 @@ CLES_REGLE = {
     "inputs_requis",
     *CLES_ACTIONS,
 }
-CLES_PERIODE = {"du", "au", "regime", "masque", "condition"}
+CLES_PERIODE = {"du", "au", "regime", "condition"}
+# Clé posée par le moteur (jamais saisie) sur une période de post-traitement
+# d'un calendrier dynamique : le calendrier la peint en dernier.
+CLE_SURCHARGE = "surcharge"
 REGIMES_PERIODE = (
     "interdiction",
     "plafonnement",
@@ -368,6 +380,13 @@ def _erreurs_periodes(regle: dict, nom: str, pfx: str) -> list[str]:
         inconnues = sorted(
             k for k in p if k not in CLES_PERIODE and not str(k).startswith("_")
         )
+        if "masque" in inconnues:
+            errors.append(
+                f"{pfx} {nom} période #{i} : `masque` n'existe pas dans un "
+                f"post-traitement, la période posée remplace toujours ce "
+                f"qu'elle recouvre."
+            )
+            inconnues.remove("masque")
         if inconnues:
             errors.append(f"{pfx} {nom} période #{i} : clés inconnues {inconnues}.")
         for borne in ("du", "au"):
@@ -383,9 +402,6 @@ def _erreurs_periodes(regle: dict, nom: str, pfx: str) -> list[str]:
                 f"{pfx} {nom} période #{i} : `regime` obligatoire, parmi "
                 f"{list(REGIMES_PERIODE)} (reçu {regime!r})."
             )
-        masque = p.get("masque")
-        if masque is not None and not isinstance(masque, bool):
-            errors.append(f"{pfx} {nom} période #{i} : `masque` doit être true/false.")
     if inputs is not None and not isinstance(inputs, list):
         errors.append(f"{pfx} {nom} : `inputs_requis` doit être une liste.")
         structure_ok = False
@@ -430,12 +446,29 @@ def _noms_expression(expression: str) -> set[str]:
     return {n.id for n in ast.walk(arbre) if isinstance(n, ast.Name)}
 
 
+def _reponse(valeur):
+    """Une réponse Oui / Non arrive en texte depuis l'URL du simulateur
+    ('True' / 'False') et en booléen depuis la matrice : dans une condition,
+    elle vaut toujours True / False."""
+    if isinstance(valeur, str) and valeur.strip().lower() in ("true", "false"):
+        return valeur.strip().lower() == "true"
+    return valeur
+
+
+def _origine_periode(p: dict, origine: dict) -> dict:
+    entree = {"du": p.get("du"), "au": p.get("au"), "regime": p.get("regime")}
+    if p.get("condition"):
+        entree["condition"] = p["condition"]
+    return {**entree, **origine}
+
+
 def appliquer_post_traitements(
     res: Resultat,
     arbres,
     contexte: dict,
     variables: dict | None = None,
     resoudre_nom=None,
+    arbre_feuille: str | None = None,
 ) -> list[dict]:
     """Applique à la feuille `res` (modifiée en place) les post-traitements
     de tous les `arbres` actifs pour la parcelle. Retourne la trace des règles
@@ -449,11 +482,22 @@ def appliquer_post_traitements(
     `resoudre_nom` (optionnel) : callback nom -> valeur pour les noms de
     l'expression absents du contexte (références de catalogue SIG) ; None si
     le nom n'est pas résolvable.
+    `arbre_feuille` (optionnel) : nom de l'arbre qui a produit la feuille,
+    pour l'origine des périodes et des PC.
 
-    Les périodes et inputs de la feuille sont recopiés avant toute
-    modification : `res` partage ses listes avec le contenu de l'arbre.
+    `res.origines` est renseigné dans tous les cas : d'où vient chaque période
+    et chaque PC de la feuille finale. Les périodes et inputs de la feuille
+    sont recopiés avant toute modification : `res` partage ses listes avec le
+    contenu de l'arbre.
     """
-    if res is None or res.a_completer or res.type in TYPES_EXCLUS:
+    if res is None:
+        return []
+    feuille = {"source": "feuille", "id": res.regle_id, "arbre": arbre_feuille or ""}
+    res.origines = {
+        "periodes": [_origine_periode(p, feuille) for p in _periodes_explicites(res)],
+        "codes_prescription": [{"code": c, **feuille} for c in res.codes_prescription],
+    }
+    if res.a_completer or res.type in TYPES_EXCLUS:
         return []
     candidats = sorted(arbres or [], key=lambda a: getattr(a, "weight", 0) or 0)
     plan = [
@@ -464,7 +508,7 @@ def appliquer_post_traitements(
     if not plan:
         return []
 
-    scope = dict(contexte or {})
+    scope = {cle: _reponse(valeur) for cle, valeur in (contexte or {}).items()}
     scope.update(variables or {})
     scope["regle_id"] = res.regle_id
     scope["regle_type"] = res.type
@@ -494,33 +538,42 @@ def appliquer_post_traitements(
             entree["statut"] = STATUT_NON_DECLENCHEE
             continue
         effets = entree["effets"]
-        _remplacer_pc(res, regle.get("remplacer_pc"), effets)
-        _ajouter_pc(res, regle.get("ajouter_pc"), effets)
+        origine = {
+            "source": "post_traitement",
+            "id": regle["id"],
+            "arbre": entree["arbre"],
+        }
+        _remplacer_pc(res, regle.get("remplacer_pc"), effets, origine)
+        _ajouter_pc(res, regle.get("ajouter_pc"), effets, origine)
         if regle.get("periodes"):
-            _superposer(res, regle, effets)
+            _superposer(res, regle, effets, origine)
         entree["statut"] = STATUT_APPLIQUEE if effets else STATUT_SANS_EFFET
     return trace
 
 
-def _remplacer_pc(res: Resultat, remap, effets: list[str]) -> None:
+def _remplacer_pc(res: Resultat, remap, effets: list[str], origine: dict) -> None:
     if not isinstance(remap, dict) or not res.codes_prescription:
         return
+    provenance = {o["code"]: o for o in res.origines["codes_prescription"]}
     nouveaux: list[str] = []
     for code in res.codes_prescription:
         cible = remap.get(code, code)
         if cible != code:
             effets.append(f"PC remplacée : {code} → {cible}")
+            provenance.setdefault(cible, {"code": cible, "remplace": code, **origine})
         if cible not in nouveaux:
             nouveaux.append(cible)
     res.codes_prescription = nouveaux
+    res.origines["codes_prescription"] = [provenance[c] for c in nouveaux]
 
 
-def _ajouter_pc(res: Resultat, ajout, effets: list[str]) -> None:
+def _ajouter_pc(res: Resultat, ajout, effets: list[str], origine: dict) -> None:
     codes = list(res.codes_prescription)
     for code in _liste_codes(ajout):
         if code not in codes:
             codes.append(code)
             effets.append(f"PC ajoutée : {code}")
+            res.origines["codes_prescription"].append({"code": code, **origine})
     res.codes_prescription = codes
 
 
@@ -541,23 +594,17 @@ def _periodes_explicites(res: Resultat) -> list[dict]:
     return periodes
 
 
-def _aplatir(periodes: list[dict]) -> list[dict]:
-    """Périodes à dates fixes -> périodes disjointes, peintes dans l'ordre de
-    la liste (la dernière recouvre les précédentes). Le régime `libre` n'est
-    pas réémis : un jour sans période est un jour autorisé."""
-    jours: list[str | None] = [None] * _TOTAL_JOURS
-    for p in periodes:
-        for j in _jours_de(p):
-            jours[j] = p.get("regime")
-    segments: list[list] = []  # [debut, fin, regime]
-    for j, regime in enumerate(jours):
-        if regime in (None, "libre"):
+def _segments(jours: list, garder) -> list[tuple[int, int, object]]:
+    """Regroupe les jours contigus de même valeur en (début, fin, valeur). Un
+    segment à cheval sur le 30 juin / 1er juillet reste d'un seul tenant."""
+    segments: list[list] = []
+    for j, valeur in enumerate(jours):
+        if not garder(valeur):
             continue
-        if segments and segments[-1][1] == j - 1 and segments[-1][2] == regime:
+        if segments and segments[-1][1] == j - 1 and segments[-1][2] == valeur:
             segments[-1][1] = j
         else:
-            segments.append([j, j, regime])
-    # Une période à cheval sur le 30 juin / 1er juillet reste d'un seul tenant.
+            segments.append([j, j, valeur])
     if (
         len(segments) > 1
         and segments[0][0] == 0
@@ -566,10 +613,54 @@ def _aplatir(periodes: list[dict]) -> list[dict]:
     ):
         segments[-1][1] = segments[0][1]
         segments.pop(0)
-    return [
-        {"du": _jjmm(debut), "au": _jjmm(fin), "regime": regime}
-        for debut, fin, regime in segments
+    return [(debut, fin, valeur) for debut, fin, valeur in segments]
+
+
+def _aplatir(periodes: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Périodes à dates fixes, chacune avec son origine (`source`, `id`,
+    `arbre`), peintes dans l'ordre de la liste : la dernière remplace ce
+    qu'elle recouvre, la précédente est coupée aux dates de la suivante.
+
+    Retourne (calendrier, origines) :
+      - calendrier : périodes disjointes par régime. Le régime `libre` n'est
+        pas réémis, un jour sans période est un jour autorisé ;
+      - origines : le même calendrier découpé par (régime, origine). Une
+        période `libre` n'y figure que si un post-traitement l'a posée."""
+    jours: list = [None] * _TOTAL_JOURS
+    sources: list[dict] = []
+    for p in periodes:
+        origine = {k: p.get(k, "") for k in ("source", "id", "arbre")}
+        if origine not in sources:
+            sources.append(origine)
+        marque = (p.get("regime"), sources.index(origine))
+        for j in _jours_de(p):
+            jours[j] = marque
+
+    def regime(marque):
+        return marque[0] if marque else None
+
+    calendrier = [
+        {"du": _jjmm(debut), "au": _jjmm(fin), "regime": valeur}
+        for debut, fin, valeur in _segments(
+            [regime(m) for m in jours], lambda r: r not in (None, "libre")
+        )
     ]
+
+    def trace(marque) -> bool:
+        if not marque or marque[0] is None:
+            return False
+        return marque[0] != "libre" or sources[marque[1]]["source"] == "post_traitement"
+
+    origines = [
+        {
+            "du": _jjmm(debut),
+            "au": _jjmm(fin),
+            "regime": marque[0],
+            **sources[marque[1]],
+        }
+        for debut, fin, marque in _segments(jours, trace)
+    ]
+    return calendrier, origines
 
 
 def _retyper(res: Resultat) -> None:
@@ -594,9 +685,16 @@ def _fusionner_inputs(existants, ajoutes) -> list:
     return inputs
 
 
-def _superposer(res: Resultat, regle: dict, effets: list[str]) -> None:
-    ajoutees = [dict(p) for p in regle["periodes"] if isinstance(p, dict)]
+def _superposer(res: Resultat, regle: dict, effets: list[str], origine: dict) -> None:
+    posees = [dict(p) for p in regle["periodes"] if isinstance(p, dict)]
     dynamique = est_dynamique(regle)
+    traces = [_origine_periode(p, origine) for p in posees]
+    # Sur un calendrier dynamique, la période posée est peinte en dernier.
+    surcharges = [{**p, CLE_SURCHARGE: regle["id"]} for p in posees]
+
+    def noter(suffixe: str = "") -> None:
+        for p in posees:
+            effets.append(f"période posée : {_periode_lisible(p)}{suffixe}")
 
     if res.type == "calculatrice":
         if res.composant in COMPOSANTS_LEGACY:
@@ -605,11 +703,12 @@ def _superposer(res: Resultat, regle: dict, effets: list[str]) -> None:
                 f"grammaire de périodes"
             )
             return
-        res.periodes = [dict(p) for p in (res.periodes or [])] + ajoutees
+        res.periodes = [dict(p) for p in (res.periodes or [])] + surcharges
         res.inputs_requis = _fusionner_inputs(
             res.inputs_requis, regle.get("inputs_requis")
         )
-        effets.append(f"{len(ajoutees)} période(s) ajoutée(s) au calendrier dynamique")
+        res.origines["periodes"] += traces
+        noter(" (par-dessus le calendrier dynamique)")
         return
 
     base = _periodes_explicites(res)
@@ -624,68 +723,46 @@ def _superposer(res: Resultat, regle: dict, effets: list[str]) -> None:
                 "ne peut pas devenir un calendrier dynamique"
             )
             return
-        res.periodes = base + ajoutees
+        res.periodes = base + surcharges
         res.inputs_requis = _fusionner_inputs(None, regle.get("inputs_requis"))
         res.composant = COMPOSANT_DYNAMIQUE
         res.type = "calculatrice"
-        effets.append(
-            f"feuille convertie en calendrier dynamique, {len(ajoutees)} "
-            f"période(s) ajoutée(s)"
-        )
+        res.origines["periodes"] += traces
+        effets.append("feuille convertie en calendrier dynamique")
+        noter()
         return
 
     if base_fixe:
-        res.periodes = _aplatir(base + ajoutees)
-        effets.append(f"{len(ajoutees)} période(s) superposée(s) au calendrier")
-    else:
-        res.periodes = base + ajoutees
-        effets.append(
-            f"{len(ajoutees)} période(s) ajoutée(s) par-dessus (feuille à bornes "
-            f"phénologiques)"
+        # `res.origines["periodes"]` décrit le calendrier courant période par
+        # période : c'est lui qu'on repeint, pour garder l'origine de chaque
+        # morceau.
+        res.periodes, res.origines["periodes"] = _aplatir(
+            res.origines["periodes"] + traces
         )
+        noter()
+    else:
+        visibles = [p for p in posees if p.get("regime") != "libre"]
+        res.periodes = base + visibles
+        res.origines["periodes"] += [_origine_periode(p, origine) for p in visibles]
+        for p in posees:
+            if p.get("regime") == "libre":
+                effets.append(
+                    f"période ignorée : {_periode_lisible(p)} (une période libre "
+                    f"ne s'applique pas à une feuille à bornes phénologiques)"
+                )
+            else:
+                effets.append(
+                    f"période posée : {_periode_lisible(p)} (par-dessus, feuille "
+                    f"à bornes phénologiques)"
+                )
     _retyper(res)
 
 
-# ─── Éditeur admin ───────────────────────────────────────────────────────
+# ─── Lecture d'une période ───────────────────────────────────────────────
 
 
 def _periode_lisible(p: dict) -> str:
     texte = f"{p.get('regime')} du {p.get('du')} au {p.get('au')}"
     if p.get("condition"):
         texte += f" si {p['condition']}"
-    if p.get("masque"):
-        texte += " (masque)"
     return texte
-
-
-def resume_regles(arbre: dict) -> list[dict]:
-    """Règles du bloc racine dans leur ordre d'application, avec leurs
-    actions en clair (panneau de l'éditeur)."""
-    out = []
-    for regle in regles_post_traitement(arbre):
-        actions = []
-        remap = regle.get("remplacer_pc")
-        if isinstance(remap, dict):
-            actions += [f"remplace {src} par {dst}" for src, dst in remap.items()]
-        actions += [f"ajoute {code}" for code in _liste_codes(regle.get("ajouter_pc"))]
-        actions += [
-            f"calendrier : {_periode_lisible(p)}"
-            for p in regle.get("periodes") or []
-            if isinstance(p, dict)
-        ]
-        out.append(
-            {
-                "id": regle["id"],
-                "libelle": regle.get("libelle") or "",
-                "si": regle["si"],
-                "poids": _poids(regle),
-                "source_juridique": regle.get("source_juridique") or "",
-                "actions": actions,
-                "inputs": [
-                    i.get("id")
-                    for i in regle.get("inputs_requis") or []
-                    if isinstance(i, dict)
-                ],
-            }
-        )
-    return out

@@ -1,0 +1,134 @@
+{% load yaml_admin_extras %}
+
+{% comment %}
+Tableau des post-traitements (#703), dans leur ordre d'application. Fragment
+rendu dans la page de l'arbre et par htmx (retour depuis le formulaire).
+En édition : crayon (formulaire), corbeille, poignée de glisser-déposer.
+{% endcomment %}
+<div class="pt-liste">
+  <div class="pt-liste__barre">
+    <p class="pt-liste__ordre">
+      {% if regles_pt %}
+        Appliquées de haut en bas. Si deux règles touchent la même période ou la
+        même prescription, celle du bas a le dernier mot.
+      {% else %}
+        Aucun post-traitement déclaré par cet arbre.
+      {% endif %}
+    </p>
+    {% if is_editing %}
+      <button type="button"
+              class="yaml-admin__btn yaml-admin__btn--primary"
+              hx-get="{% url 'nitrates_admin_post_traitement_form' tree_pk=tree.pk %}"
+              hx-target="#pt-zone"
+              hx-swap="innerHTML">+ Ajouter une règle</button>
+    {% endif %}
+  </div>
+
+  {% if regles_pt %}
+    <table class="pt-table">
+      <thead>
+        <tr>
+          {% if is_editing %}
+            <th scope="col" class="pt-table__col-poignee">
+              <span class="pt-sr">Ordre</span>
+            </th>
+          {% endif %}
+          <th scope="col" class="pt-table__col-rang">#</th>
+          <th scope="col">Règle</th>
+          <th scope="col">Quand</th>
+          <th scope="col">Effet</th>
+          {% if is_editing %}
+            <th scope="col" class="pt-table__col-actions">
+              <span class="pt-sr">Actions</span>
+            </th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody {% if is_editing %}data-pt-tri data-pt-ordre-url="{% url 'nitrates_admin_post_traitements_ordre' tree_pk=tree.pk %}"{% endif %}>
+        {% for r in regles_pt %}
+          <tr data-pt-id="{{ r.id }}">
+            {% if is_editing %}
+              <td class="pt-table__col-poignee">
+                <span class="pt-poignee"
+                      title="Glisser pour changer l'ordre"
+                      aria-hidden="true">⋮⋮</span>
+              </td>
+            {% endif %}
+            <td class="pt-table__col-rang">{{ forloop.counter }}</td>
+            <td>
+              <strong class="pt-regle__libelle">{{ r.libelle|default:r.id }}</strong>
+              <br>
+              <code class="pt-regle__id">{{ r.id }}</code>
+              {% if r.poids != pt_poids_defaut %}<span class="pt-pastille pt-pastille--poids">poids {{ r.poids }}</span>{% endif %}
+              {% if r.source_juridique %}
+                <br>
+                <span class="pt-regle__source">{{ r.source_juridique }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if r.lecture %}<span class="pt-regle__lecture">{{ r.lecture }}</span>{% endif %}
+              <code class="pt-regle__si">{{ r.si }}</code>
+              {% for a in r.avertissements %}<span class="pt-regle__alerte">⚠ {{ a|code_inline }}</span>{% endfor %}
+            </td>
+            <td>
+              <ul class="pt-effets">
+                {% for rp in r.pc_remplacees %}
+                  <li>
+                    <span class="pt-pastille pt-pastille--pc">Remplace</span>
+                    <code title="{{ rp.de.libelle }}">{{ rp.de.code }}</code>
+                    par
+                    <code title="{{ rp.par.libelle }}">{{ rp.par.code }}</code>
+                  </li>
+                {% endfor %}
+                {% for pc in r.pc_ajoutees %}
+                  <li>
+                    <span class="pt-pastille pt-pastille--pc">Ajoute</span>
+                    <code>{{ pc.code }}</code>
+                    {% if pc.libelle %}<span class="pt-effets__detail">{{ pc.libelle }}</span>{% endif %}
+                  </li>
+                {% endfor %}
+                {% for p in r.periodes %}
+                  <li>
+                    <span class="pt-pastille pt-pastille--{{ p.regime }}">{{ p.regime_libelle }}</span>
+                    du <code>{{ p.du }}</code> au <code>{{ p.au }}</code>
+                    {% if p.condition %}<span class="pt-effets__detail">si <code>{{ p.condition }}</code></span>{% endif %}
+                  </li>
+                {% endfor %}
+                {% for d in r.dates %}
+                  <li>
+                    <span class="pt-pastille pt-pastille--date">Demande</span>
+                    {{ d.label|default:d.id }}
+                    <code>{{ d.id }}</code>
+                  </li>
+                {% endfor %}
+              </ul>
+            </td>
+            {% if is_editing %}
+              <td class="pt-table__col-actions">
+                <button type="button"
+                        class="yaml-tree__edit-btn yaml-tree__edit-btn--edit"
+                        title="Modifier cette règle"
+                        aria-label="Modifier la règle {{ r.id }}"
+                        hx-get="{% url 'nitrates_admin_post_traitement_form' tree_pk=tree.pk %}?id={{ r.id|urlencode }}"
+                        hx-target="#pt-zone"
+                        hx-swap="innerHTML">✎</button>
+                <button type="button"
+                        class="yaml-tree__edit-btn yaml-tree__edit-btn--danger"
+                        title="Supprimer cette règle (annulable via ↩ Annuler)"
+                        aria-label="Supprimer la règle {{ r.id }}"
+                        hx-post="{% url 'nitrates_admin_post_traitement_supprimer' tree_pk=tree.pk %}?id={{ r.id|urlencode }}"
+                        hx-confirm="Supprimer la règle « {{ r.libelle|default:r.id }} » ?">🗑</button>
+              </td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if pt_poids_differents %}
+      <p class="pt-liste__note">
+        L'ordre suit d'abord le poids (le plus petit en premier), puis l'ordre de la liste :
+        le glisser-déposer ne départage que des règles de même poids.
+      </p>
+    {% endif %}
+  {% endif %}
+</div>

@@ -2275,6 +2275,45 @@ def _panneau_erreurs(request, tree, messages: list[str]) -> HttpResponse:
     )
 
 
+def _enregistrer_bloc_racine(
+    tree, user, cle_racine: str, bloc, contenu: dict, description: str
+) -> None:
+    """Enregistre `contenu` (déjà porteur du nouveau bloc racine) dans le
+    draft, et reporte le bloc dans le YAML brut par round-trip ruamel : les
+    commentaires et la mise en forme du reste du fichier sont conservés.
+    `bloc` vide ou None = bloc supprimé."""
+    from io import StringIO
+
+    from ruamel.yaml import YAML
+
+    yaml = YAML(typ="rt")
+    yaml.preserve_quotes = True
+    yaml.width = 4096
+    raw = tree.contenu_yaml_brut or ""
+    if raw.strip():
+        doc = yaml.load(StringIO(raw))
+        if bloc:
+            doc[cle_racine] = bloc
+        else:
+            doc.pop(cle_racine, None)
+        buf = StringIO()
+        yaml.dump(doc, buf)
+        raw = buf.getvalue()
+    else:
+        raw = editor._dump_yaml(contenu)
+    with transaction.atomic():
+        DecisionTreeRevision.record(
+            tree,
+            action=DecisionTreeRevision.ACTION_EDIT,
+            user=user,
+            target_path="",
+            description=description,
+        )
+        tree.contenu = contenu
+        tree.contenu_yaml_brut = raw
+        tree.save(update_fields=["contenu", "contenu_yaml_brut", "updated_at"])
+
+
 class _EditBlocRacineView(View):
     """POST : remplace un bloc racine de l'arbre (liste YAML) dans un draft.
 
@@ -2328,29 +2367,9 @@ class _EditBlocRacineView(View):
                     "blocked_activation": False,
                 },
             )
-        raw = tree.contenu_yaml_brut or ""
-        if raw.strip():
-            doc = yaml.load(StringIO(raw))
-            if bloc:
-                doc[self.cle_racine] = bloc
-            else:
-                doc.pop(self.cle_racine, None)
-            buf = StringIO()
-            yaml.dump(doc, buf)
-            raw = buf.getvalue()
-        else:
-            raw = editor._dump_yaml(contenu)
-        with transaction.atomic():
-            DecisionTreeRevision.record(
-                tree,
-                action=DecisionTreeRevision.ACTION_EDIT,
-                user=request.user,
-                target_path="",
-                description=self.description,
-            )
-            tree.contenu = contenu
-            tree.contenu_yaml_brut = raw
-            tree.save(update_fields=["contenu", "contenu_yaml_brut", "updated_at"])
+        _enregistrer_bloc_racine(
+            tree, request.user, self.cle_racine, bloc, contenu, self.description
+        )
         return _refresh_response(request, self.message_ok)
 
 

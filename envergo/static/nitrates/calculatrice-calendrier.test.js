@@ -526,3 +526,91 @@ test("#186 zone interne -> aucune classe de bord (non-regression #132/#134)", ()
   // double-trait (bordure de zone + tic de borne, jamais pile alignes).
   assert.deepStrictEqual(cal.classesBordZone({ du: 1, au: TOTAL_JOURS - 2 }), []);
 });
+
+// ─── #703 : périodes `surcharge` posées par un post-traitement de l'arbre ───
+// Un post-traitement SURCHARGE : sur les jours qu'elle couvre, la période
+// posée remplace ce que le calendrier disait (principales et masques), sans
+// arbitrage de sévérité ; la période existante garde ses jours de part et
+// d'autre.
+
+test("#703 surcharge : remplace une principale plus severe sur le chevauchement", () => {
+  cal.setData({ type: "calculatrice" });
+  const r = computeRegimePerDay(
+    [
+      { du: "01/09", au: "31/01", regime: "interdiction" },
+      { du: "01/12", au: "15/02", regime: "autorisation_sous_condition", surcharge: "pt_a" },
+    ],
+    {}
+  );
+  assert.strictEqual(r[J("30/11")], "interdiction");
+  assert.strictEqual(r[J("01/12")], "autorisation_sous_condition");
+  assert.strictEqual(r[J("31/01")], "autorisation_sous_condition");
+  assert.strictEqual(r[J("15/02")], "autorisation_sous_condition");
+  assert.strictEqual(r[J("16/02")], "libre");
+});
+
+test("#703 surcharge : `libre` ouvre une fenetre dans une interdiction", () => {
+  cal.setData({ type: "calculatrice" });
+  const r = computeRegimePerDay(
+    [
+      { du: "01/09", au: "31/01", regime: "interdiction" },
+      { du: "01/10", au: "31/10", regime: "libre", surcharge: "pt_a" },
+    ],
+    {}
+  );
+  assert.strictEqual(r[J("30/09")], "interdiction");
+  assert.strictEqual(r[J("15/10")], "libre");
+  assert.strictEqual(r[J("01/11")], "interdiction");
+});
+
+test("#703 surcharge : passe apres les masques et s'applique hors principale", () => {
+  cal.setData({ type: "calculatrice" });
+  const r = computeRegimePerDay(
+    [
+      { du: "01/09", au: "31/01", regime: "autorisation_sous_condition" },
+      { du: "01/11", au: "31/12", regime: "interdiction", masque: true },
+      { du: "15/12", au: "28/02", regime: "plafonnement", surcharge: "pt_a" },
+    ],
+    {}
+  );
+  assert.strictEqual(r[J("01/12")], "interdiction"); // masque
+  assert.strictEqual(r[J("20/12")], "plafonnement"); // surcharge > masque
+  assert.strictEqual(r[J("15/02")], "plafonnement"); // hors de toute principale
+  assert.strictEqual(r[J("01/03")], "libre");
+});
+
+test("#703 surcharge : entre deux surcharges, la derniere de la liste gagne", () => {
+  cal.setData({ type: "calculatrice" });
+  const r = computeRegimePerDay(
+    [
+      { du: "01/09", au: "31/10", regime: "interdiction", surcharge: "pt_a" },
+      { du: "15/10", au: "15/11", regime: "plafonnement", surcharge: "pt_b" },
+    ],
+    {}
+  );
+  assert.strictEqual(r[J("14/10")], "interdiction");
+  assert.strictEqual(r[J("15/10")], "plafonnement");
+  assert.strictEqual(r[J("15/11")], "plafonnement");
+});
+
+test("#703 surcharge : borne sur date saisie et condition, comme une periode de calculatrice", () => {
+  cal.setData({ type: "calculatrice" });
+  const periodes = [
+    { du: "01/09", au: "27/02", regime: "interdiction" },
+    {
+      du: "date_semis_culture-15jours",
+      au: "date_semis_culture",
+      regime: "interdiction",
+      condition: "28/02 < date_semis_culture-15jours",
+      surcharge: "pt_a",
+    },
+  ];
+  const r = computeRegimePerDay(periodes, { date_semis_culture: "15/04" });
+  assert.strictEqual(r[J("15/03")], "libre");
+  assert.strictEqual(r[J("31/03")], "interdiction");
+  assert.strictEqual(r[J("15/04")], "interdiction");
+  assert.strictEqual(r[J("16/04")], "libre");
+  // Condition fausse (semis trop tot) : la surcharge ne s'applique pas.
+  const r2 = computeRegimePerDay(periodes, { date_semis_culture: "05/03" });
+  assert.strictEqual(r2[J("01/03")], "libre");
+});

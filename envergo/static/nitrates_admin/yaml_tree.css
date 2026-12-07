@@ -1420,27 +1420,149 @@ details[open] > summary.yaml-tree__row::before {
   color: #5c3b00;
 }
 
-.yaml-admin__rappels {
-  margin: 0 0 1rem;
-  padding: 0.5rem 0.75rem;
-  background: #fffaf0;
-  border: 1px solid #e0b366;
-  border-radius: 4px;
-  font-size: 0.85rem;
+/* ─── Onglets de la page : arbre / post-traitements / rappels (#703) ──── */
+
+.yaml-admin__header:has(+ .yaml-admin__onglets) {
+  border-bottom: 0;
+  margin-bottom: 0.5rem;
+  padding-bottom: 0;
 }
 
-.yaml-admin__rappels > summary {
-  font-weight: 700;
+.yaml-admin__onglets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0 0 1.25rem;
+  border-bottom: 2px solid #d5d9e0;
+}
+
+.yaml-admin__onglet {
+  appearance: none;
+  margin: 0 0 -2px;
+  padding: 0.55rem 0.9rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 4px 4px 0 0;
+  background: transparent;
+  color: #555;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
+.yaml-admin__onglet:hover {
+  background: #f2f4f8;
+  color: #1f4789;
+}
+
+.yaml-admin__onglet[aria-selected="true"] {
+  border-bottom-color: #1f4789;
+  background: #f5f8fd;
+  color: #1f4789;
+}
+
+.yaml-admin__onglet:focus-visible {
+  outline: 2px solid #1f4789;
+  outline-offset: 2px;
+}
+
+.yaml-admin__onglet-compte {
+  display: inline-block;
+  min-width: 1.4em;
+  margin-left: 0.35rem;
+  padding: 0 0.4em;
+  border-radius: 999px;
+  background: #e3e7ee;
+  color: #444;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.yaml-admin__onglet[aria-selected="true"] .yaml-admin__onglet-compte {
+  background: #1f4789;
+  color: #fff;
+}
+
+.yaml-admin__panneau[hidden] {
+  display: none;
+}
+
+/* Outils propres à l'arbre (compteurs, filtres, vues), en tête de son onglet. */
+.yaml-admin__outils-arbre {
+  margin: 0 0 1rem;
+}
+
+.yaml-admin__outils-arbre .yaml-admin__stats {
+  margin: 0;
+}
+
+/* ─── Contenu d'un onglet (post-traitements, rappels) ─────────────────── */
+
+.pt-panneau {
+  max-width: 1600px;
+  font-size: 0.9rem;
+}
+
+.pt-panneau__entete {
+  margin: 0 0 1rem;
+}
+
+.pt-panneau__titre {
+  margin: 0 0 0.25rem;
+  font-size: 1.15rem;
+}
+
+.pt-panneau__chapo {
+  max-width: 85ch;
+  margin: 0;
+  color: #555;
+}
+
+.pt-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pt-avance {
+  margin-top: 1.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed #c5cad3;
+  border-radius: 4px;
+  color: #555;
+  font-size: 0.85rem;
+}
+
+.pt-avance > summary {
+  cursor: pointer;
+}
+
+.pt-avance[open] > summary {
+  margin-bottom: 0.5rem;
+}
+
+.pt-avance__aide {
+  margin: 0 0 0.4rem;
+}
+
+/* Rappels des dates du couvert : cartes sobres, une par groupe. */
 .yaml-admin__rappels-compte {
-  font-weight: 400;
   color: #666;
 }
 
 .yaml-admin__rappels-groupe {
-  margin-top: 0.5rem;
+  max-width: 85ch;
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #d5d9e0;
+  border-left: 3px solid #e0b366;
+  border-radius: 4px;
+  background: #fff;
 }
 
 .yaml-admin__rappels-groupe p,
@@ -1452,43 +1574,625 @@ details[open] > summary.yaml-tree__row::before {
   min-height: 12rem;
 }
 
-/* Post-traitements (#703) : panneau sous l'arbre, règles en tableau. */
-.yaml-admin__post-traitements {
-  margin: 1rem 0 0;
-  background: #f4f8ff;
-  border-color: #7a9fd6;
+/* ─── Tableau des post-traitements ────────────────────────────────────── */
+
+.pt-liste__barre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 0.6rem;
 }
 
-.yaml-admin__pt-hint {
-  margin: 0.4rem 0;
-  color: #555;
+.pt-liste__ordre,
+.pt-liste__note {
+  margin: 0;
+  color: #666;
+  font-size: 0.85rem;
 }
 
-.yaml-admin__pt-table {
+.pt-liste__note {
+  margin-top: 0.5rem;
+}
+
+.pt-table {
   width: 100%;
-  margin: 0.5rem 0;
-  border-collapse: collapse;
+  border: 1px solid #d5d9e0;
+  border-radius: 6px;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: #fff;
+  overflow: hidden;
 }
 
-.yaml-admin__pt-table th,
-.yaml-admin__pt-table td {
-  padding: 0.3rem 0.5rem;
-  border: 1px solid #c5d3ea;
+.pt-table th {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid #d5d9e0;
+  background: #f3f5f9;
+  color: #444;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
   text-align: left;
+  text-transform: uppercase;
+}
+
+.pt-table td {
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid #e8ebf0;
   vertical-align: top;
 }
 
-.yaml-admin__pt-table th {
+.pt-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.pt-table tbody tr:hover {
+  background: #fafbfd;
+}
+
+.pt-table__col-poignee {
+  width: 1.5rem;
+  padding-right: 0;
+}
+
+.pt-table__col-rang {
+  width: 2rem;
+  color: #777;
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-table__col-actions {
+  width: 4.5rem;
+  white-space: nowrap;
+}
+
+.pt-table__fantome {
   background: #e3ecfa;
+  opacity: 0.5;
 }
 
-.yaml-admin__pt-table ul {
-  margin: 0;
-  padding-left: 1.1rem;
+.pt-poignee {
+  color: #aaa;
+  letter-spacing: -2px;
+  cursor: grab;
+  user-select: none;
 }
 
-.yaml-admin__pt-table code {
+.pt-poignee:hover {
+  color: #1f4789;
+}
+
+.pt-regle__libelle {
+  font-size: 0.95rem;
+}
+
+.pt-regle__id,
+.pt-regle__si {
+  color: #666;
+  font-size: 0.78rem;
   overflow-wrap: anywhere;
+}
+
+.pt-regle__source {
+  color: #666;
+  font-size: 0.82rem;
+  font-style: italic;
+}
+
+.pt-regle__lecture {
+  display: block;
+  margin-bottom: 0.2rem;
+}
+
+.pt-regle__alerte {
+  display: block;
+  margin-top: 0.25rem;
+  color: #8a4b00;
+  font-size: 0.82rem;
+}
+
+.pt-effets {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pt-effets li {
+  margin: 0 0 0.3rem;
+}
+
+.pt-effets li:last-child {
+  margin-bottom: 0;
+}
+
+.pt-effets__detail {
+  color: #555;
+}
+
+.pt-effets code,
+.pt-diagnostic code,
+.pt-regle__alerte code,
+.pt-aide code,
+.pt-action__aide code,
+.pt-avance code {
+  padding: 0.05rem 0.25rem;
+  border-radius: 3px;
+  background: #f0f2f5;
+  font-size: 0.82em;
+}
+
+.pt-pastille {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: #eee;
+  color: #444;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pt-pastille--pc {
+  background: #e3ecfa;
+  color: #1f4789;
+}
+
+.pt-pastille--interdiction {
+  background: #fde3e1;
+  color: #a31515;
+}
+
+.pt-pastille--autorisation_sous_condition {
+  background: #ffe8cc;
+  color: #8a4b00;
+}
+
+.pt-pastille--plafonnement {
+  background: #fff3c4;
+  color: #6b5200;
+}
+
+.pt-pastille--libre {
+  background: #dff3e2;
+  color: #1b5e20;
+}
+
+.pt-pastille--date {
+  background: #ece6f7;
+  color: #4a2a82;
+}
+
+/* ─── Formulaire d'une règle + aide à la rédaction ────────────────────── */
+
+.pt-fiche {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (width <= 1100px) {
+  .pt-fiche {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pt-form__entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.pt-form__titre {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.pt-form__erreurs {
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #e0a3a0;
+  border-left: 4px solid #c62828;
+  border-radius: 4px;
+  background: #fff5f4;
+  color: #7a1210;
+}
+
+.pt-form__erreurs ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.pt-bloc {
+  margin: 0 0 1rem;
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid #d5d9e0;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.pt-bloc__titre {
+  padding: 0 0.4rem;
+  color: #1f4789;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.pt-bloc__num {
+  display: inline-block;
+  width: 1.5em;
+  height: 1.5em;
+  margin-right: 0.25rem;
+  border-radius: 50%;
+  background: #1f4789;
+  color: #fff;
+  font-size: 0.8rem;
+  line-height: 1.5em;
+  text-align: center;
+}
+
+.pt-bloc--replie {
+  padding: 0.6rem 1rem;
+  background: #fafbfc;
+}
+
+.pt-bloc--replie > summary {
+  padding: 0;
+  color: #555;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pt-bloc__aide,
+.pt-action__aide {
+  margin: 0.25rem 0 0.5rem;
+  color: #666;
+  font-size: 0.82rem;
+}
+
+.pt-champ {
+  display: block;
+  margin: 0 0 0.6rem;
+}
+
+.pt-champ__libelle {
+  display: block;
+  margin: 0 0 0.2rem;
+  color: #333;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.pt-champ input[type="text"],
+.pt-champ textarea,
+.pt-champ select,
+.pt-ligne input[type="text"],
+.pt-ligne select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #b9bfc9;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.pt-champ input:focus,
+.pt-champ textarea:focus,
+.pt-champ select:focus,
+.pt-ligne input:focus,
+.pt-ligne select:focus,
+.pt-aide__recherche:focus {
+  border-color: #1f4789;
+  outline: 2px solid #c7d7f3;
+}
+
+.pt-champs-ligne {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.pt-champ--ligne {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.pt-champ--ligne .pt-champ__libelle {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.pt-champ__nombre {
+  width: 6rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid #b9bfc9;
+  border-radius: 4px;
+  font: inherit;
+}
+
+.pt-condition {
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  font-size: 0.85rem !important;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.pt-operateurs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: -0.2rem 0 0.5rem;
+}
+
+.pt-jeton,
+.pt-valeur,
+.pt-variable__nom {
+  border: 1px solid #c5cad3;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f4789;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.pt-jeton {
+  padding: 0.1rem 0.55rem;
+}
+
+.pt-jeton:hover,
+.pt-valeur:hover,
+.pt-variable__nom:hover {
+  border-color: #1f4789;
+  background: #eef3fc;
+}
+
+.pt-diagnostic {
+  min-height: 1.6rem;
+}
+
+.pt-diagnostic__ligne {
+  margin: 0 0 0.25rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+
+.pt-diagnostic__ligne--attente {
+  padding-left: 0;
+  color: #666;
+}
+
+.pt-diagnostic__ligne--ok {
+  background: #e9f6ec;
+  color: #1b5e20;
+}
+
+.pt-diagnostic__lecture {
+  color: #1d1d1d;
+}
+
+.pt-diagnostic__ligne--erreur {
+  background: #fdecea;
+  color: #8e1b16;
+}
+
+.pt-diagnostic__ligne--alerte {
+  background: #fff4e0;
+  color: #7a4500;
+}
+
+.pt-action {
+  margin: 0.9rem 0 0;
+  padding: 0.75rem 0 0;
+  border-top: 1px solid #e8ebf0;
+}
+
+.pt-action__titre {
+  margin: 0 0 0.3rem;
+  font-size: 0.9rem;
+}
+
+.pt-ligne {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.4rem;
+}
+
+.pt-ligne > select,
+.pt-ligne > input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Une période : régime, du, au sur une ligne. La condition (utile seulement
+   avec une date saisie) passe dessous, et n'apparaît que si elle est remplie
+   ou si le bloc des dates saisies est ouvert. */
+.pt-ligne--periode {
+  flex-wrap: wrap;
+}
+
+.pt-ligne--periode > select {
+  flex: 0 0 15rem;
+}
+
+.pt-ligne--periode > input {
+  flex: 1 1 10rem;
+}
+
+.pt-ligne--periode > .yaml-tree__edit-btn {
+  order: 1;
+}
+
+.pt-ligne--periode > .pt-ligne__condition {
+  display: none;
+  flex: 1 1 100%;
+  order: 2;
+  margin-right: 1.9rem;
+}
+
+.pt-ligne--periode > .pt-ligne__condition:not(:placeholder-shown),
+.pt-action:has(.pt-dates[open]) .pt-ligne__condition {
+  display: block;
+}
+
+.pt-ligne--date > input:first-child {
+  flex: 1.6 1 0;
+}
+
+.pt-ligne--date > .pt-ligne__large {
+  flex: 2.5 1 0;
+}
+
+.pt-ligne--date > .pt-ligne__date {
+  flex: 0 0 4.2rem;
+}
+
+.pt-ligne__mot {
+  color: #555;
+  font-size: 0.85rem;
+}
+
+.pt-dates {
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed #c5cad3;
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+
+.pt-dates > summary {
+  color: #444;
+  cursor: pointer;
+}
+
+.pt-form__actions {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+
+.pt-aide {
+  box-sizing: border-box;
+  position: sticky;
+  top: 0.75rem;
+  max-height: calc(100vh - 1.5rem);
+  padding: 0.9rem 1rem;
+  border: 1px solid #d5d9e0;
+  border-radius: 6px;
+  background: #f7f9fc;
+  font-size: 0.85rem;
+  overflow-y: auto;
+}
+
+.pt-aide__titre {
+  margin: 0 0 0.5rem;
+  color: #1f4789;
+  font-size: 0.95rem;
+}
+
+.pt-aide__grammaire {
+  width: 100%;
+  margin: 0 0 0.5rem;
+  border-collapse: collapse;
+}
+
+.pt-aide__grammaire td {
+  padding: 0.15rem 0.5rem 0.15rem 0;
+  vertical-align: top;
+}
+
+.pt-aide__grammaire td:last-child {
+  color: #555;
+}
+
+.pt-aide__mode,
+.pt-aide__vide {
+  margin: 0 0 0.5rem;
+  color: #555;
+}
+
+.pt-aide__recherche {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 0 0.6rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #b9bfc9;
+  border-radius: 4px;
+  font: inherit;
+}
+
+.pt-aide__groupe {
+  margin: 0 0 0.4rem;
+  border-top: 1px solid #dde1e8;
+}
+
+.pt-aide__groupe > summary {
+  padding: 0.4rem 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pt-aide__compte {
+  margin-left: 0.3rem;
+  color: #666;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.pt-variable {
+  margin: 0 0 0.7rem;
+}
+
+.pt-variable[hidden],
+.pt-valeur[hidden],
+.pt-aide__groupe[hidden] {
+  display: none;
+}
+
+.pt-variable__entete {
+  margin: 0 0 0.2rem;
+}
+
+.pt-variable__nom {
+  padding: 0.05rem 0.35rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 600;
+}
+
+.pt-variable__libelle {
+  margin-left: 0.3rem;
+  color: #333;
+}
+
+.pt-variable__aide {
+  margin: 0 0 0.25rem;
+  color: #666;
+  font-size: 0.8rem;
+}
+
+.pt-variable__valeurs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.pt-valeur {
+  padding: 0.15rem 0.45rem;
+  color: #1d1d1d;
+  text-align: left;
+}
+
+.pt-valeur code {
+  margin-left: 0.2rem;
+  color: #666;
 }
 
 .yaml-tree__plafond,

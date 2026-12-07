@@ -5,7 +5,6 @@ from django.utils.html import escape
 
 from envergo.nitrates.yaml_admin.tags import get_tags
 from envergo.nitrates.yaml_admin.tags import regime_tag as _regime_tag
-from envergo.nitrates.yaml_tree.post_traitements import resume_regles
 from envergo.nitrates.yaml_tree.rappels_dates import rappels_pour_regle, resume_groupes
 
 register = template.Library()
@@ -63,16 +62,33 @@ def post_traitements_yaml(arbre):
 
 
 @register.simple_tag
-def post_traitements_arbre(arbre):
-    """Règles du bloc racine `post_traitements` dans leur ordre d'application,
-    avec leurs actions en clair (#703)."""
-    return resume_regles(arbre)
+def post_traitements_panneau(tree):
+    """Contexte du tableau des post-traitements de l'arbre (#703) : règles
+    dans leur ordre d'application, condition lue en français, effets."""
+    # Import tardif : le module de vues importe les gabarits.
+    from envergo.nitrates.views_admin_post_traitements import contexte_panneau
+
+    return contexte_panneau(tree)
 
 
 @register.simple_tag
 def rappels_dates_arbre(arbre):
     """Groupes du bloc racine `rappels_dates` avec conditions et phrases."""
     return resume_groupes(arbre)
+
+
+@register.filter(name="code_inline")
+def code_inline(texte):
+    """Rend les passages entre accents graves en <code> (messages de
+    l'analyse d'une condition), le reste échappé."""
+    import re
+
+    from django.utils.html import escape
+    from django.utils.safestring import mark_safe
+
+    return mark_safe(  # noqa: S308 (texte échappé avant insertion des balises)
+        re.sub(r"`([^`]*)`", r"<code>\1</code>", escape(texte or ""))
+    )
 
 
 @register.filter(name="split")

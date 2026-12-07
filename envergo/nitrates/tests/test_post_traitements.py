@@ -6,12 +6,18 @@ from types import SimpleNamespace
 
 import pytest
 
+from envergo.nitrates.yaml_admin.post_traitements_form import (
+    analyser_condition,
+    catalogue_variables,
+    dates_connues,
+    regle_depuis_post,
+    regles_pour_tableau,
+)
 from envergo.nitrates.yaml_tree import validate_arbre
 from envergo.nitrates.yaml_tree.parcours import Resultat
 from envergo.nitrates.yaml_tree.post_traitements import (
     appliquer_post_traitements,
     regles_post_traitement,
-    resume_regles,
     valider_post_traitements,
 )
 from envergo.nitrates.yaml_tree.validator import ValidationError
@@ -371,6 +377,147 @@ def test_le_contenu_de_l_arbre_n_est_jamais_modifie():
     assert regles == regles_avant
 
 
+# ─── Origine des périodes et des PC ──────────────────────────────────────
+
+
+def test_chevauchement_la_periode_existante_est_coupee_et_tracee():
+    """La période posée remplace ce qu'elle recouvre ; la période existante
+    est coupée à ses dates et garde son origine de part et d'autre."""
+    res = _feuille(periodes=[{"du": "01/09", "au": "31/01"}], codes=["pc1"])
+    _appliquer(
+        res,
+        [
+            {
+                "id": "pt_a",
+                "si": "True",
+                "ajouter_pc": ["pc_test"],
+                "periodes": [
+                    {
+                        "du": "15/10",
+                        "au": "15/11",
+                        "regime": "autorisation_sous_condition",
+                    }
+                ],
+            }
+        ],
+        arbre_feuille="pan",
+    )
+    assert res.periodes == [
+        {"du": "01/09", "au": "14/10", "regime": "interdiction"},
+        {"du": "15/10", "au": "15/11", "regime": "autorisation_sous_condition"},
+        {"du": "16/11", "au": "31/01", "regime": "interdiction"},
+    ]
+    feuille = {"source": "feuille", "id": "r_feuille", "arbre": "pan"}
+    regle = {"source": "post_traitement", "id": "pt_a", "arbre": "par"}
+    assert res.origines["periodes"] == [
+        {"du": "01/09", "au": "14/10", "regime": "interdiction", **feuille},
+        {
+            "du": "15/10",
+            "au": "15/11",
+            "regime": "autorisation_sous_condition",
+            **regle,
+        },
+        {"du": "16/11", "au": "31/01", "regime": "interdiction", **feuille},
+    ]
+    assert res.origines["codes_prescription"] == [
+        {"code": "pc1", **feuille},
+        {"code": "pc_test", **regle},
+    ]
+
+
+def test_origine_meme_regime_contigu_une_periode_deux_origines():
+    """Le calendrier fusionne deux interdictions contiguës ; l'origine garde
+    la trace de qui a posé quoi."""
+    res = _feuille(periodes=[{"du": "01/09", "au": "27/02"}])
+    _appliquer(
+        res,
+        [
+            {
+                "id": "pt_a",
+                "si": "True",
+                "periodes": [{"du": "28/02", "au": "15/03", "regime": "interdiction"}],
+            }
+        ],
+    )
+    assert res.periodes == [{"du": "01/09", "au": "15/03", "regime": "interdiction"}]
+    assert [(o["du"], o["au"], o["source"]) for o in res.origines["periodes"]] == [
+        ("01/09", "27/02", "feuille"),
+        ("28/02", "15/03", "post_traitement"),
+    ]
+
+
+def test_origine_periode_libre_posee_et_pc_remplacee():
+    res = _feuille(periodes=[{"du": "01/07", "au": "31/01"}], codes=["pc12"])
+    _appliquer(
+        res,
+        [
+            {
+                "id": "pt_a",
+                "si": "True",
+                "remplacer_pc": {"pc12": "pc_test"},
+                "periodes": [{"du": "01/09", "au": "30/09", "regime": "libre"}],
+            }
+        ],
+    )
+    assert [
+        (o["du"], o["au"], o["regime"], o["source"]) for o in res.origines["periodes"]
+    ] == [
+        ("01/07", "31/08", "interdiction", "feuille"),
+        ("01/09", "30/09", "libre", "post_traitement"),
+        ("01/10", "31/01", "interdiction", "feuille"),
+    ]
+    assert res.origines["codes_prescription"] == [
+        {
+            "code": "pc_test",
+            "remplace": "pc12",
+            "source": "post_traitement",
+            "id": "pt_a",
+            "arbre": "par",
+        }
+    ]
+
+
+def test_origine_renseignee_sans_post_traitement():
+    res = _feuille(type_="autorisation_sous_condition", codes=["pc1"])
+    assert appliquer_post_traitements(res, [], CONTEXTE, arbre_feuille="pan") == []
+    feuille = {"source": "feuille", "id": "r_feuille", "arbre": "pan"}
+    assert res.origines == {
+        "periodes": [
+            {
+                "du": "01/07",
+                "au": "30/06",
+                "regime": "autorisation_sous_condition",
+                **feuille,
+            }
+        ],
+        "codes_prescription": [{"code": "pc1", **feuille}],
+    }
+
+
+def test_deux_regles_la_derniere_a_le_dernier_mot_sur_le_chevauchement():
+    res = _feuille(type_="libre")
+    _appliquer(
+        res,
+        [
+            {
+                "id": "pt_a",
+                "si": "True",
+                "periodes": [{"du": "01/09", "au": "31/10", "regime": "interdiction"}],
+            },
+            {
+                "id": "pt_b",
+                "si": "True",
+                "periodes": [{"du": "15/10", "au": "15/11", "regime": "plafonnement"}],
+            },
+        ],
+    )
+    assert res.periodes == [
+        {"du": "01/09", "au": "14/10", "regime": "interdiction"},
+        {"du": "15/10", "au": "15/11", "regime": "plafonnement"},
+    ]
+    assert [o["id"] for o in res.origines["periodes"]] == ["pt_a", "pt_b"]
+
+
 # ─── Périodes : calendrier dynamique ─────────────────────────────────────
 
 PERIODE_SEMIS = {
@@ -400,10 +547,12 @@ def test_periode_sur_evenement_convertit_la_feuille_en_calculatrice():
     assert res.type == "calculatrice"
     assert res.composant == "calendrier_dynamique_couvert"
     assert res.inputs_requis == [INPUT_SEMIS]
+    # Les périodes posées portent `surcharge` : le calendrier dynamique les
+    # peint en dernier, par-dessus celles de la feuille.
     assert res.periodes == [
         {"du": "01/07", "au": "31/01", "regime": "interdiction"},
-        {"du": "01/02", "au": "27/02", "regime": "interdiction"},
-        PERIODE_SEMIS,
+        {"du": "01/02", "au": "27/02", "regime": "interdiction", "surcharge": "pt_a"},
+        dict(PERIODE_SEMIS, surcharge="pt_a"),
     ]
     # La feuille convertie est une calculatrice valide pour le front.
     assert res.to_json_dict()["inputs_requis"] == [INPUT_SEMIS]
@@ -431,23 +580,66 @@ def test_feuille_calculatrice_recoit_les_periodes_et_les_inputs():
             {
                 "id": "pt_b",
                 "si": "True",
-                "periodes": [
-                    {
-                        "du": "01/09",
-                        "au": "30/09",
-                        "regime": "plafonnement",
-                        "masque": True,
-                    }
-                ],
+                "periodes": [{"du": "01/09", "au": "30/09", "regime": "plafonnement"}],
             },
         ],
     )
     assert res.type == "calculatrice"
     assert res.inputs_requis == [input_couvert, INPUT_SEMIS]
     assert res.periodes[1:] == [
-        PERIODE_SEMIS,
-        {"du": "01/09", "au": "30/09", "regime": "plafonnement", "masque": True},
+        dict(PERIODE_SEMIS, surcharge="pt_a"),
+        {"du": "01/09", "au": "30/09", "regime": "plafonnement", "surcharge": "pt_b"},
     ]
+    assert [(o["source"], o["id"]) for o in res.origines["periodes"]] == [
+        ("feuille", "r_feuille"),
+        ("post_traitement", "pt_a"),
+        ("post_traitement", "pt_b"),
+    ]
+
+
+def test_sur_calendrier_dynamique_la_periode_posee_l_emporte():
+    """Surcharge stricte : la période posée remplace ce qu'elle recouvre,
+    même moins sévère que la période de la feuille, et la feuille garde ses
+    jours de part et d'autre (résolution du calendrier dynamique, portée en
+    Python pour la matrice et le serveur MCP)."""
+    from envergo.nitrates.matrice import compute_regime_par_jour, parse_borne
+
+    res = _feuille(
+        type_="calculatrice",
+        composant="calendrier_dynamique_couvert",
+        inputs_requis=[INPUT_SEMIS],
+        periodes=[{"du": "01/09", "au": "31/01", "regime": "interdiction"}],
+    )
+    _appliquer(
+        res,
+        [
+            {
+                "id": "pt_a",
+                "si": "True",
+                "periodes": [
+                    {"du": "01/10", "au": "31/10", "regime": "libre"},
+                    {
+                        "du": "01/12",
+                        "au": "15/02",
+                        "regime": "autorisation_sous_condition",
+                    },
+                ],
+            }
+        ],
+    )
+    regimes = compute_regime_par_jour(res.type, res.periodes, {})
+
+    def jour(jjmm):
+        return parse_borne(jjmm, {}).jour
+
+    assert regimes[jour("30/09")] == "interdiction"
+    assert regimes[jour("01/10")] == "libre"
+    assert regimes[jour("31/10")] == "libre"
+    assert regimes[jour("01/11")] == "interdiction"
+    assert regimes[jour("30/11")] == "interdiction"
+    assert regimes[jour("01/12")] == "autorisation_sous_condition"
+    assert regimes[jour("15/02")] == "autorisation_sous_condition"
+    assert regimes[jour("16/02")] == "libre"
 
 
 def test_periode_sur_evenement_ignoree_sur_bornes_phenologiques():
@@ -705,10 +897,154 @@ def test_les_ids_des_regles_ne_collisionnent_pas_avec_ceux_de_l_arbre():
     )
 
 
-# ─── Panneau de l'éditeur ────────────────────────────────────────────────
+# ─── Éditeur : tableau, aide à la rédaction, analyse de la condition ─────
+
+ARBRE_QUESTIONS = {
+    "arbre": {
+        "noeud": {
+            "type_noeud": "formulaire",
+            "id": "q_occupation",
+            "niveau": "culture",
+            "champ": "occupation_sol",
+            "texte": "Quelle occupation du sol ?",
+            "branches": [
+                {
+                    "valeur": "culture_principale",
+                    "libelle": "Culture principale",
+                    "noeud": {
+                        "type_noeud": "formulaire",
+                        "id": "q_ferti",
+                        "niveau": "complement",
+                        "champ": "fertirrigation",
+                        "texte": "Épandez-vous en fertirrigation ?",
+                        "branches": [
+                            {
+                                "valeur": True,
+                                "libelle": "Oui",
+                                "regle": {
+                                    "id": "r_oui",
+                                    "type": "calculatrice",
+                                    "inputs_requis": [INPUT_SEMIS],
+                                },
+                            },
+                            {"valeur": "False", "libelle": "Non"},
+                        ],
+                    },
+                },
+                {"valeurs": ["prairie", "sol_non_cultive"], "libelle": "Autre"},
+            ],
+        }
+    }
+}
 
 
-def test_resume_des_regles_dans_l_ordre_d_application():
+def _catalogue():
+    return catalogue_variables(
+        [("par", ARBRE_QUESTIONS)],
+        {
+            "sous_fertilisants": {
+                "fraction_liquide_digestat_methanisation": {
+                    "libelle_public": "Phase liquide de digestat"
+                }
+            },
+            "regions": {"R84": "Auvergne-Rhône-Alpes"},
+        },
+    )
+
+
+def _variables():
+    return {v["nom"]: v for g in _catalogue() for v in g["variables"]}
+
+
+def test_catalogue_des_parametres_et_de_leurs_valeurs():
+    variables = _variables()
+    assert [v["valeur"] for v in variables["occupation_sol"]["valeurs"]] == [
+        "culture_principale",
+        "prairie",
+        "sol_non_cultive",
+    ]
+    assert variables["occupation_sol"]["valeurs"][0] == {
+        "valeur": "culture_principale",
+        "libelle": "Culture principale",
+        "extrait": "occupation_sol == 'culture_principale'",
+    }
+    # Question Oui / Non : valeurs booléennes, extraits sans guillemets.
+    ferti = variables["fertirrigation"]
+    assert ferti["nature"] == "booleen"
+    assert ferti["libelle"] == "Épandez-vous en fertirrigation ?"
+    assert [v["extrait"] for v in ferti["valeurs"]] == [
+        "fertirrigation == True",
+        "fertirrigation == False",
+    ]
+    assert variables["sous_fertilisant"]["valeurs"][0]["libelle"] == (
+        "Phase liquide de digestat"
+    )
+    assert variables["region_code"]["valeurs"][0]["extrait"] == "region_code == '84'"
+    assert variables["en_zar"]["nature"] == "booleen"
+    assert "regle_type" in variables and "zone_note_5" in variables
+
+
+def test_dates_connues_reprises_des_feuilles():
+    assert dates_connues([("par", ARBRE_QUESTIONS)]) == [
+        {**INPUT_SEMIS, "arbre": "par"}
+    ]
+
+
+def test_analyse_condition_lecture_en_francais():
+    analyse = analyser_condition(
+        "occupation_sol == 'culture_principale' and "
+        "(fertirrigation == True or not en_zar)",
+        _catalogue(),
+    )
+    assert analyse["erreur"] is None and analyse["avertissements"] == []
+    assert analyse["lecture"] == (
+        "Occupation du sol = « Culture principale » ET (Épandez-vous en "
+        "fertirrigation ? = « Oui » OU PAS (Parcelle en zone d'actions "
+        "renforcées (ZAR) : oui))"
+    )
+    assert analyser_condition("True", _catalogue())["lecture"] == "toujours"
+    assert analyser_condition("", _catalogue())["vide"] is True
+
+
+@pytest.mark.parametrize(
+    "condition, attendu",
+    [
+        ("occupation_sols == 'prairie'", "`occupation_sols` n'est pas un paramètre"),
+        ("occupation_sols == 'prairie'", "Vouliez-vous dire `occupation_sol` ?"),
+        ("occupation_sol == 'culture_principal'", "`'culture_principal'` n'est pas"),
+        ("occupation_sol == 'culture_principal'", "`culture_principale` ?"),
+        ("occupation_sol in ('prairie', 'vigne')", "`'vigne'` n'est pas une valeur"),
+        ("fertirrigation == 'True'", "sans guillemets"),
+        ("fertirrigation == 1", "`1` n'est pas une valeur connue"),
+    ],
+)
+def test_analyse_condition_signale_les_fautes_de_frappe(condition, attendu):
+    analyse = analyser_condition(condition, _catalogue())
+    assert analyse["erreur"] is None
+    assert any(attendu in a for a in analyse["avertissements"])
+
+
+def test_analyse_condition_erreur_de_syntaxe():
+    analyse = analyser_condition("occupation_sol ==", _catalogue())
+    assert "syntaxe" in analyse["erreur"]
+    assert analyse["lecture"] == ""
+
+
+def test_reponse_oui_non_vaut_booleen_dans_une_condition():
+    """Une réponse Oui / Non arrive en texte depuis l'URL du simulateur et en
+    booléen depuis la matrice : la même condition marche dans les deux."""
+    regles = [{"id": "pt_a", "si": "fertirrigation == True", "ajouter_pc": ["pc1"]}]
+    for valeur in ("True", True, "true"):
+        res = _feuille()
+        _appliquer(res, regles, {**CONTEXTE, "fertirrigation": valeur})
+        assert res.codes_prescription == ["pc1"], valeur
+    for valeur in ("False", False, None):
+        res = _feuille()
+        _appliquer(res, regles, {**CONTEXTE, "fertirrigation": valeur})
+        assert res.codes_prescription == [], valeur
+
+
+def test_tableau_des_regles_dans_l_ordre_d_application():
     arbre = {
         "post_traitements": [
             {
@@ -716,26 +1052,57 @@ def test_resume_des_regles_dans_l_ordre_d_application():
                 "si": "True",
                 "poids": 20,
                 "inputs_requis": [INPUT_SEMIS],
-                "periodes": [dict(PERIODE_SEMIS, masque=True)],
+                "periodes": [PERIODE_SEMIS],
             },
             {
                 "id": "pt_tot",
                 "libelle": "Analyse",
-                "si": DIGESTAT,
+                "si": "occupation_sol == 'prairie'",
                 "remplacer_pc": {"pc12": "pc_test"},
                 "ajouter_pc": "pc1",
             },
         ]
     }
-    resume = resume_regles(arbre)
-    assert [r["id"] for r in resume] == ["pt_tot", "pt_tard"]
-    assert resume[0]["actions"] == ["remplace pc12 par pc_test", "ajoute pc1"]
-    assert resume[0]["poids"] == 10
-    assert resume[1]["inputs"] == ["date_semis_culture"]
-    assert resume[1]["actions"] == [
-        "calendrier : interdiction du 28/02 au date_semis_culture-15jours "
-        "si 28/02 < date_semis_culture-15jours (masque)"
+    lignes = regles_pour_tableau(arbre, _catalogue(), {"pc1": "ICPE A"})
+    assert [r["id"] for r in lignes] == ["pt_tot", "pt_tard"]
+    # La valeur est lue avec le libellé de sa branche dans l'arbre.
+    assert lignes[0]["lecture"] == "Occupation du sol = « Autre »"
+    assert lignes[0]["poids"] == 10
+    assert lignes[0]["pc_ajoutees"] == [{"code": "pc1", "libelle": "ICPE A"}]
+    assert lignes[0]["pc_remplacees"] == [
+        {
+            "de": {"code": "pc12", "libelle": None},
+            "par": {"code": "pc_test", "libelle": None},
+        }
     ]
+    assert lignes[1]["lecture"] == "toujours"
+    assert lignes[1]["periodes"][0]["regime_libelle"] == "Interdiction"
+    assert [d["id"] for d in lignes[1]["dates"]] == ["date_semis_culture"]
+
+
+def test_regle_depuis_le_formulaire():
+    regle, erreurs = regle_depuis_post(
+        {
+            "libelle": "Épandage d'été : digestat",
+            "si": " en_zar ",
+            "poids": "",
+            "remplacer-3-de": "pc12",
+            "remplacer-3-par": "pc_test",
+            "periodes-2-regime": "libre",
+            "periodes-2-du": "01/09",
+            "periodes-2-au": "30/09",
+            "periodes-0-regime": "interdiction",
+        },
+        ids_pris={"pt_epandage_d_ete_digestat"},
+    )
+    assert erreurs == []
+    assert regle == {
+        "id": "pt_epandage_d_ete_digestat_2",
+        "libelle": "Épandage d'été : digestat",
+        "si": "en_zar",
+        "remplacer_pc": {"pc12": "pc_test"},
+        "periodes": [{"du": "01/09", "au": "30/09", "regime": "libre"}],
+    }
 
 
 def test_l_exemple_de_la_grammaire_est_valide():

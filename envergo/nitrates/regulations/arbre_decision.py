@@ -455,6 +455,9 @@ class ArbreDecisionEvaluator(CriterionEvaluator):
                 "region_code": self.catalog.get("region_code") or "",
             },
             resoudre_nom=self._resoudre_nom_post_traitement,
+            arbre_feuille=getattr(
+                getattr(self, "_arbre_courant_candidat", None), "name", None
+            ),
         )
 
         result = TYPE_REGLE_TO_RESULT.get(res.type, RESULTS.non_disponible)

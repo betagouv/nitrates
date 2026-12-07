@@ -825,6 +825,51 @@ body {
   list-style: decimal;
 }
 
+/* Origine de ce qui est affiche (#703) : une ligne par periode / par PC,
+   avec la feuille ou le post-traitement qui l'a posee. */
+.nitrates-debug-panel__origines {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 10px;
+}
+
+.nitrates-debug-panel__origines caption {
+  text-align: left;
+  font-weight: 600;
+  padding: 0 0 4px;
+  color: var(--text-default-grey);
+}
+
+.nitrates-debug-panel__origines th,
+.nitrates-debug-panel__origines td {
+  text-align: left;
+  vertical-align: top;
+  padding: 3px 12px 3px 0;
+  border-top: 1px solid var(--border-default-grey);
+}
+
+.nitrates-debug-panel__origines th {
+  font-weight: 600;
+  color: var(--text-mention-grey);
+}
+
+.nitrates-debug-panel__origines code {
+  background: var(--background-alt-grey);
+  padding: 1px 4px;
+  border-radius: 2px;
+  font-size: 0.75rem;
+}
+
+.nitrates-debug-panel__periode {
+  white-space: nowrap;
+}
+
+/* Ligne posee par un post-traitement : filet bleu a gauche. */
+.nitrates-debug-panel__origine--pt td:first-child {
+  box-shadow: inset 3px 0 0 var(--border-action-high-blue-france, #000091);
+  padding-left: 8px;
+}
+
 /* ─── Form bloque tant que pas de clic carte (issues #89, #96) ────────── */
 .form-locked-message {
   margin-top: 24px;

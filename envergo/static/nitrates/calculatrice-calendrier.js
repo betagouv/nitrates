@@ -539,6 +539,12 @@
   //         cannibaliser un masque interdiction anterieur (bug observe :
   //         l'interdit '20j avant destruction' efface par l'ASC du semis).
   //
+  //   Passe 3 — Périodes SURCHARGE (clé `surcharge`, posée par un
+  //     post-traitement de l'arbre, carte #703). Elles remplacent ce qu'elles
+  //     recouvrent, sans arbitrage de sévérité, y compris par du `libre` et
+  //     sur un jour qu'aucune principale ne couvre. Peintes dans l'ordre de
+  //     la liste : entre deux surcharges, la dernière a le dernier mot.
+  //
   // Le `libre` initial = pas de zone overlay (fond vert visible).
   function computeRegimePerDay(periodes, valeurs) {
     const result = new Array(TOTAL_JOURS).fill("libre");
@@ -639,13 +645,27 @@
 
     // Passe 1 : principales avec hierarchie.
     for (const p of periodesActives) {
-      if (p.masque) continue;
+      if (p.masque || p.surcharge) continue;
       poserPrincipale(p);
     }
     // Passe 2 : masques sur intersection seulement.
     for (const p of periodesActives) {
-      if (!p.masque) continue;
+      if (!p.masque || p.surcharge) continue;
       poserMasque(p);
+    }
+    // Passe 3 : surcharges des post-traitements, dans l'ordre de la liste.
+    for (const p of periodesActives) {
+      if (!p.surcharge) continue;
+      const du = parseBorne(p.du, valeurs).jour;
+      const au = parseBorne(p.au, valeurs).jour;
+      if (du === null || au === null) continue;
+      const regime = p.regime || data.type || "interdiction";
+      if (du <= au) {
+        for (let i = du; i <= au; i++) result[i] = regime;
+      } else {
+        for (let i = du; i < TOTAL_JOURS; i++) result[i] = regime;
+        for (let i = 0; i <= au; i++) result[i] = regime;
+      }
     }
 
     // CR 2026-08 : regle 100 % plafond. Si TOUTES les PC de la regle sont des
@@ -1179,7 +1199,7 @@
     const du = parseBorne(p.du, valeurs).jour;
     const au = parseBorne(p.au, valeurs).jour;
     if (du === null || au === null) return null;
-    if (!p.masque) return { du, au };
+    if (!p.masque || p.surcharge) return { du, au };
     // Masque : intersecter [du..au] avec principalCovers.
     const covers = computePrincipalCovers();
     // Bornes des principales (debut/fin) pour ignorer les jours-frontiere :
@@ -1193,7 +1213,7 @@
     const starts = new Array(TOTAL_JOURS).fill(0);
     const ends = new Array(TOTAL_JOURS).fill(0);
     for (const pp of liste) {
-      if (pp.masque) continue;
+      if (pp.masque || pp.surcharge) continue;
       const d = parseBorne(pp.du, valeurs).jour;
       const a = parseBorne(pp.au, valeurs).jour;
       if (d === null || a === null) continue;
@@ -1256,7 +1276,7 @@
     const principalCovers = computePrincipalCovers(periodes);
     const result = new Set();
     for (const p of periodes) {
-      if (!p.masque) {
+      if (!p.masque || p.surcharge) {
         result.add(p);
         continue;
       }
@@ -1279,7 +1299,7 @@
     );
     const covers = new Array(TOTAL_JOURS).fill(false);
     for (const p of liste) {
-      if (p.masque) continue;
+      if (p.masque || p.surcharge) continue;
       const du = parseBorne(p.du, valeurs).jour;
       const au = parseBorne(p.au, valeurs).jour;
       if (du === null || au === null) continue;

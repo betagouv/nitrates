@@ -362,34 +362,49 @@ exemple_rappels_dates:
 #                        chemin, plus `en_zar`, `region_code`, `regle_id`,
 #                        `regle_type`. Un nom absent vaut None ; un nom qui
 #                        est une référence de catalogue SIG est résolu à la
-#                        demande. "True" = toujours.
+#                        demande. Une réponse Oui / Non vaut True / False
+#                        (`fertirrigation == True`). "True" = toujours.
+#                        Dans l'éditeur, le formulaire de la règle liste les
+#                        paramètres et leurs valeurs, et signale à la frappe
+#                        un paramètre ou une valeur inconnus.
 #   - poids            : optionnel, entier >= 0 (10 par défaut)
 #   - source_juridique : optionnel
 #   - au moins une action :
 #       remplacer_pc : {code présent sur la feuille: code de remplacement}
 #       ajouter_pc   : code ou liste de codes ajoutés à la feuille
-#       periodes     : périodes superposées au calendrier de la feuille
-#                      (du, au, regime obligatoires ; masque, condition)
+#       periodes     : périodes posées sur le calendrier de la feuille
+#                      (du, au, regime obligatoires ; condition avec une
+#                      borne sur date saisie). Pas de `masque` : une période
+#                      posée remplace toujours ce qu'elle recouvre.
 #   - inputs_requis    : dates à saisir, quand une borne de `periodes` porte
 #                        sur un événement (grammaire calculatrice)
 #
 # Les PC citées sont des PC de base : la fusion et la déclinaison géographique
 # (#147) passent après le post-traitement.
 #
-# Superposition des périodes :
-#   - feuille à dates fixes + périodes à dates fixes : la période ajoutée
-#     REMPLACE ce qu'elle recouvre, le calendrier est réécrit en périodes
-#     disjointes ; le type de la feuille devient le régime unique, ou `mixte`.
-#     Le régime `libre` ouvre une fenêtre autorisée dans une interdiction.
-#   - feuille calculatrice : périodes ajoutées telles quelles, résolues par le
-#     calendrier dynamique (entre périodes principales la plus sévère
-#     l'emporte ; `masque: true` écrase la période qu'il recouvre).
-#   - feuille à dates fixes + périodes sur événement : la feuille devient une
-#     calculatrice `calendrier_dynamique_couvert`.
+# Superposition des périodes : un post-traitement SURCHARGE, sans arbitrage de
+# sévérité. Sur les jours qu'elle couvre, la période posée remplace ce que le
+# calendrier disait ; le reste est conservé (la période existante est coupée
+# aux dates de la période posée). Entre deux post-traitements, le dernier
+# appliqué a le dernier mot. Le régime `libre` rouvre une fenêtre autorisée
+# dans une interdiction.
+#   - feuille à dates fixes + périodes à dates fixes : le calendrier est
+#     réécrit en périodes disjointes ; le type de la feuille devient le régime
+#     unique, ou `mixte`.
+#   - feuille calculatrice, ou période posée sur une date saisie (la feuille
+#     devient alors une calculatrice `calendrier_dynamique_couvert`) : le
+#     moteur marque les périodes posées de la clé `surcharge` (id de la règle,
+#     jamais saisie) et le calendrier dynamique les peint en dernier,
+#     par-dessus ses périodes principales et ses masques.
 #   - feuille à bornes phénologiques (brunissement des soies…) : périodes à
-#     dates fixes ajoutées par-dessus, périodes sur événement ignorées.
+#     dates fixes ajoutées par-dessus (sauf `libre`), périodes sur date saisie
+#     ignorées.
 #   - aucune règle ne s'applique à une feuille `non_applicable` (hors zone
 #     vulnérable) ni à une feuille `a_completer`.
+#
+# Origine : pour chaque période et chaque PC de la feuille finale, le moteur
+# garde d'où elle vient (feuille de quel arbre, ou quel post-traitement). Le
+# panneau « Debug parcours » du simulateur l'affiche.
 
 exemple_post_traitements:
   post_traitements:

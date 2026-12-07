@@ -181,7 +181,9 @@ def compute_regime_par_jour(
     """Tableau des 365 régimes journaliers (port de computeRegimePerDay JS) :
     passe 1 principales (le plus sévère gagne sur chevauchement), passe 2
     masques (sur intersection avec une principale uniquement, anti-artefact
-    de jour-frontière), puis règle « 100 % plafond » (ASC repeint en libre)."""
+    de jour-frontière), passe 3 surcharges des post-traitements (#703 : la
+    période posée remplace ce qu'elle recouvre, dans l'ordre de la liste),
+    puis règle « 100 % plafond » (ASC repeint en libre)."""
     result = ["libre"] * TOTAL_JOURS
     principal_covers = [False] * TOTAL_JOURS
     masque_regime: list[str | None] = [None] * TOTAL_JOURS
@@ -198,7 +200,7 @@ def compute_regime_par_jour(
             yield from range(0, au + 1)
 
     for p in actives:
-        if p.get("masque"):
+        if p.get("masque") or p.get("surcharge"):
             continue
         du = parse_borne(p.get("du"), valeurs).jour
         au = parse_borne(p.get("au"), valeurs).jour
@@ -215,7 +217,7 @@ def compute_regime_par_jour(
             principal_covers[i] = True
 
     for p in actives:
-        if not p.get("masque"):
+        if not p.get("masque") or p.get("surcharge"):
             continue
         du = parse_borne(p.get("du"), valeurs).jour
         au = parse_borne(p.get("au"), valeurs).jour
@@ -232,6 +234,17 @@ def compute_regime_par_jour(
             ) >= SEVERITE_REGIME.get(masque_regime[i], 0):
                 result[i] = regime
                 masque_regime[i] = regime
+
+    for p in actives:
+        if not p.get("surcharge"):
+            continue
+        du = parse_borne(p.get("du"), valeurs).jour
+        au = parse_borne(p.get("au"), valeurs).jour
+        if du is None or au is None:
+            continue
+        regime = p.get("regime") or regle_type or "interdiction"
+        for i in _iter_jours(du, au):
+            result[i] = regime
 
     if tous_plafonds:
         result = ["libre" if r == "autorisation_sous_condition" else r for r in result]
@@ -461,7 +474,13 @@ def evaluer_combinaison(
             continue
 
         if isinstance(res, Resultat):
-            appliquer_post_traitements(res, candidats, contexte, variables=variables)
+            appliquer_post_traitements(
+                res,
+                candidats,
+                contexte,
+                variables=variables,
+                arbre_feuille=candidat.name,
+            )
             return {
                 "statut": "ok",
                 "resultat": res,

@@ -23,6 +23,13 @@ from envergo.nitrates.views_admin_ouverture import (
     ouverture_toggle,
     ouverture_toggle_region,
 )
+from envergo.nitrates.views_admin_post_traitements import (
+    PostTraitementConditionView,
+    PostTraitementFormView,
+    PostTraitementOrdreView,
+    PostTraitementsListeView,
+    PostTraitementSupprimerView,
+)
 from envergo.nitrates.views_admin_validation import (
     validation_create,
     validation_delete,
@@ -324,6 +331,32 @@ urlpatterns = [
         "admin/nitrates/arbre-decision/<int:tree_pk>/edit/post-traitements/",
         EditPostTraitementsView.as_view(),
         name="nitrates_admin_yaml_edit_post_traitements",
+    ),
+    # Éditeur des post-traitements règle par règle (#703).
+    path(
+        "admin/nitrates/arbre-decision/<int:tree_pk>/edit/post-traitements/liste/",
+        PostTraitementsListeView.as_view(),
+        name="nitrates_admin_post_traitements_liste",
+    ),
+    path(
+        "admin/nitrates/arbre-decision/<int:tree_pk>/edit/post-traitements/regle/",
+        PostTraitementFormView.as_view(),
+        name="nitrates_admin_post_traitement_form",
+    ),
+    path(
+        "admin/nitrates/arbre-decision/<int:tree_pk>/edit/post-traitements/supprimer/",
+        PostTraitementSupprimerView.as_view(),
+        name="nitrates_admin_post_traitement_supprimer",
+    ),
+    path(
+        "admin/nitrates/arbre-decision/<int:tree_pk>/edit/post-traitements/ordre/",
+        PostTraitementOrdreView.as_view(),
+        name="nitrates_admin_post_traitements_ordre",
+    ),
+    path(
+        "admin/nitrates/arbre-decision/<int:tree_pk>/edit/post-traitements/condition/",
+        PostTraitementConditionView.as_view(),
+        name="nitrates_admin_post_traitement_condition",
     ),
     # Pages du pied de page (#63, #550). Contenu riche editable en admin
     # (ContenuRichDSFR `page.*`, seede par la migration 0035), public meme

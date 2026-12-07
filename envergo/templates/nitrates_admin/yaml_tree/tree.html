@@ -54,6 +54,64 @@
               {% if metadata.statut %}<span>· {{ metadata.statut }}</span>{% endif %}
               {% if metadata.derniere_maj %}<span>· maj {{ metadata.derniere_maj }}</span>{% endif %}
             </p>
+          </div>
+
+        </div>
+      </header>
+
+      {% comment %}
+      Onglets (#703) : l'arbre, ses post-traitements et ses rappels de dates
+      sont trois parties distinctes ; une seule est affichée à la fois.
+      L'onglet courant est gardé dans le fragment d'URL (#onglet=…), donc
+      conservé par les rechargements qui suivent un enregistrement.
+      {% endcomment %}
+      {% post_traitements_panneau tree as pt_panneau %}
+      {% rappels_dates_arbre arbre as groupes_rappels %}
+      <div class="yaml-admin__onglets"
+           role="tablist"
+           aria-label="Parties de l'arbre">
+        <button type="button"
+                class="yaml-admin__onglet"
+                role="tab"
+                id="onglet-arbre"
+                data-onglet="arbre"
+                aria-controls="panneau-arbre"
+                aria-selected="true">Arbre de décision</button>
+        <button type="button"
+                class="yaml-admin__onglet"
+                role="tab"
+                id="onglet-post-traitements"
+                data-onglet="post-traitements"
+                aria-controls="panneau-post-traitements"
+                aria-selected="false"
+                tabindex="-1">
+          Post-traitements
+          <span class="yaml-admin__onglet-compte">{{ pt_panneau.regles_pt|length }}</span>
+        </button>
+        <button type="button"
+                class="yaml-admin__onglet"
+                role="tab"
+                id="onglet-rappels"
+                data-onglet="rappels"
+                aria-controls="panneau-rappels"
+                aria-selected="false"
+                tabindex="-1">
+          Rappels des dates du couvert
+          <span class="yaml-admin__onglet-compte">{{ groupes_rappels|length }}</span>
+        </button>
+      </div>
+
+      <div class="yaml-admin__panneau"
+           id="panneau-arbre"
+           role="tabpanel"
+           aria-labelledby="onglet-arbre"
+           data-panneau="arbre">
+        {% comment %}
+        Outils propres à l'arbre (compteurs, filtres par tag, vues, pli) :
+        dans son onglet, pas dans l'en-tête commun aux trois onglets.
+        {% endcomment %}
+        <div class="yaml-admin__outils-arbre">
+          <div class="yaml-admin__title-row">
             <p class="yaml-admin__stats">
               <span><strong>{{ stats.noeuds }}</strong> nœuds</span>
               <span><strong>{{ stats.regles }}</strong> règles</span>
@@ -62,94 +120,88 @@
                 <span class="yaml-admin__stat-warn"><strong>{{ stats.a_completer }}</strong> à compléter</span>
               {% endif %}
             </p>
-          </div>
-
-          <nav class="yaml-admin__quick" aria-label="Filtres rapides par tag">
-            <span class="yaml-admin__label">Filtres :</span>
-            <a href="?{% if vue and vue != 'arbre' %}vue={{ vue }}&{% endif %}tree_id={{ tree.pk }}{% if is_editing %}&mode=edition{% endif %}"
-               class="yaml-tag yaml-admin__quick-btn{% if not filtre %} is-active{% endif %}"
-               title="Aucun filtre">
-              <span class="yaml-tag__label">Tout</span>
-            </a>
-            {% for key, tag in quick_filters %}
-              <a href="?filtre={{ key }}{% if vue and vue != 'arbre' %}&vue={{ vue }}{% endif %}&tree_id={{ tree.pk }}{% if is_editing %}&mode=edition{% endif %}"
-                 class="yaml-tag {{ tag.css }} yaml-admin__quick-btn{% if filtre == key %} is-active{% endif %}"
-                 title="{{ tag.label }}">
-                {% if tag.icon %}<span class="yaml-tag__icon" aria-hidden="true">{{ tag.icon }}</span>{% endif %}
-                <span class="yaml-tag__label">{{ tag.label }}</span>
+            <nav class="yaml-admin__quick" aria-label="Filtres rapides par tag">
+              <span class="yaml-admin__label">Filtres :</span>
+              <a href="?{% if vue and vue != 'arbre' %}vue={{ vue }}&{% endif %}tree_id={{ tree.pk }}{% if is_editing %}&mode=edition{% endif %}"
+                 class="yaml-tag yaml-admin__quick-btn{% if not filtre %} is-active{% endif %}"
+                 title="Aucun filtre">
+                <span class="yaml-tag__label">Tout</span>
               </a>
-            {% endfor %}
+              {% for key, tag in quick_filters %}
+                <a href="?filtre={{ key }}{% if vue and vue != 'arbre' %}&vue={{ vue }}{% endif %}&tree_id={{ tree.pk }}{% if is_editing %}&mode=edition{% endif %}"
+                   class="yaml-tag {{ tag.css }} yaml-admin__quick-btn{% if filtre == key %} is-active{% endif %}"
+                   title="{{ tag.label }}">
+                  {% if tag.icon %}<span class="yaml-tag__icon" aria-hidden="true">{{ tag.icon }}</span>{% endif %}
+                  <span class="yaml-tag__label">{{ tag.label }}</span>
+                </a>
+              {% endfor %}
+            </nav>
+          </div>
+          <nav class="yaml-admin__toolbar" aria-label="Vues et fold">
+            <div class="yaml-admin__vues">
+              <span class="yaml-admin__label">Vue :</span>
+              <a href="?{% if filtre %}filtre={{ filtre }}&{% endif %}tree_id={{ tree.pk }}{% if is_editing %}&mode=edition{% endif %}"
+                 class="yaml-admin__btn{% if vue == 'arbre' %} is-active{% endif %}">Arbre</a>
+              <a href="?vue=split{% if filtre %}&filtre={{ filtre }}{% endif %}&tree_id={{ tree.pk }}{% if is_editing %}&mode=edition{% endif %}"
+                 class="yaml-admin__btn{% if vue == 'split' %} is-active{% endif %}">Arbre + YAML</a>
+              <a href="?vue=brut{% if filtre %}&filtre={{ filtre }}{% endif %}&tree_id={{ tree.pk }}{% if is_editing %}&mode=edition{% endif %}"
+                 class="yaml-admin__btn{% if vue == 'brut' %} is-active{% endif %}">YAML brut</a>
+            </div>
+            {% if expand or expand_deep %}
+              {% reset_link querystring_base as reset_url %}
+              <a href="{{ reset_url }}" class="yaml-admin__btn">↺ Réinitialiser le pli</a>
+            {% endif %}
+
+            <label class="yaml-admin__toggle"
+                   title="Affiche les identifiants techniques (q_, n_, r_) dans l'arbre">
+              <input type="checkbox" id="yaml-admin-toggle-tech-ids">
+              <span>Afficher les identifiants techniques</span>
+            </label>
           </nav>
         </div>
-
-        <nav class="yaml-admin__toolbar" aria-label="Vues et fold">
-          <div class="yaml-admin__vues">
-            <span class="yaml-admin__label">Vue :</span>
-            <a href="?{% if filtre %}filtre={{ filtre }}&{% endif %}tree_id={{ tree.pk }}{% if is_editing %}&mode=edition{% endif %}"
-               class="yaml-admin__btn{% if vue == 'arbre' %} is-active{% endif %}">Arbre</a>
-            <a href="?vue=split{% if filtre %}&filtre={{ filtre }}{% endif %}&tree_id={{ tree.pk }}{% if is_editing %}&mode=edition{% endif %}"
-               class="yaml-admin__btn{% if vue == 'split' %} is-active{% endif %}">Arbre + YAML</a>
-            <a href="?vue=brut{% if filtre %}&filtre={{ filtre }}{% endif %}&tree_id={{ tree.pk }}{% if is_editing %}&mode=edition{% endif %}"
-               class="yaml-admin__btn{% if vue == 'brut' %} is-active{% endif %}">YAML brut</a>
-          </div>
-          {% if expand or expand_deep %}
-            {% reset_link querystring_base as reset_url %}
-            <a href="{{ reset_url }}" class="yaml-admin__btn">↺ Réinitialiser le pli</a>
+        <div class="yaml-admin__layout yaml-admin__layout--{{ vue }}">
+          {% if vue != "brut" %}
+            <section class="yaml-admin__tree" aria-label="Arbre de décision">
+              {% include "nitrates_admin/yaml_tree/_items.html" %}
+            </section>
           {% endif %}
 
-          <label class="yaml-admin__toggle"
-                 title="Affiche les identifiants techniques (q_, n_, r_) dans l'arbre">
-            <input type="checkbox" id="yaml-admin-toggle-tech-ids">
-            <span>Afficher les identifiants techniques</span>
-          </label>
-        </nav>
-      </header>
-
-      {% include "nitrates_admin/yaml_tree/_rappels_dates.html" %}
-
-      <div class="yaml-admin__layout yaml-admin__layout--{{ vue }}">
-        {% if vue != "brut" %}
-          <section class="yaml-admin__tree" aria-label="Arbre de décision">
-            {% include "nitrates_admin/yaml_tree/_items.html" %}
-          </section>
-        {% endif %}
-
-        {% if vue == "split" or vue == "brut" %}
-          {% if is_editing %}
-            <section class="yaml-admin__raw yaml-admin__raw--editable"
-                     aria-label="Source YAML (édition directe)">
-              <form method="post"
-                    action="{% url 'nitrates_admin_yaml_edit_raw' tree_pk=tree.pk %}"
-                    hx-post="{% url 'nitrates_admin_yaml_edit_raw' tree_pk=tree.pk %}"
-                    hx-target="#yaml-admin-validation-zone"
-                    hx-swap="innerHTML">
-                {% csrf_token %}
-                <p class="yaml-admin__raw-hint">
-                  ⚠ Édition directe du YAML — utile pour modifier les
-                  blocs hors arbre (<code>regles_partagees</code>,
-                  <code>plafonnements</code>, <code>metadata</code>).
-                  La structure est validée à l'enregistrement.
-                </p>
-                <textarea name="contenu_yaml_brut"
-                          class="yaml-admin__raw-textarea"
+          {% if vue == "split" or vue == "brut" %}
+            {% if is_editing %}
+              <section class="yaml-admin__raw yaml-admin__raw--editable"
+                       aria-label="Source YAML (édition directe)">
+                <form method="post"
+                      action="{% url 'nitrates_admin_yaml_edit_raw' tree_pk=tree.pk %}"
+                      hx-post="{% url 'nitrates_admin_yaml_edit_raw' tree_pk=tree.pk %}"
+                      hx-target="#yaml-admin-validation-zone"
+                      hx-swap="innerHTML">
+                  {% csrf_token %}
+                  <p class="yaml-admin__raw-hint">
+                    ⚠ Édition directe du YAML — utile pour modifier les
+                    blocs hors arbre (<code>regles_partagees</code>,
+                    <code>plafonnements</code>, <code>metadata</code>).
+                    La structure est validée à l'enregistrement.
+                  </p>
+                  <textarea name="contenu_yaml_brut"
+                            class="yaml-admin__raw-textarea"
+                            data-yaml-editor
+                            spellcheck="false">{{ tree.contenu_yaml_brut }}</textarea>
+                  <div class="yaml-admin__raw-actions">
+                    <button type="submit" class="yaml-admin__btn yaml-admin__btn--primary">Enregistrer le YAML</button>
+                  </div>
+                </form>
+              </section>
+            {% else %}
+              <section class="yaml-admin__raw" aria-label="Source YAML">
+                <textarea class="yaml-admin__raw-textarea"
                           data-yaml-editor
+                          data-yaml-editor-readonly
                           spellcheck="false">{{ tree.contenu_yaml_brut }}</textarea>
-                <div class="yaml-admin__raw-actions">
-                  <button type="submit" class="yaml-admin__btn yaml-admin__btn--primary">Enregistrer le YAML</button>
-                </div>
-              </form>
-            </section>
-          {% else %}
-            <section class="yaml-admin__raw" aria-label="Source YAML">
-              <textarea class="yaml-admin__raw-textarea"
-                        data-yaml-editor
-                        data-yaml-editor-readonly
-                        spellcheck="false">{{ tree.contenu_yaml_brut }}</textarea>
-            </section>
-          {% endif %}
+              </section>
+            {% endif %}
 
-          {# Monte CodeMirror sur les <textarea data-yaml-editor>. data-yaml-editor-readonly -> lecture seule. Sync via editor.save() on change (cf. _codemirror_assets.html). #}
-          <script nonce="{{ csp_nonce }}">
+            {# Monte CodeMirror sur les <textarea data-yaml-editor>. data-yaml-editor-readonly -> lecture seule. Sync via editor.save() on change (cf. _codemirror_assets.html). #}
+            <script nonce="{{ csp_nonce }}">
             (function () {
               document.querySelectorAll("[data-yaml-editor]").forEach((ta) => {
                 if (ta.dataset.cmMounted === "1") return;
@@ -160,12 +212,28 @@
                 });
               });
             })();
-          </script>
-        {% endif %}
+            </script>
+          {% endif %}
+        </div>
       </div>
 
-      {% include "nitrates_admin/yaml_tree/_post_traitements.html" %}
+      <div class="yaml-admin__panneau"
+           id="panneau-post-traitements"
+           role="tabpanel"
+           aria-labelledby="onglet-post-traitements"
+           data-panneau="post-traitements"
+           hidden>
+        {% include "nitrates_admin/yaml_tree/_post_traitements.html" with regles_pt=pt_panneau.regles_pt pt_poids_differents=pt_panneau.pt_poids_differents pt_poids_defaut=pt_panneau.pt_poids_defaut %}
+      </div>
+
+      <div class="yaml-admin__panneau"
+           id="panneau-rappels"
+           role="tabpanel"
+           aria-labelledby="onglet-rappels"
+           data-panneau="rappels"
+           hidden>{% include "nitrates_admin/yaml_tree/_rappels_dates.html" %}</div>
     </div>
+    <script src="{% static_v 'nitrates_admin/post_traitements.js' %}" defer></script>
 
     <script nonce="{{ csp_nonce }}">
       // Toggle "Afficher les identifiants techniques" (q_, n_, r_).
