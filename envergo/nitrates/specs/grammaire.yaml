@@ -335,6 +335,92 @@ exemple_rappels_dates:
           rappel_min: ["date_semis_couvert+2mois", "15/10"]
 
 
+# ── Bloc racine `post_traitements` (carte #703) ─────────────────────────────
+# Règles transverses appliquées APRÈS la cascade PAN / PAR / ZAR, sur la
+# feuille finale, quel que soit l'arbre qui l'a produite. Elles servent aux
+# dispositions qui valent « quelle que soit la branche culturale » et qu'on ne
+# veut pas recopier dans chaque branche (ex. PAR Auvergne-Rhône-Alpes, art.
+# 2-I 3° : analyse de moins de 6 mois pour tout épandage de phase liquide de
+# digestat).
+#
+# Portée : celle de l'arbre qui déclare la règle. Les règles de TOUS les
+# arbres actifs pour la parcelle s'appliquent, même si l'arbre n'a aucune
+# branche pour le cas simulé et que la feuille vient du PAN.
+# Ordre : arbre le moins spécifique d'abord (PAN, PAR, ZAR), puis `poids`
+# croissant (10 par défaut), puis ordre de la liste. La dernière règle
+# appliquée a le dernier mot.
+#
+# Champs d'une règle :
+#   - id               : obligatoire, préfixe `pt_`, unique dans le bloc
+#   - libelle          : optionnel, pour le panneau de l'éditeur
+#   - si               : obligatoire. Expression Python (même bac à sable que
+#                        `catalogue_parametre`) sur le contexte final : champs
+#                        du formulaire (occupation_sol, sous_culture,
+#                        sous_culture_form, type_fertilisant,
+#                        categorie_fertilisant, sous_fertilisant), réponses
+#                        aux questions complémentaires, zonages résolus sur le
+#                        chemin, plus `en_zar`, `region_code`, `regle_id`,
+#                        `regle_type`. Un nom absent vaut None ; un nom qui
+#                        est une référence de catalogue SIG est résolu à la
+#                        demande. "True" = toujours.
+#   - poids            : optionnel, entier >= 0 (10 par défaut)
+#   - source_juridique : optionnel
+#   - au moins une action :
+#       remplacer_pc : {code présent sur la feuille: code de remplacement}
+#       ajouter_pc   : code ou liste de codes ajoutés à la feuille
+#       periodes     : périodes superposées au calendrier de la feuille
+#                      (du, au, regime obligatoires ; masque, condition)
+#   - inputs_requis    : dates à saisir, quand une borne de `periodes` porte
+#                        sur un événement (grammaire calculatrice)
+#
+# Les PC citées sont des PC de base : la fusion et la déclinaison géographique
+# (#147) passent après le post-traitement.
+#
+# Superposition des périodes :
+#   - feuille à dates fixes + périodes à dates fixes : la période ajoutée
+#     REMPLACE ce qu'elle recouvre, le calendrier est réécrit en périodes
+#     disjointes ; le type de la feuille devient le régime unique, ou `mixte`.
+#     Le régime `libre` ouvre une fenêtre autorisée dans une interdiction.
+#   - feuille calculatrice : périodes ajoutées telles quelles, résolues par le
+#     calendrier dynamique (entre périodes principales la plus sévère
+#     l'emporte ; `masque: true` écrase la période qu'il recouvre).
+#   - feuille à dates fixes + périodes sur événement : la feuille devient une
+#     calculatrice `calendrier_dynamique_couvert`.
+#   - feuille à bornes phénologiques (brunissement des soies…) : périodes à
+#     dates fixes ajoutées par-dessus, périodes sur événement ignorées.
+#   - aucune règle ne s'applique à une feuille `non_applicable` (hors zone
+#     vulnérable) ni à une feuille `a_completer`.
+
+exemple_post_traitements:
+  post_traitements:
+    - id: "pt_digestat_analyse"
+      libelle: "Analyse de moins de 6 mois (phase liquide de digestat)"
+      si: "sous_fertilisant == 'fraction_liquide_digestat_methanisation'"
+      source_juridique: "PAR 7 Auvergne-Rhône-Alpes, art. 2-I 3°"
+      ajouter_pc: ["pc_aura_digestat_analyse"]
+    - id: "pt_plafond_cine"
+      si: "sous_culture in ('cine_avant_3112', 'cine_apres_0101')"
+      poids: 20
+      remplacer_pc:
+        pc12: "pc_12_cine_aura"
+    - id: "pt_digestat_sol_nu"
+      si: "occupation_sol == 'culture_principale' and sous_fertilisant == 'fraction_liquide_digestat_methanisation'"
+      inputs_requis:
+        - id: "date_semis_culture"
+          label: "Date de semis prévue de la culture"
+          label_court: "semis"
+          type: "date"
+          placeholder: "15/04"
+      periodes:
+        - du: "01/02"
+          au: "27/02"
+          regime: "interdiction"
+        - du: "28/02"
+          au: "date_semis_culture-15jours"
+          regime: "interdiction"
+          condition: "28/02 < date_semis_culture-15jours"
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # DATES ET ÉVÉNEMENTS PHÉNOLOGIQUES
 # ─────────────────────────────────────────────────────────────────────────────

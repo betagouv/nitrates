@@ -45,6 +45,7 @@ from envergo.nitrates.yaml_tree import (
     QuestionsSubsidiaires,
     RenvoiArbre,
     Resultat,
+    appliquer_post_traitements,
     candidat_by_id,
     load_referentiels,
     parcours,
@@ -395,6 +396,22 @@ class ArbreDecisionEvaluator(CriterionEvaluator):
         )
         return resolver.resolve(ctx)
 
+    def _resoudre_nom_post_traitement(self, nom: str):
+        """Callback des post-traitements (#703) : valeur d'un nom cite par une
+        condition `si` et absent du contexte, quand ce nom est une reference
+        de catalogue SIG (ex `zone_montagne`). None si le nom n'en est pas une
+        ou si le zonage n'est pas resolvable : il vaut alors None dans
+        l'expression, comme tout nom inconnu."""
+        if get_resolver(nom) is None:
+            return None
+        try:
+            valeur = self._resoudre_ref_catalogue("sig", nom)
+        except Exception:
+            return None
+        if valeur is _CATALOGUE_NON_RESOLVABLE:
+            return None
+        return valeur
+
     def _resoudre_catalogue_pour_collecte(self, noeud: dict):
         """Callback fourni a parcours() pour aplatir le sous-arbre lors de la
         collecte des questions complementaires : resout un noeud catalogue SIG
@@ -419,6 +436,27 @@ class ArbreDecisionEvaluator(CriterionEvaluator):
         """Mappe le Resultat parcours -> RESULTS Envergo et expose les
         infos metier (periodes, plafond, etc.) sur l'evaluator pour le
         template."""
+        # Patch d'un renvoi_arbre (ex PAR -> PAN, pc12 -> PC regionale
+        # autonome) : comme un patch de renvoi_vers, il fait partie de la
+        # cascade et passe avant tout le reste.
+        for patch in reversed(self._patches_renvoi):
+            appliquer_patch(res, patch)
+        # Post-traitements (#703) : regles transverses des arbres actifs pour
+        # la parcelle, appliquees a la feuille finale quel que soit l'arbre
+        # qui l'a produite. Elles peuvent changer les PC, les periodes et donc
+        # le type de la feuille : on les passe AVANT de calculer le statut et
+        # avant la selection geo des PC.
+        self._post_traitements = appliquer_post_traitements(
+            res,
+            getattr(self, "_candidats", []),
+            getattr(self, "_contexte", {}),
+            variables={
+                "en_zar": bool(self.catalog.get("en_zar")),
+                "region_code": self.catalog.get("region_code") or "",
+            },
+            resoudre_nom=self._resoudre_nom_post_traitement,
+        )
+
         result = TYPE_REGLE_TO_RESULT.get(res.type, RESULTS.non_disponible)
         # Cas mixte : on resout sur le regime le plus restrictif trouve dans
         # les periodes (interdiction > plafonnement > autorisation_sous_condition
@@ -455,10 +493,6 @@ class ArbreDecisionEvaluator(CriterionEvaluator):
         # par fallback de cascade en Grand Est affiche la version Grand Est.
         # Tout l'aval (drawer, plafonds inline, calendrier, JSON) consomme
         # res.codes_prescription : on remappe ici, une seule fois.
-        # Patch d'un renvoi_arbre (ex PAR -> PAN, pc12 -> PC regionale
-        # autonome) : avant la selection geo, comme un patch de renvoi_vers.
-        for patch in reversed(self._patches_renvoi):
-            appliquer_patch(res, patch)
         codes_feuille = list(res.codes_prescription)
         if codes_feuille:
             referentiel = load_referentiels().get("codes_prescription", {})
@@ -572,6 +606,13 @@ class ArbreDecisionEvaluator(CriterionEvaluator):
         utilisee. Pour le panel debug juriste. None si la feuille ne porte
         aucun code."""
         return getattr(self, "_pc_resolution", None)
+
+    @property
+    def post_traitements(self):
+        """Trace des post-traitements (#703) examines pour la feuille finale :
+        [{id, arbre, scope, poids, si, statut, effets}]. Pour le panel debug.
+        Liste vide si aucun arbre actif n'en declare."""
+        return getattr(self, "_post_traitements", [])
 
     @property
     def catalogue_manquant(self):

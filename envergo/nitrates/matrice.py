@@ -32,6 +32,7 @@ from envergo.nitrates.yaml_tree import (
     QuestionsSubsidiaires,
     RenvoiArbre,
     Resultat,
+    appliquer_post_traitements,
     parcours,
     resoudre_codes_prescription,
     select_active_trees,
@@ -330,13 +331,19 @@ def _defaut_question(question) -> tuple[object, str] | None:
     return choix[0]["valeur"], _libelle(choix[0])
 
 
-def evaluer_combinaison(candidats, contexte_initial: dict) -> dict:
+def evaluer_combinaison(
+    candidats, contexte_initial: dict, variables: dict | None = None
+) -> dict:
     """Rejoue la cascade d'ArbreDecisionEvaluator.evaluate() sans géo.
 
     Les nœuds catalogue SIG irrésolus reçoivent False (« hors zone »), les
     questions complémentaires une réponse par défaut ; les deux sont tracés
     dans `hypotheses`. Retourne un dict {statut, resultat, hypotheses,
-    arbre_name, detail}."""
+    arbre_name, detail}.
+
+    `variables` : variables du moteur (`en_zar`, `region_code`) exposées aux
+    conditions des post-traitements (#703), appliqués à la feuille finale
+    comme dans le simulateur."""
     contexte = dict(contexte_initial)
     hypotheses: list[str] = []
     # Forme structurée des mêmes hypothèses, pour que la vue puisse les rendre
@@ -454,6 +461,7 @@ def evaluer_combinaison(candidats, contexte_initial: dict) -> dict:
             continue
 
         if isinstance(res, Resultat):
+            appliquer_post_traitements(res, candidats, contexte, variables=variables)
             return {
                 "statut": "ok",
                 "resultat": res,
@@ -826,7 +834,11 @@ def construire_matrice(
             else:
                 champ_reponse = cle_reponse
             contexte[champ_reponse] = valeur_reponse
-        issue = evaluer_combinaison(candidats, contexte)
+        issue = evaluer_combinaison(
+            candidats,
+            contexte,
+            variables={"en_zar": bool(en_zar), "region_code": region_code or ""},
+        )
         cellule = Cellule(
             ligne_id=ligne["id"],
             ligne_label=ligne["label"],

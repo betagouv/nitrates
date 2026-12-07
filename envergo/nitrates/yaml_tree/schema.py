@@ -349,6 +349,9 @@ ARBRE_SCHEMA = {
         # Rappels reglementaires sous les dates du couvert (#407), detail
         # valide par yaml_tree/rappels_dates.valider_rappels_dates.
         "rappels_dates": {"type": "array", "items": {"type": "object"}},
+        # Regles transverses appliquees apres la cascade (#703), detail
+        # valide par yaml_tree/post_traitements.valider_post_traitements.
+        "post_traitements": {"type": "array", "items": {"type": "object"}},
     },
     "$defs": {
         "noeud": NOEUD_SCHEMA,
