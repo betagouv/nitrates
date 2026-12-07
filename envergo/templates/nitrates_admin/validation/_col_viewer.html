@@ -22,18 +22,20 @@ lien vers le viewer. Re-rend #vd-col-viewer. Cf. _col_miro.html.
     <a href="{% url 'nitrates_admin_yaml_tree' %}{% if arbre_tree_id %}?tree_id={{ arbre_tree_id }}{% endif %}#regle={{ branche.regle_id }}"
        target="_blank">Ouvrir le viewer ↗</a>
   </p>
-  <form hx-post="{% url 'nitrates_admin_validation_upload_yaml_viewer' pk=branche.pk %}"
-        hx-target="#vd-col-viewer"
-        hx-swap="outerHTML"
-        hx-encoding="multipart/form-data"
-        hx-trigger="change"
-        class="vd-form vd-autosave">
-    {% csrf_token %}
-    {% include "nitrates_admin/validation/_hidden_filtres.html" %}
-    <input type="hidden" name="col" value="viewer">
-    <input type="file" name="screenshot_yaml_viewer" accept="image/*">
-    <noscript>
-      <button type="submit" class="vc-btn">Uploader viewer</button>
-    </noscript>
-  </form>
+  {% if not lecture_seule %}
+    <form hx-post="{% url 'nitrates_admin_validation_upload_yaml_viewer' pk=branche.pk %}"
+          hx-target="#vd-col-viewer"
+          hx-swap="outerHTML"
+          hx-encoding="multipart/form-data"
+          hx-trigger="change"
+          class="vd-form vd-autosave">
+      {% csrf_token %}
+      {% include "nitrates_admin/validation/_hidden_filtres.html" %}
+      <input type="hidden" name="col" value="viewer">
+      <input type="file" name="screenshot_yaml_viewer" accept="image/*">
+      <noscript>
+        <button type="submit" class="vc-btn">Uploader viewer</button>
+      </noscript>
+    </form>
+  {% endif %}
 </div>

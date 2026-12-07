@@ -13,18 +13,20 @@ auto au change). Re-rend #vd-col-form. Cf. _col_miro.html.
   {% else %}
     <p style="color:#999">Optionnel — uploader si cas tricky.</p>
   {% endif %}
-  <form hx-post="{% url 'nitrates_admin_validation_upload_yaml_form' pk=branche.pk %}"
-        hx-target="#vd-col-form"
-        hx-swap="outerHTML"
-        hx-encoding="multipart/form-data"
-        hx-trigger="change"
-        class="vd-form vd-autosave">
-    {% csrf_token %}
-    {% include "nitrates_admin/validation/_hidden_filtres.html" %}
-    <input type="hidden" name="col" value="form">
-    <input type="file" name="screenshot_yaml_form" accept="image/*">
-    <noscript>
-      <button type="submit" class="vc-btn">Uploader form</button>
-    </noscript>
-  </form>
+  {% if not lecture_seule %}
+    <form hx-post="{% url 'nitrates_admin_validation_upload_yaml_form' pk=branche.pk %}"
+          hx-target="#vd-col-form"
+          hx-swap="outerHTML"
+          hx-encoding="multipart/form-data"
+          hx-trigger="change"
+          class="vd-form vd-autosave">
+      {% csrf_token %}
+      {% include "nitrates_admin/validation/_hidden_filtres.html" %}
+      <input type="hidden" name="col" value="form">
+      <input type="file" name="screenshot_yaml_form" accept="image/*">
+      <noscript>
+        <button type="submit" class="vc-btn">Uploader form</button>
+      </noscript>
+    </form>
+  {% endif %}
 </div>

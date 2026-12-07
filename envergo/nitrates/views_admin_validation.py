@@ -15,6 +15,7 @@ import json
 
 from django.conf import settings
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.db.models import Case, IntegerField, Max, Prefetch, Value, When
 from django.shortcuts import get_object_or_404, redirect, render
@@ -28,6 +29,7 @@ from envergo.nitrates.models import (
     BrancheValidationAction,
     DecisionTree,
 )
+from envergo.nitrates.permissions import can_manage_validation
 
 # Mapping scope d'une feuille de validation -> zone d'activation de l'arbre
 # correspondant. Le viewer YAML (`?tree_id=`) a besoin du PK de CET arbre,
@@ -49,6 +51,17 @@ _SCOPE_VALIDATION_VERS_ARBRE = {
         "region_code": "32",
     },
 }
+
+
+def _exiger_gestion_validation(user):
+    """Refuse (403) a qui ne peut pas gerer les lignes de validation.
+
+    L'observateur externe consulte et depose une action de validation, mais
+    ne cree, ne modifie ni ne supprime de ligne (refs #705). A appeler avant
+    toute lecture ou ecriture de l'objet.
+    """
+    if not can_manage_validation(user):
+        raise PermissionDenied("Lecture seule pour les observateurs externes.")
 
 
 def _arbre_actif_pour_branche(branche):
@@ -163,6 +176,7 @@ def validation_index(request):
         "scope_actif": scope_actif,
         "nature_actif": nature_actif,
         "miro_board_id": settings.NITRATES_MIRO_BOARD_ID,
+        "lecture_seule": not can_manage_validation(request.user),
     }
     return render(request, "nitrates_admin/validation/index.html", ctx)
 
@@ -179,6 +193,7 @@ def validation_create(request):
     GET  -> formulaire vide.
     POST -> creation puis redirect vers la page detail de la nouvelle ligne.
     """
+    _exiger_gestion_validation(request.user)
     if request.method == "POST":
         chemin_yaml = request.POST.get("chemin_yaml", "").strip()
         if not chemin_yaml:
@@ -241,6 +256,7 @@ def validation_delete(request, pk):
     """Suppression manuelle d'une ligne de validation (+ ses actions en
     cascade via le FK). Reserve aux lignes ajoutees a la main ou obsoletes ;
     un re-seed recreera les lignes legitimes issues de l'arbre."""
+    _exiger_gestion_validation(request.user)
     branche = get_object_or_404(BrancheValidation, pk=pk)
     label = branche.regle_id or branche.chemin_yaml
     branche.delete()
@@ -279,6 +295,7 @@ def validation_detail(request, pk):
             # feuille dans un périmètre, sans re-cliquer les filtres au retour).
             "scope_actif": request.GET.get("scope", ""),
             "nature_actif": request.GET.get("nature", ""),
+            "lecture_seule": not can_manage_validation(request.user),
         },
     )
 
@@ -348,6 +365,7 @@ def _ctx_detail(request, branche):
         "miro_board_id": settings.NITRATES_MIRO_BOARD_ID,
         "scope_actif": request.POST.get("scope", "") or request.GET.get("scope", ""),
         "nature_actif": request.POST.get("nature", "") or request.GET.get("nature", ""),
+        "lecture_seule": not can_manage_validation(request.user),
     }
 
 
@@ -402,6 +420,7 @@ def validation_set_statut(request, pk):
 @staff_member_required
 def validation_upload_miro(request, pk):
     """Upload du screenshot Miro (override du PNG auto-attache)."""
+    _exiger_gestion_validation(request.user)
     branche = get_object_or_404(BrancheValidation, pk=pk)
     f = request.FILES.get("screenshot_miro")
     if f:
@@ -414,6 +433,7 @@ def validation_upload_miro(request, pk):
 @staff_member_required
 def validation_upload_yaml_viewer(request, pk):
     """Upload du screenshot admin YAML viewer scrolle sur la feuille."""
+    _exiger_gestion_validation(request.user)
     branche = get_object_or_404(BrancheValidation, pk=pk)
     f = request.FILES.get("screenshot_yaml_viewer")
     if f:
@@ -426,6 +446,7 @@ def validation_upload_yaml_viewer(request, pk):
 @staff_member_required
 def validation_upload_yaml_form(request, pk):
     """Upload du screenshot admin form d'edition (cas tricky)."""
+    _exiger_gestion_validation(request.user)
     branche = get_object_or_404(BrancheValidation, pk=pk)
     f = request.FILES.get("screenshot_yaml_form")
     if f:
@@ -443,6 +464,7 @@ def validation_edit_meta(request, pk):
     Permet a Max de corriger ce que le seed a mal genere sans repasser
     par un re-seed complet (qui peut casser les autres lignes deja
     validees)."""
+    _exiger_gestion_validation(request.user)
     branche = get_object_or_404(BrancheValidation, pk=pk)
     fields_allowed = {
         "url_simulateur": 2000,
@@ -474,6 +496,7 @@ def validation_edit_meta(request, pk):
 @staff_member_required
 def validation_upload_playwright(request, pk):
     """Upload du screenshot Playwright resultat simulateur (devops manuel)."""
+    _exiger_gestion_validation(request.user)
     branche = get_object_or_404(BrancheValidation, pk=pk)
     f = request.FILES.get("screenshot_playwright")
     if f:
