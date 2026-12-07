@@ -1,8 +1,14 @@
 {% extends "nitrates_admin/base.html" %}
 
+{% load onglet_tags %}
+
 {% load static %}
 
 {% block title %}Ouverture géographique{% endblock %}
+
+{% block onglet %}
+  {% onglet_meta icone="🗺️" %}
+{% endblock %}
 
 {% block extra_css %}
   <style>

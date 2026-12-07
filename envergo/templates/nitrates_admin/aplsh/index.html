@@ -1,8 +1,14 @@
 {% extends "nitrates_admin/base.html" %}
 
+{% load onglet_tags %}
+
 {% load static %}
 
 {% block title %}Calculette APLSH{% endblock %}
+
+{% block onglet %}
+  {% onglet_meta icone="🧪" %}
+{% endblock %}
 
 {% comment %}Page sans mutation htmx : on vide l'overlay global du base
 (sinon « Action en cours… » reste affiché en haut de page).{% endcomment %}

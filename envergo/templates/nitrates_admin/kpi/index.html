@@ -1,6 +1,12 @@
 {% extends "nitrates_admin/base.html" %}
 
+{% load onglet_tags %}
+
 {% block title %}Tableau de bord KPI{% endblock %}
+
+{% block onglet %}
+  {% onglet_meta icone="📊" %}
+{% endblock %}
 
 {% block extra_css %}
   <style>

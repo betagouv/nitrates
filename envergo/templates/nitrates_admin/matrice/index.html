@@ -1,8 +1,14 @@
 {% extends "nitrates_admin/base.html" %}
 
+{% load onglet_tags %}
+
 {% load nitrates_tags %}
 
 {% block title %}Matrice des calendriers{% endblock %}
+
+{% block onglet %}
+  {% onglet_meta icone="📅" %}
+{% endblock %}
 
 {% block extra_css %}
   <style>

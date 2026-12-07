@@ -1,8 +1,14 @@
 {% extends "nitrates_admin/base.html" %}
 
-{% load static yaml_admin_extras nitrates_tags %}
+{% load static yaml_admin_extras nitrates_tags onglet_tags %}
 
-{% block title %}Arbre de décision{% endblock %}
+{% block title %}
+  {% with og=tree|onglet_arbre %}{{ og.titre|default:"Arbre de décision" }}{% endwith %}
+{% endblock %}
+
+{% block onglet %}
+  {% onglet_meta onglet=tree|onglet_arbre icone="🌳" %}
+{% endblock %}
 
 {% block extra_css %}
   <link href="{% static 'nitrates_admin/yaml_tree.css' %}" rel="stylesheet">

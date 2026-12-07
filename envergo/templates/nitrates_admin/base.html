@@ -1,4 +1,4 @@
-{% load static i18n %}
+{% load static i18n onglet_tags %}
 
 <!DOCTYPE html>
 <html lang="fr">
@@ -67,6 +67,9 @@
       }
     </style>
     {% block extra_css %}{% endblock %}
+    {% block onglet %}
+      {% onglet_meta icone="🛠️" %}
+    {% endblock %}
   </head>
   <body>
     <header class="admin-topbar"

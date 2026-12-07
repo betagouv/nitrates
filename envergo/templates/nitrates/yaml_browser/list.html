@@ -1,6 +1,12 @@
 {% extends "nitrates/base.html" %}
 
+{% load onglet_tags %}
+
 {% block title %}Browser YAML{% endblock %}
+
+{% block onglet %}
+  {% onglet_meta icone="📝" favicon=request.user.is_staff %}
+{% endblock onglet %}
 
 {% block extra_css %}
   <style>

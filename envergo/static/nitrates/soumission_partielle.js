@@ -255,6 +255,16 @@
       }
     }
 
+    // 8. Onglet (#701) : titre et <meta name="onglet-*"> du nouveau rendu
+    //    (cas simule, icone), repris par onglet.js sur nitrates:rendu-remplace.
+    if (doc.title) document.title = doc.title;
+    document.querySelectorAll('meta[name^="onglet-"]').forEach(function (m) {
+      m.remove();
+    });
+    doc.querySelectorAll('meta[name^="onglet-"]').forEach(function (m) {
+      document.head.appendChild(document.importNode(m, true));
+    });
+
     return { resultat: resultat && !qcEnAttente, qcEnAttente: qcEnAttente };
   }
 

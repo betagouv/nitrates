@@ -1,8 +1,22 @@
 {% extends "nitrates/base.html" %}
 
-{% load static leaflet_tags nitrates_tags %}
+{% load static leaflet_tags nitrates_tags onglet_tags %}
 
-{% block title %}Conditions d'épandage des fertilisants azotés{% endblock %}
+{% block title %}
+  {% if onglet %}
+    {{ onglet.titre }}
+  {% else %}
+    Conditions d'épandage des fertilisants azotés
+  {% endif %}
+{% endblock %}
+
+{% block onglet %}
+  {% if onglet %}
+    {% onglet_meta onglet=onglet favicon=request.user.is_staff %}
+  {% else %}
+    {% onglet_meta icone="🧮" favicon=request.user.is_staff %}
+  {% endif %}
+{% endblock onglet %}
 
 {% block extra_css %}
   {% leaflet_css %}

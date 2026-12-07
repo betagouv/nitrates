@@ -1,6 +1,12 @@
 {% extends "nitrates_admin/base.html" %}
 
+{% load onglet_tags %}
+
 {% block title %}Ajouter une validation{% endblock %}
+
+{% block onglet %}
+  {% onglet_meta icone="📋" %}
+{% endblock %}
 
 {% block content %}
   <div class="fr-container-fluid fr-py-3w">
