@@ -1,6 +1,6 @@
 {% extends "nitrates/base.html" %}
 
-{% load nitrates_tags %}
+{% load nitrates_tags onglet_tags %}
 
 {% comment %}
 Le rendu des blocs riches (.contenu-rich : retrait des listes, indentations,
@@ -12,9 +12,12 @@ Sans lui, la page standalone rend des puces/indent cassés (#467).
 {% endblock %}
 
 {% block title %}
-  {{ pc.identifiant|upper }}
-  {% if pc.mots_cles %}· {{ pc.mots_cles }}{% endif %}
+  {% with og=pc|onglet_prescription %}{{ og.titre }}{% endwith %}
 {% endblock %}
+
+{% block onglet %}
+  {% onglet_meta onglet=pc|onglet_prescription favicon=False %}
+{% endblock onglet %}
 
 {% block description %}{{ meta_description }}{% endblock %}
 

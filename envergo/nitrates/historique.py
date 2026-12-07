@@ -73,7 +73,7 @@ def instantane(instance):
     métadonnées."""
     CodePrescription, _ = _modeles()
     if isinstance(instance, CodePrescription):
-        return {
+        etat = {
             "identifiant": instance.identifiant,
             "blocs": instance.blocs,
             "mots_cles": instance.mots_cles,
@@ -96,6 +96,13 @@ def instantane(instance):
             ),
             "ordre_affichage": instance.ordre_affichage,
         }
+        # #700 : clé posée seulement si renseignée, pour qu'une PC sans source
+        # garde un instantané identique aux révisions d'avant le champ (sinon
+        # chaque PC remonterait en écart au prochain constat).
+        sources = getattr(instance, "sources_reglementaires", None)
+        if sources:
+            etat["sources_reglementaires"] = sources
+        return etat
     return {
         "cle": instance.cle,
         "libelle_admin": instance.libelle_admin,

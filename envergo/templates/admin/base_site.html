@@ -1,8 +1,20 @@
 {% extends "admin/base_site.html" %}
 
-{% load static %}
+{% load static onglet_tags %}
 
-{% block title %}{{ title }} | Simulateur nitrates{% endblock %}
+{% comment %}
+Onglets parlants (#701) : titre = l'objet ouvert (arbre, PC...) ou la liste,
+favicon = icône du modèle + pastille de territoire (cf. nitrates/onglet.py).
+{% endcomment %}
+{% block title %}
+  {% onglet_admin as og %}{% firstof og.titre title %} | Simulateur nitrates
+{% endblock %}
+
+{% block extrahead %}
+  {{ block.super }}
+  {% onglet_admin as og %}
+  {% onglet_meta onglet=og %}
+{% endblock %}
 
 {% block extrastyle %}
   {{ block.super }}

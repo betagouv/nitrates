@@ -23,7 +23,7 @@ choices Python.
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
-from django.db.models import Q
+from django.db.models import Q, Value
 
 from envergo.nitrates.constants import (
     SCOPE_CHOICES,
@@ -404,12 +404,26 @@ class CodePrescription(_NaturalKeyByIdentifiant):
             "fusion s'affiche à leur place. Vide pour une PC simple."
         ),
     )
+    # Sources réglementaires structurées (#700) : textes et articles qui
+    # fondent la PC, rendus en fin de contenu (cf. sources_pc.blocs_affiches).
+    # `db_default` : une ligne insérée par du code qui ignore encore ce champ
+    # (autre branche, script ops) reçoit [] au lieu d'échouer sur NOT NULL.
+    sources_reglementaires = models.JSONField(
+        "Sources réglementaires",
+        default=list,
+        db_default=Value([], output_field=models.JSONField()),
+        blank=True,
+        help_text=(
+            "Textes qui fondent cette PC. Liste de {texte, articles, lien, "
+            "lien_ref}. Affichée en fin de rédaction sous « Référence(s) »."
+        ),
+    )
     ordre_affichage = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         ordering = ("ordre_affichage", "identifiant")
-        verbose_name = "Code de prescription"
-        verbose_name_plural = "Codes de prescription"
+        verbose_name = "Prescription conditionnée"
+        verbose_name_plural = "Prescriptions conditionnées"
         constraints = [
             # Cohérence scope / région : une PC nationale n'a pas de région,
             # une déclinaison PAR ou ZAR en a forcément une.
@@ -470,6 +484,26 @@ class CodePrescription(_NaturalKeyByIdentifiant):
 
     def __str__(self):
         return f"{self.identifiant.upper()} — {self.mots_cles}"
+
+    @property
+    def blocs_affiches(self) -> list:
+        """Blocs à rendre : contenu riche + section des sources (#700)."""
+        from envergo.nitrates.sources_pc import blocs_affiches
+
+        return blocs_affiches(self.blocs, self.sources_reglementaires)
+
+    @property
+    def titre(self) -> str:
+        """Titre lisible : 1er titre du contenu riche, sinon les mots-clés."""
+        blocs = self.blocs.get("blocs") if isinstance(self.blocs, dict) else None
+        for bloc in blocs or []:
+            if isinstance(bloc, dict) and bloc.get("type") == "titre_principal":
+                from envergo.nitrates.sources_pc import _texte_plat
+
+                texte = _texte_plat((bloc.get("data") or {}).get("texte")).strip()
+                if texte:
+                    return texte
+        return self.mots_cles or self.identifiant.upper()
 
 
 # ─── Liens de référence ──────────────────────────────────────────────────────

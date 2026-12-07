@@ -150,9 +150,8 @@ def _build_referentiels() -> dict:
         # Contenu riche (#136) : exposé au template pour rendu DSFR. On ne met
         # la clé que si non vide -> `pc.blocs` est falsy dans le template tant
         # qu'aucun contenu riche n'a été saisi.
-        blocs = pc.blocs
-        if isinstance(blocs, dict):
-            blocs = blocs.get("blocs", []) or []
+        # #700 : sources réglementaires structurées ajoutées en fin de blocs.
+        blocs = pc.blocs_affiches
         if blocs:
             entry["blocs"] = blocs
         if pc.note_reglementaire_id:

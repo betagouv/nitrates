@@ -1,6 +1,6 @@
 {% extends "admin/base_site.html" %}
 
-{% load i18n nitrates_tags %}
+{% load i18n nitrates_tags onglet_tags %}
 
 {% comment %}
 Layout custom pour la page d'accueil admin nitrates : on sort
@@ -151,31 +151,7 @@ classDiagram
           {% for model in app.models %}
             <tr class="model-{{ model.object_name|lower }}">
               <th scope="row">
-                <span class="nitrates-model-icon">
-                  {% if model.object_name == "DecisionTree" %}
-                    🌳
-                  {% elif model.object_name == "GroupeCultureUI" %}
-                    🌱
-                  {% elif model.object_name == "Culture" %}
-                    🌾
-                  {% elif model.object_name == "BrancheCulturale" %}
-                    🌿
-                  {% elif model.object_name == "Fertilisant" %}
-                    🪣
-                  {% elif model.object_name == "CodePrescription" %}
-                    📜
-                  {% elif model.object_name == "NoteReglementaire" %}
-                    📑
-                  {% elif model.object_name == "EvenementPhenologique" %}
-                    🌸
-                  {% elif model.object_name == "RpgCulture" %}
-                    📊
-                  {% elif model.object_name == "DepartementOuverture" %}
-                    🗺️
-                  {% elif model.object_name == "ContenuRichDSFR" %}
-                    ✍️
-                  {% endif %}
-                </span>
+                <span class="nitrates-model-icon">{{ model|icone_modele }}</span>
                 {% if model.admin_url %}
                   <a href="{{ model.admin_url }}">{{ model.name }}</a>
                 {% else %}
@@ -225,6 +201,23 @@ classDiagram
                   Contenu riche éditable (« textes volants » DSFR, carte #131) :
                   blocs de texte rendus dans le panneau résultat, modifiables
                   sans toucher au code (titres, accordéons, listes…).
+                {% elif model.object_name == "RevisionContenu" %}
+                  Historique des modifications des PC et des contenus riches :
+                  qui a changé quoi et quand, avec l'état complet à chaque
+                  version.
+                {% elif model.object_name == "LienReference" %}
+                  Lien réutilisable dans les contenus riches et les PC (#467) :
+                  on change l'URL ici une seule fois quand une cible bouge.
+                {% elif model.object_name == "ReferentielAPLSH" %}
+                  Paramètres et valeurs APLSH (azote potentiellement libéré jusqu'en sortie
+                  d'hiver) d'une région, déclinés de son arrêté GREN.
+                  Utilisés par la calculette APLSH.
+                {% elif model.object_name == "RetourUtilisateur" %}
+                  Retours des utilisateurs : avis en fin de simulation, intérêt
+                  pour une région pas encore ouverte, signalements de bug.
+                {% elif model.object_name == "CouleurZone" %}
+                  Couleur de chaque zone sur les cartes (bassins DCE des zones
+                  vulnérables), avec une couleur par défaut par type de carte.
                 {% endif %}
               </td>
               {% if model.add_url %}

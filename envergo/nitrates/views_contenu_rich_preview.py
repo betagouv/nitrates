@@ -47,7 +47,7 @@ class ContenuRichPreviewView(View):
             )
             if obj is None:
                 raise Http404("Prescription introuvable")
-            blocs = obj.blocs
+            blocs = obj.blocs_affiches
             titre = f"PC {obj.identifiant.upper()} — {obj.mots_cles}"
         elif type_ == "rich":
             obj = (

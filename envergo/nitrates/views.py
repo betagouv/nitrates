@@ -21,6 +21,7 @@ from envergo.nitrates.form_backfill import backfill_form_fields
 from envergo.nitrates.models import CodePrescription, DecisionTree, MoulinetteNitrates
 from envergo.nitrates.models_ouverture import departement_est_ouvert
 from envergo.nitrates.models_usage import MesureUsage
+from envergo.nitrates.onglet import onglet_simulation
 from envergo.nitrates.regions import region_for_department
 from envergo.nitrates.yaml_tree import load_active_tree, load_referentiels
 from envergo.nitrates.zonage_zones_est import est_zone_grand_est_1, est_zone_grand_est_2
@@ -191,9 +192,7 @@ class PrescriptionDetailView(View):
 
     def get(self, request, identifiant):
         pc = get_object_or_404(CodePrescription, identifiant=identifiant)
-        blocs = pc.blocs
-        if isinstance(blocs, dict):
-            blocs = blocs.get("blocs") or []
+        blocs = pc.blocs_affiches
         # Meta description propre a chaque PC (#290, SEO).
         description = f"Prescription conditionnée {pc.identifiant.upper()}"
         if pc.mots_cles:
@@ -831,6 +830,14 @@ class MoulinetteView(View):
                 "qc_repondues": qc_repondues,
                 "qc_repondues_champs": [e["champ"] for e in qc_repondues],
             }
+        )
+        # Onglet parlant (#701) : le cas simulé défile dans le titre.
+        ctx["onglet"] = onglet_simulation(
+            data,
+            referentiels,
+            ctx["catalog_js"],
+            qc_repondues,
+            qc_en_attente=premier_qc is not None,
         )
         if self.geo_appliquee:
             usage.enregistrer(

@@ -1,12 +1,25 @@
 {% extends "multisite_base.html" %}
 
-{% load nitrates_tags %}
+{% load nitrates_tags onglet_tags %}
 
 {% block app_title %}
   {% block title %}
   {% endblock title %}
   — Nitrat'Info
 {% endblock %}
+
+{% comment %}
+Onglets parlants (#701) : chaque page peut surcharger `onglet`. Le favicon
+dynamique (icône + pastille) n'est servi qu'à l'équipe connectée ; un visiteur
+garde le favicon officiel de l'État, seul le titre défilant d'un résultat
+s'applique à tous.
+{% endcomment %}
+{% block extra_head %}
+  {{ block.super }}
+  {% block onglet %}
+    {% onglet_meta icone="🧮" favicon=False %}
+  {% endblock onglet %}
+{% endblock extra_head %}
 
 {% block description %}
   Service de l'État français : savoir pour sa parcelle quand épandre des fertilisants azotés en zone vulnérable nitrates, selon les programmes d'actions (mesures 1 et 6).

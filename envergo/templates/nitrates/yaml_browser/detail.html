@@ -1,6 +1,15 @@
 {% extends "nitrates/base.html" %}
 
-{% block title %}YAML — {{ tree.name }}{% endblock %}
+{% load onglet_tags %}
+
+{% block title %}
+  YAML ·
+  {% with og=tree|onglet_arbre %}{{ og.titre }}{% endwith %}
+{% endblock %}
+
+{% block onglet %}
+  {% onglet_meta onglet=tree|onglet_arbre icone="📝" %}
+{% endblock onglet %}
 
 {% block extra_css %}
   {% include "nitrates_admin/yaml_tree/_codemirror_assets.html" %}

@@ -1,8 +1,12 @@
 {% extends "nitrates/base.html" %}
 
-{% load static nitrates_tags %}
+{% load static nitrates_tags onglet_tags %}
 
 {% block title %}Aide & définitions{% endblock %}
+
+{% block onglet %}
+  {% onglet_meta icone="📖" favicon=False %}
+{% endblock onglet %}
 
 {% block description %}
   Définitions et réponses aux questions fréquentes sur la réglementation nitrates prise en compte par le simulateur.

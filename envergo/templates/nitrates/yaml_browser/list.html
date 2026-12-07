@@ -1,6 +1,12 @@
 {% extends "nitrates/base.html" %}
 
+{% load onglet_tags %}
+
 {% block title %}Browser YAML{% endblock %}
+
+{% block onglet %}
+  {% onglet_meta icone="📝" %}
+{% endblock onglet %}
 
 {% block extra_css %}
   <style>

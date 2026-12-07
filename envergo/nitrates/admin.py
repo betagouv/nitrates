@@ -576,6 +576,64 @@ class NoteReglementaireAdmin(_ReferentielsListMixin, admin.ModelAdmin):
     ordering = ("ordre_affichage", "identifiant")
 
 
+class SourcesReglementairesField(forms.Field):
+    """Saisie des sources d'une PC (#700) : une ligne par texte cité,
+    « texte | articles | lien ». Le lien est une URL ou « ref:<identifiant> »
+    d'un lien de référence. Stocké en liste de dicts (JSON)."""
+
+    widget = forms.Textarea(attrs={"rows": 3, "cols": 100})
+
+    def prepare_value(self, value):
+        if isinstance(value, str):
+            return value
+        lignes = []
+        for s in value or []:
+            if not isinstance(s, dict):
+                continue
+            lien = f"ref:{s['lien_ref']}" if s.get("lien_ref") else s.get("lien", "")
+            morceaux = [s.get("texte", ""), s.get("articles", ""), lien]
+            while morceaux and not morceaux[-1]:
+                morceaux.pop()
+            lignes.append(" | ".join(morceaux))
+        return "\n".join(lignes)
+
+    def to_python(self, value):
+        from envergo.nitrates.sources_pc import normaliser_sources
+
+        if isinstance(value, list):
+            return normaliser_sources(value)
+        sources = []
+        for n, ligne in enumerate((value or "").splitlines(), start=1):
+            if not ligne.strip():
+                continue
+            morceaux = [m.strip() for m in ligne.split("|")]
+            if len(morceaux) > 3:
+                raise forms.ValidationError(
+                    f"Ligne {n} : au plus 3 colonnes « texte | articles | lien »."
+                )
+            morceaux += [""] * (3 - len(morceaux))
+            texte, articles, lien = morceaux
+            if not texte:
+                raise forms.ValidationError(f"Ligne {n} : le texte cité est vide.")
+            source = {"texte": texte, "articles": articles}
+            if lien.startswith("ref:"):
+                ident = lien[4:].strip()
+                if not LienReference.objects.filter(identifiant=ident).exists():
+                    raise forms.ValidationError(
+                        f"Ligne {n} : lien de référence « {ident} » inconnu."
+                    )
+                source["lien_ref"] = ident
+            elif lien:
+                if not lien.startswith(("https://", "http://", "/")):
+                    raise forms.ValidationError(
+                        f"Ligne {n} : le lien doit commencer par https:// "
+                        "(ou ref:<identifiant>)."
+                    )
+                source["lien"] = lien
+            sources.append(source)
+        return normaliser_sources(sources)
+
+
 class CodePrescriptionForm(MotifRevisionFormMixin, forms.ModelForm):
     """Form admin du PC : le champ `blocs` est édité via l'éditeur WYSIWYG
     (carte #136), comme ContenuRichDSFR. Le JSON est produit sous le capot.
@@ -588,6 +646,20 @@ class CodePrescriptionForm(MotifRevisionFormMixin, forms.ModelForm):
         model = CodePrescription
         fields = "__all__"
         widgets = {"blocs": ContenuRichEditorWidget}
+
+    sources_reglementaires = SourcesReglementairesField(
+        label="Sources réglementaires",
+        required=False,
+        help_text=(
+            "Une ligne par texte cité : « texte | articles | lien ». Ex : "
+            "« Arrêté préfectoral régional du 19/07/2024 (PAR 7 "
+            "Auvergne-Rhône-Alpes) | art. 2-I 2° a | https://… ». Lien "
+            "optionnel : URL, ou ref:<identifiant> d'un lien de référence. "
+            "Affichées en fin de rédaction sous « Référence(s) » ; une "
+            "section « Référence » encore rédigée dans le contenu est alors "
+            "masquée au rendu."
+        ),
+    )
 
     def clean_blocs(self):
         return _clean_blocs_editeur(self.instance, self.cleaned_data.get("blocs"))
@@ -637,6 +709,7 @@ class CodePrescriptionAdmin(
         "toujours_affiche",
         "plafond",
         "note_reglementaire",
+        "a_des_sources",
         "ordre_affichage",
     )
     list_filter = ("scope", "region_code", "plafond", "toujours_affiche")
@@ -663,6 +736,12 @@ class CodePrescriptionAdmin(
                 {"usages": feuilles_ou_apparait(obj)},
             )
         )
+
+    @admin.display(description="Sources", boolean=True)
+    def a_des_sources(self, obj):
+        """PC dont les textes fondateurs sont saisis en données structurées
+        (#700)."""
+        return bool(obj.sources_reglementaires)
 
     @admin.display(description="Contenu riche", boolean=True)
     def a_du_contenu_riche(self, obj):
