@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from envergo.geodata.models import Department
 from envergo.nitrates import kpi, usage
+from envergo.nitrates.models_ouverture import DepartementOuverture
 from envergo.nitrates.models_retour import RetourUtilisateur
 from envergo.nitrates.models_usage import MesureUsage
 from envergo.users.models import User
@@ -142,6 +143,10 @@ def test_visite_racine_publique(settings):
 
 def test_resultat_compte_avec_empreinte(settings):
     settings.NITRATES_ROOT_OUVERT = True
+    # Simulation rendue sur `/` : le point doit être dans un département ouvert
+    # (ouverture par département appliquée côté serveur, refs #705).
+    _paris()
+    DepartementOuverture.objects.filter(code="75").update(est_ouvert=True)
     r = navigateur().get(
         "/?lat=48.85&lng=2.35&code_insee=75056&occupation_sol=ble" "&type_fertilisant=I"
     )
