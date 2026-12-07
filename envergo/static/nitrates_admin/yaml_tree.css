@@ -1452,6 +1452,45 @@ details[open] > summary.yaml-tree__row::before {
   min-height: 12rem;
 }
 
+/* Post-traitements (#703) : panneau sous l'arbre, règles en tableau. */
+.yaml-admin__post-traitements {
+  margin: 1rem 0 0;
+  background: #f4f8ff;
+  border-color: #7a9fd6;
+}
+
+.yaml-admin__pt-hint {
+  margin: 0.4rem 0;
+  color: #555;
+}
+
+.yaml-admin__pt-table {
+  width: 100%;
+  margin: 0.5rem 0;
+  border-collapse: collapse;
+}
+
+.yaml-admin__pt-table th,
+.yaml-admin__pt-table td {
+  padding: 0.3rem 0.5rem;
+  border: 1px solid #c5d3ea;
+  text-align: left;
+  vertical-align: top;
+}
+
+.yaml-admin__pt-table th {
+  background: #e3ecfa;
+}
+
+.yaml-admin__pt-table ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.yaml-admin__pt-table code {
+  overflow-wrap: anywhere;
+}
+
 .yaml-tree__plafond,
 .yaml-tree__assoc,
 .yaml-tree__calc {

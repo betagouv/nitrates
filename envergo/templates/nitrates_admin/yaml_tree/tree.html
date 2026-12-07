@@ -11,7 +11,7 @@
 {% endblock %}
 
 {% block extra_css %}
-  <link href="{% static 'nitrates_admin/yaml_tree.css' %}" rel="stylesheet">
+  <link href="{% static_v 'nitrates_admin/yaml_tree.css' %}" rel="stylesheet">
   {% if vue == "split" or vue == "brut" %}
     {# djlint:off #}<style>{{ raw_css|safe }}</style>{# djlint:on #}
     {% include "nitrates_admin/yaml_tree/_codemirror_assets.html" %}
@@ -163,6 +163,8 @@
           </script>
         {% endif %}
       </div>
+
+      {% include "nitrates_admin/yaml_tree/_post_traitements.html" %}
     </div>
 
     <script nonce="{{ csp_nonce }}">

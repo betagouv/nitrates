@@ -1,0 +1,93 @@
+{% load yaml_admin_extras %}
+
+{% comment %}
+Bloc racine `post_traitements` de l'arbre (#703) : règles transverses
+appliquées après la cascade, sur la feuille finale, quel que soit l'arbre qui
+l'a produite. Le tableau les liste dans leur ordre d'application (poids
+croissant, puis ordre de déclaration) ; l'édition se fait en YAML.
+{% endcomment %}
+{% post_traitements_arbre arbre as regles_pt %}
+<details class="yaml-admin__rappels yaml-admin__post-traitements"
+         {% if regles_pt or is_editing %}open{% endif %}>
+  <summary>
+    Post-traitements
+    <span class="yaml-admin__rappels-compte">({{ regles_pt|length }} règle{{ regles_pt|length|pluralize }}, appliquée{{ regles_pt|length|pluralize }} après la cascade)</span>
+  </summary>
+  <p class="yaml-admin__pt-hint">
+    Ces règles s'appliquent à la feuille finale sur tout le périmètre de cet arbre,
+    même quand la feuille vient d'un arbre moins spécifique. Ordre : poids croissant,
+    puis ordre de la liste ; la dernière appliquée a le dernier mot.
+  </p>
+  {% if regles_pt %}
+    <table class="yaml-admin__pt-table">
+      <thead>
+        <tr>
+          <th scope="col">Poids</th>
+          <th scope="col">Règle</th>
+          <th scope="col">Condition (si)</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in regles_pt %}
+          <tr>
+            <td>{{ r.poids }}</td>
+            <td>
+              <code>{{ r.id }}</code>
+              {% if r.libelle %}
+                <br>
+                {{ r.libelle }}
+              {% endif %}
+              {% if r.source_juridique %}
+                <br>
+                <em>{{ r.source_juridique }}</em>
+              {% endif %}
+            </td>
+            <td>
+              <code>{{ r.si }}</code>
+            </td>
+            <td>
+              <ul>
+                {% for action in r.actions %}<li>{{ action }}</li>{% endfor %}
+              </ul>
+              {% if r.inputs %}
+                Dates demandées :
+                {% for i in r.inputs %}
+                  <code>{{ i }}</code>
+                  {% if not forloop.last %},{% endif %}
+                {% endfor %}
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>Aucun post-traitement déclaré par cet arbre.</p>
+  {% endif %}
+  {% if is_editing %}
+    {% post_traitements_yaml arbre as bloc_pt_yaml %}
+    <form method="post"
+          action="{% url 'nitrates_admin_yaml_edit_post_traitements' tree_pk=tree.pk %}"
+          hx-post="{% url 'nitrates_admin_yaml_edit_post_traitements' tree_pk=tree.pk %}"
+          hx-target="#yaml-admin-validation-zone"
+          hx-swap="innerHTML">
+      {% csrf_token %}
+      <p class="yaml-admin__raw-hint">
+        Liste de règles : <code>id</code> (<code>pt_…</code>), <code>si</code> (expression Python sur le
+        contexte : <code>sous_culture</code>, <code>type_fertilisant</code>, <code>sous_fertilisant</code>,
+        réponses aux questions, <code>en_zar</code>, <code>region_code</code>…), <code>poids</code> (10 par défaut),
+        puis une ou plusieurs actions : <code>ajouter_pc</code>, <code>remplacer_pc</code>,
+        <code>periodes</code> (<code>du</code>, <code>au</code>, <code>regime</code> ; avec <code>inputs_requis</code>
+        pour une borne sur une date saisie). Vide = aucun post-traitement.
+      </p>
+      <textarea name="post_traitements"
+                class="yaml-admin__raw-textarea yaml-admin__rappels-textarea"
+                spellcheck="false"
+                rows="14">{{ bloc_pt_yaml }}</textarea>
+      <div class="yaml-admin__raw-actions">
+        <button type="submit" class="yaml-admin__btn yaml-admin__btn--primary">Enregistrer les post-traitements</button>
+      </div>
+    </form>
+  {% endif %}
+</details>

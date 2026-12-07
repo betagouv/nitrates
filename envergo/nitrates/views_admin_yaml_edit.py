@@ -2275,14 +2275,18 @@ def _panneau_erreurs(request, tree, messages: list[str]) -> HttpResponse:
     )
 
 
-@method_decorator(staff_member_required, name="dispatch")
-class EditRappelsDatesView(View):
-    """POST : remplace le bloc racine `rappels_dates` du draft (#407).
+class _EditBlocRacineView(View):
+    """POST : remplace un bloc racine de l'arbre (liste YAML) dans un draft.
 
-    Le bloc est saisi en YAML (liste de groupes {sous_cultures,
-    source_juridique, inputs}), validé avec tout l'arbre, puis enregistré
-    dans `contenu` et dans le YAML brut (round-trip ruamel, commentaires
-    conservés). Bloc vide = suppression des rappels."""
+    Le bloc est saisi en YAML, validé avec tout l'arbre, puis enregistré dans
+    `contenu` et dans le YAML brut (round-trip ruamel, commentaires
+    conservés). Bloc vide = suppression du bloc."""
+
+    cle_racine = ""
+    champ_post = ""
+    description = ""
+    message_ok = ""
+    erreur_type = "Le bloc doit être une liste."
 
     def post(self, request, tree_pk):
         from io import StringIO
@@ -2290,7 +2294,6 @@ class EditRappelsDatesView(View):
         from ruamel.yaml import YAML
         from ruamel.yaml.error import YAMLError
 
-        from envergo.nitrates.yaml_tree.rappels_dates import CLE_RACINE
         from envergo.nitrates.yaml_tree.validator import ValidationError, validate_arbre
 
         tree = get_object_or_404(DecisionTree, pk=tree_pk)
@@ -2300,21 +2303,19 @@ class EditRappelsDatesView(View):
         yaml = YAML(typ="rt")
         yaml.preserve_quotes = True
         yaml.width = 4096
-        raw_bloc = request.POST.get("rappels_dates", "")
+        raw_bloc = request.POST.get(self.champ_post, "")
         try:
             bloc = yaml.load(StringIO(raw_bloc)) if raw_bloc.strip() else None
         except YAMLError as exc:
             return _panneau_erreurs(request, tree, [f"Parse YAML : {exc}"])
         if bloc is not None and not isinstance(bloc, list):
-            return _panneau_erreurs(
-                request, tree, ["Le bloc doit être une liste de groupes."]
-            )
+            return _panneau_erreurs(request, tree, [self.erreur_type])
         bloc_json = json.loads(json.dumps(bloc)) if bloc else None
         contenu = copy.deepcopy(tree.contenu)
         if bloc_json:
-            contenu[CLE_RACINE] = bloc_json
+            contenu[self.cle_racine] = bloc_json
         else:
-            contenu.pop(CLE_RACINE, None)
+            contenu.pop(self.cle_racine, None)
         try:
             validate_arbre(contenu, scope=tree.scope)
         except ValidationError as exc:
@@ -2331,9 +2332,9 @@ class EditRappelsDatesView(View):
         if raw.strip():
             doc = yaml.load(StringIO(raw))
             if bloc:
-                doc[CLE_RACINE] = bloc
+                doc[self.cle_racine] = bloc
             else:
-                doc.pop(CLE_RACINE, None)
+                doc.pop(self.cle_racine, None)
             buf = StringIO()
             yaml.dump(doc, buf)
             raw = buf.getvalue()
@@ -2345,12 +2346,37 @@ class EditRappelsDatesView(View):
                 action=DecisionTreeRevision.ACTION_EDIT,
                 user=request.user,
                 target_path="",
-                description="Rappels des dates du couvert",
+                description=self.description,
             )
             tree.contenu = contenu
             tree.contenu_yaml_brut = raw
             tree.save(update_fields=["contenu", "contenu_yaml_brut", "updated_at"])
-        return _refresh_response(request, "Rappels des dates du couvert enregistrés.")
+        return _refresh_response(request, self.message_ok)
+
+
+@method_decorator(staff_member_required, name="dispatch")
+class EditRappelsDatesView(_EditBlocRacineView):
+    """POST : remplace le bloc racine `rappels_dates` du draft (#407), liste
+    de groupes {sous_cultures, source_juridique, inputs}."""
+
+    cle_racine = "rappels_dates"
+    champ_post = "rappels_dates"
+    description = "Rappels des dates du couvert"
+    message_ok = "Rappels des dates du couvert enregistrés."
+    erreur_type = "Le bloc doit être une liste de groupes."
+
+
+@method_decorator(staff_member_required, name="dispatch")
+class EditPostTraitementsView(_EditBlocRacineView):
+    """POST : remplace le bloc racine `post_traitements` du draft (#703),
+    liste de règles transverses {id, si, actions} appliquées après la
+    cascade."""
+
+    cle_racine = "post_traitements"
+    champ_post = "post_traitements"
+    description = "Post-traitements"
+    message_ok = "Post-traitements enregistrés."
+    erreur_type = "Le bloc doit être une liste de règles."
 
 
 @method_decorator(staff_member_required, name="dispatch")

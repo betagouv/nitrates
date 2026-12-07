@@ -5,6 +5,7 @@ from django.utils.html import escape
 
 from envergo.nitrates.yaml_admin.tags import get_tags
 from envergo.nitrates.yaml_admin.tags import regime_tag as _regime_tag
+from envergo.nitrates.yaml_tree.post_traitements import resume_regles
 from envergo.nitrates.yaml_tree.rappels_dates import rappels_pour_regle, resume_groupes
 
 register = template.Library()
@@ -33,14 +34,12 @@ def rappel_input(arbre, regle, input_id):
     return rappels_pour_regle(arbre, regle["id"]).get(input_id)
 
 
-@register.simple_tag
-def rappels_dates_yaml(arbre):
-    """Bloc `rappels_dates` en YAML, pour le champ d'édition de l'éditeur."""
+def _bloc_racine_yaml(arbre, cle: str) -> str:
     from io import StringIO
 
     from ruamel.yaml import YAML
 
-    bloc = (arbre or {}).get("rappels_dates")
+    bloc = (arbre or {}).get(cle)
     if not bloc:
         return ""
     yaml = YAML()
@@ -49,6 +48,25 @@ def rappels_dates_yaml(arbre):
     buf = StringIO()
     yaml.dump(bloc, buf)
     return buf.getvalue()
+
+
+@register.simple_tag
+def rappels_dates_yaml(arbre):
+    """Bloc `rappels_dates` en YAML, pour le champ d'édition de l'éditeur."""
+    return _bloc_racine_yaml(arbre, "rappels_dates")
+
+
+@register.simple_tag
+def post_traitements_yaml(arbre):
+    """Bloc `post_traitements` en YAML, pour le champ d'édition (#703)."""
+    return _bloc_racine_yaml(arbre, "post_traitements")
+
+
+@register.simple_tag
+def post_traitements_arbre(arbre):
+    """Règles du bloc racine `post_traitements` dans leur ordre d'application,
+    avec leurs actions en clair (#703)."""
+    return resume_regles(arbre)
 
 
 @register.simple_tag

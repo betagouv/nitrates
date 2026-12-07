@@ -131,6 +131,36 @@ moulinette, request (pour draft_tree_id).
     </div>
   {% endif %}
 
+  {% comment %}
+  Post-traitements (#703) : règles transverses des arbres actifs, examinées
+  après la cascade sur la feuille finale. On liste toutes celles qui ont été
+  évaluées, avec ce qu'elles ont changé.
+  {% endcomment %}
+  {% if ev.post_traitements %}
+    <div class="nitrates-debug-panel__section">
+      <h5 class="nitrates-debug-panel__title">Post-traitements (après la cascade)</h5>
+      <dl class="nitrates-debug-panel__dl">
+        {% for pt in ev.post_traitements %}
+          <dt>{{ pt.scope }}:{{ pt.id }}</dt>
+          <dd>
+            {% if pt.statut == "appliquee" %}
+              <strong>appliquée</strong>
+            {% elif pt.statut == "sans_effet" %}
+              déclenchée, sans effet
+            {% else %}
+              non déclenchée
+            {% endif %}
+            (poids {{ pt.poids }}) · si <code>{{ pt.si }}</code>
+            {% for effet in pt.effets %}
+              <br>
+              → {{ effet }}
+            {% endfor %}
+          </dd>
+        {% endfor %}
+      </dl>
+    </div>
+  {% endif %}
+
   {% if ev.contexte %}
     <div class="nitrates-debug-panel__section">
       <h5 class="nitrates-debug-panel__title">Contexte (resolutions formulaire + catalogue)</h5>
