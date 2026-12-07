@@ -129,8 +129,7 @@ def test_ordre_premiere_vraie_l_emporte():
 
 def test_expression_cassee_consideree_fausse_on_continue():
     """Une expression qui leve a l'eval ne bloque pas : on passe a la
-    suivante. Ici la 1re fait une addition int+str (TypeError), la 2e
-    attrape."""
+    suivante. Ici la 1re compare str < int (TypeError), la 2e attrape."""
     arbre = {
         "metadata": {"version": "test"},
         "arbre": {
@@ -140,7 +139,7 @@ def test_expression_cassee_consideree_fausse_on_continue():
                 "champ": "resultat",
                 "branches": [
                     {
-                        "expression": "type_fertilisant + 1",  # TypeError -> faux
+                        "expression": "type_fertilisant < 1",  # TypeError -> faux
                         "valeur": "ko",
                         "regle": {"id": "r_ko", "type": "libre"},
                     },

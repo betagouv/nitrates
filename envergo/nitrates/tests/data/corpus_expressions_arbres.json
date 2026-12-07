@@ -1,0 +1,187 @@
+{
+ "(date_semis_couvert or '').endswith(('/07', '/08'))": {
+  "sources": [
+   "base_locale:archive"
+  ]
+ },
+ "categorie_fertilisant != 'digestats'": {
+  "sources": [
+   "base_locale:active",
+   "base_locale:archive",
+   "specs_packagees"
+  ]
+ },
+ "categorie_fertilisant == 'digestats'": {
+  "sources": [
+   "base_locale:active",
+   "base_locale:archive",
+   "specs_packagees"
+  ]
+ },
+ "categorie_fertilisant=='digestats'": {
+  "sources": [
+   "base_locale:active",
+   "base_locale:archive",
+   "specs_packagees"
+  ]
+ },
+ "not (date_semis_couvert or '').endswith(('/07', '/08'))": {
+  "sources": [
+   "base_locale:archive"
+  ]
+ },
+ "sous_culture_form != 'mais'": {
+  "sources": [
+   "base_locale:active",
+   "base_locale:archive",
+   "specs_packagees"
+  ]
+ },
+ "sous_culture_form != 'prairie_moins_6_mois_automne'": {
+  "sources": [
+   "base_locale:active",
+   "base_locale:archive",
+   "specs_packagees"
+  ]
+ },
+ "sous_culture_form == 'legumes_implantes_apres_0106'": {
+  "sources": [
+   "base_locale:archive"
+  ]
+ },
+ "sous_culture_form == 'mais'": {
+  "sources": [
+   "base_locale:active",
+   "base_locale:archive",
+   "specs_packagees"
+  ]
+ },
+ "sous_culture_form == 'orge_hiver_escourgeon_lin_hiver'": {
+  "sources": [
+   "base_locale:archive"
+  ]
+ },
+ "sous_culture_form == 'prairie_moins_6_mois_automne'": {
+  "sources": [
+   "base_locale:active",
+   "base_locale:archive",
+   "specs_packagees"
+  ]
+ },
+ "sous_culture_form == 'prairie_moins_6_mois_printemps'": {
+  "sources": [
+   "base_locale:active",
+   "base_locale:archive",
+   "specs_packagees"
+  ]
+ },
+ "sous_culture_form in('couvert_courte_recolte','couvert_courte_non_recolte')": {
+  "sources": [
+   "base_locale:archive",
+   "specs_packagees"
+  ]
+ },
+ "sous_culture_form not in ('legumes_implantes_apres_0106', 'orge_hiver_escourgeon_lin_hiver')": {
+  "sources": [
+   "base_locale:archive"
+  ]
+ },
+ "sous_culture_form=='cultures_maraicheres_legumieres'": {
+  "sources": [
+   "base_locale:active",
+   "base_locale:archive",
+   "specs_packagees"
+  ]
+ },
+ "sous_culture_form=='cultures_perennes_vergers_vignes'": {
+  "sources": [
+   "base_locale:archive"
+  ]
+ },
+ "sous_culture_form=='cultures_perennes_vignes'": {
+  "sources": [
+   "base_locale:active",
+   "base_locale:archive",
+   "specs_packagees"
+  ]
+ },
+ "sous_fertilisant != 'effluents_peu_charges_elevage'": {
+  "sources": [
+   "base_locale:active",
+   "base_locale:archive",
+   "specs_packagees"
+  ]
+ },
+ "sous_fertilisant != 'fraction_liquide_digestat_methanisation'": {
+  "sources": [
+   "base_locale:active",
+   "base_locale:archive",
+   "base_locale:draft"
+  ]
+ },
+ "sous_fertilisant !='effluents_peu_charges_elevage'": {
+  "sources": [
+   "base_locale:active",
+   "base_locale:archive",
+   "specs_packagees"
+  ]
+ },
+ "sous_fertilisant == 'effluents_peu_charges_elevage'": {
+  "sources": [
+   "base_locale:active",
+   "base_locale:archive",
+   "specs_packagees"
+  ]
+ },
+ "sous_fertilisant == 'fraction_liquide_digestat_methanisation'": {
+  "sources": [
+   "base_locale:active",
+   "base_locale:archive",
+   "base_locale:draft"
+  ]
+ },
+ "sous_fertilisant == 'mais'": {
+  "sources": [
+   "base_locale:archive",
+   "specs_packagees"
+  ]
+ },
+ "sous_fertilisant =='effluents_peu_charges_elevage'": {
+  "sources": [
+   "base_locale:active",
+   "base_locale:archive",
+   "specs_packagees"
+  ]
+ },
+ "sous_fertilisant in ('effluents_peu_charges_elevage')": {
+  "sources": [
+   "base_locale:active",
+   "base_locale:archive",
+   "specs_packagees"
+  ]
+ },
+ "sous_fertilisant in ('effluents_peu_charges_elevage', 'effluents_peu_charges_non_elevage')": {
+  "sources": [
+   "base_locale:active",
+   "base_locale:archive",
+   "specs_packagees"
+  ]
+ },
+ "sous_fertilisant in ('fumier_volaille', 'fientes_volailles', 'compost_fientes_volailles')": {
+  "sources": [
+   "base_locale:archive"
+  ]
+ },
+ "sous_fertilisant not in ('effluents_peu_charges_elevage', 'effluents_peu_charges_non_elevage')": {
+  "sources": [
+   "base_locale:active",
+   "base_locale:archive",
+   "specs_packagees"
+  ]
+ },
+ "sous_fertilisant not in ('fumier_volaille', 'fientes_volailles', 'compost_fientes_volailles')": {
+  "sources": [
+   "base_locale:archive"
+  ]
+ }
+}

@@ -197,6 +197,8 @@ flake8==7.3.0
     #   flake8-isort
 flake8-isort==7.0.0
     # via -r local.in
+google-re2==1.1.20251105
+    # via -r base.txt
 gql==3.5.3
     # via -r base.txt
 graphql-core==3.2.6

@@ -25,6 +25,7 @@ django-braces
 shapely
 pyproj
 fiona
+google-re2==1.1.20251105
 django-localflavor
 django-anymail[sendinblue]
 scipy  # Just for interpolation, remove later

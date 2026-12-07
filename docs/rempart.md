@@ -43,7 +43,8 @@ redémarrage. Le middleware est retiré, les tables et l'admin restent.
 
 Rempart n'est pas sur PyPI. `bin/rempart_wheel.sh` construit la roue dans
 `vendor/` (ignoré par git), au commit épinglé dans `requirements/rempart.ref`.
-`requirements/rempart.txt` l'installe ensuite, avec `google-re2`.
+`requirements/rempart.txt` l'installe ensuite. `google-re2`, son moteur
+d'expressions régulières, est installé par le socle (`requirements/base.in`).
 
 - **Poste de dev** : `bin/rempart_wheel.sh`, puis redémarrer le conteneur
   django (`compose/django/start` installe la roue). Le script prend
