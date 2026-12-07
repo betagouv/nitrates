@@ -11,10 +11,19 @@ Usage :
     python manage.py provision_admin --email a@b.fr --revoke
 
 Idempotent : rejouer N fois = etat final stable.
+
+`--revoke` coupe tout acces : compte desactive (is_active=False), droits
+staff/superuser et groupes retires, sessions ouvertes supprimees. Le lien
+ProConnect (`proconnect_sub`) est conserve ; un re-provisionnement reactive
+le compte. Les comptes sont cherches par email sans tenir compte de la casse,
+et la commande echoue si aucun ne correspond : elle ne cree jamais de compte
+(refs #705).
 """
 
 from django.contrib.auth.models import Group
+from django.contrib.sessions.models import Session
 from django.core.management.base import BaseCommand, CommandError
+from django.utils import timezone
 
 from envergo.users.models import User
 
@@ -48,9 +57,11 @@ class Command(BaseCommand):
         parser.add_argument(
             "--revoke",
             action="store_true",
-            help="Retire is_staff/is_superuser au lieu de provisionner. "
-            "Le compte est conserve mais ne peut plus se connecter a l'admin. "
-            "Retire egalement tous les groupes.",
+            help="Coupe tout acces au lieu de provisionner : desactive le "
+            "compte (is_active=False), retire is_staff/is_superuser et tous "
+            "les groupes, supprime ses sessions ouvertes. Le compte est "
+            "conserve ; le re-provisionner le reactive. Email compare sans "
+            "tenir compte de la casse ; echoue si aucun compte ne correspond.",
         )
 
     def handle(self, *args, **options):
@@ -62,6 +73,12 @@ class Command(BaseCommand):
 
         if not email:
             raise CommandError("--email vide")
+
+        # La revocation passe avant le controle du groupe (--group est ignore
+        # dans ce mode) et ne cree jamais de compte.
+        if revoke:
+            self._revoquer(email)
+            return
 
         # Verifie l'existence du groupe avant toute creation User pour
         # eviter de creer un user a moitie provisionne en cas d'erreur.
@@ -82,14 +99,6 @@ class Command(BaseCommand):
                 "is_active": True,
             },
         )
-
-        if revoke:
-            user.is_staff = False
-            user.is_superuser = False
-            user.groups.clear()
-            user.save(update_fields=["is_staff", "is_superuser"])
-            self.stdout.write(self.style.WARNING(f"Acces admin retire pour {email}"))
-            return
 
         if name and not user.name:
             user.name = name
@@ -124,3 +133,47 @@ class Command(BaseCommand):
                 f"Connexion via ProConnect uniquement."
             )
         )
+
+    def _revoquer(self, email):
+        """Coupe l'acces de tous les comptes de cet email (casse ignoree).
+
+        Ne cree jamais de compte : une faute de frappe dans l'email doit
+        echouer bruyamment, pas creer un compte inactif en laissant le vrai
+        compte intact (refs #705).
+        """
+        users = list(User.objects.filter(email__iexact=email))
+        if not users:
+            raise CommandError(
+                f"Aucun compte pour l'email {email} : rien n'a ete revoque."
+            )
+        nb_sessions = 0
+        for user in users:
+            user.is_active = False
+            user.is_staff = False
+            user.is_superuser = False
+            user.groups.clear()
+            user.save(update_fields=["is_active", "is_staff", "is_superuser"])
+            nb_sessions += _supprimer_sessions(user)
+        self.stdout.write(
+            self.style.WARNING(
+                f"Acces retire pour {email} : {len(users)} compte(s) "
+                f"desactive(s), {nb_sessions} session(s) supprimee(s)."
+            )
+        )
+
+
+def _supprimer_sessions(user):
+    """Supprime les sessions ouvertes de cet utilisateur, retourne leur nombre.
+
+    Sessions en base (moteur par defaut, SESSION_ENGINE non surcharge) : on
+    decode chaque session non expiree et on supprime celles rattachees a cet
+    utilisateur. Sans cela, un navigateur deja connecte garderait sa session
+    jusqu'a expiration.
+    """
+    a_supprimer = []
+    for session in Session.objects.filter(expire_date__gte=timezone.now()).iterator():
+        if session.get_decoded().get("_auth_user_id") == str(user.pk):
+            a_supprimer.append(session.pk)
+    if a_supprimer:
+        Session.objects.filter(pk__in=a_supprimer).delete()
+    return len(a_supprimer)

@@ -9,6 +9,9 @@ Politique d'auth :
 - A la 1ere connexion reussie, le `sub` est persiste sur l'utilisateur.
 - Tout email inconnu => echec d'auth, redirection ProConnect renvoie
   l'utilisateur sur la page de login admin sans session.
+- Un compte reconnu mais inactif ou non staff (compte revoque par
+  `provision_admin --revoke`) est refuse de la meme facon, sans rien
+  ecrire sur le compte (refs #705).
 """
 
 import logging
@@ -56,7 +59,21 @@ class ProConnectBackend(OIDCAuthenticationBackend):
         )
 
     def update_user(self, user, claims):
-        """Persiste le sub a la 1ere connexion + maj nom."""
+        """Persiste le sub a la 1ere connexion + maj nom.
+
+        Refuse d'abord un compte inactif ou non staff : SuspiciousOperation
+        est rattrapee par `authenticate` de mozilla-django-oidc, qui renvoie
+        None. La vue de callback redirige alors vers l'URL d'echec, sans
+        ouvrir de session. Le refus intervient avant toute ecriture.
+        """
+        if not user.is_active or not user.is_staff:
+            logger.warning(
+                "ProConnect login refused: user %s is inactive or not staff",
+                user.pk,
+            )
+            raise SuspiciousOperation(
+                "Ce compte n'a pas acces a l'administration nitrates."
+            )
         sub = claims.get("sub")
         if sub and not user.proconnect_sub:
             user.proconnect_sub = sub
@@ -68,14 +85,19 @@ class ProConnectBackend(OIDCAuthenticationBackend):
             full = " ".join(p for p in (given, usual) if p)
             if full:
                 user.name = full
-        # Garantir l'acces admin (pre-provision implique is_staff=True
-        # mais on est defensif au cas ou un compte legacy se connecte).
-        if not user.is_staff:
-            logger.warning(
-                "ProConnect login: user %s is not staff, denying admin access",
-                user.email,
-            )
         user.save()
+        return user
+
+    def get_user(self, user_id):
+        """Comme la bibliotheque, mais ignore un compte desactive.
+
+        `OIDCAuthenticationBackend.get_user` ne verifie pas `is_active`
+        (contrairement a `ModelBackend`) : une session ouverte avant la
+        revocation resterait sinon authentifiee.
+        """
+        user = super().get_user(user_id)
+        if user is not None and not user.is_active:
+            return None
         return user
 
     def verify_claims(self, claims):
