@@ -14,6 +14,7 @@ Arbres : l'observateur ne renomme et ne verrouille que ses propres brouillons.
 import io
 
 import pytest
+from django.contrib import admin
 from django.contrib.auth.models import Group
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
@@ -23,6 +24,7 @@ from envergo.nitrates.models import (
     BrancheValidation,
     BrancheValidationAction,
     DecisionTree,
+    DepartementOuverture,
 )
 from envergo.nitrates.permissions import (
     EXTERNAL_OBSERVATOR_GROUP,
@@ -406,3 +408,97 @@ def test_interne_verrouille_le_brouillon_d_un_autre(client, interne, observateur
     assert response.context["mode"] == "edition"
     tree.refresh_from_db()
     assert tree.locked_by_id == interne.pk
+
+
+# ---------------------------------------------------------------------------
+# Ouverture geographique : actions de masse de la liste d'admin
+# ---------------------------------------------------------------------------
+
+ACTIONS_OUVERTURE = [
+    ("ouvrir_selection", "75", False),  # 75 fermé dans le jeu initial
+    ("fermer_selection", "57", True),  # 57 ouvert dans le jeu initial
+]
+
+
+def _poster_action_ouverture(client, action, code):
+    return client.post(
+        reverse("admin:nitrates_departementouverture_changelist"),
+        {
+            "action": action,
+            "_selected_action": [str(DepartementOuverture.objects.get(code=code).pk)],
+        },
+    )
+
+
+def _est_ouvert(code):
+    return DepartementOuverture.objects.get(code=code).est_ouvert
+
+
+@pytest.mark.parametrize("action,code,etat_initial", ACTIONS_OUVERTURE)
+def test_observateur_action_ouverture_sans_effet(
+    client, observateur, action, code, etat_initial
+):
+    # Précondition : l'observateur consulte la liste (view_*), sans la modifier.
+    assert observateur.has_perm("nitrates.view_departementouverture")
+    assert not observateur.has_perm("nitrates.change_departementouverture")
+    assert _est_ouvert(code) is etat_initial
+    client.force_login(observateur)
+    response = _poster_action_ouverture(client, action, code)
+    assert response.status_code in (200, 302)
+    assert _est_ouvert(code) is etat_initial
+
+
+def test_observateur_liste_ouverture_sans_actions_de_masse(client, observateur):
+    client.force_login(observateur)
+    response = client.get(reverse("admin:nitrates_departementouverture_changelist"))
+    assert response.status_code == 200
+    html = response.content.decode()
+    for action, _code, _etat in ACTIONS_OUVERTURE:
+        assert action not in html
+
+
+@pytest.mark.parametrize("action,code,etat_initial", ACTIONS_OUVERTURE)
+def test_superuser_action_ouverture(client, superuser, action, code, etat_initial):
+    assert _est_ouvert(code) is etat_initial
+    client.force_login(superuser)
+    response = _poster_action_ouverture(client, action, code)
+    assert response.status_code == 302
+    assert _est_ouvert(code) is not etat_initial
+
+
+# Actions de masse volontairement ouvertes à tout compte qui consulte la
+# liste, au format (classe d'admin, nom de l'action).
+ACTIONS_SANS_PERMISSION_AUTORISEES = {
+    # L'observateur clone un arbre pour créer son propre brouillon.
+    ("DecisionTreeAdmin", "clone_to_draft"),
+}
+
+
+def _admins_nitrates():
+    for model, model_admin in admin.site._registry.items():
+        if model._meta.app_label == "nitrates" or type(
+            model_admin
+        ).__module__.startswith("envergo.nitrates."):
+            yield model_admin
+
+
+def test_actions_de_masse_nitrates_declarent_une_permission():
+    """Toute action de masse d'un admin nitrates déclare `permissions=[...]`,
+    sauf exception listée dans ACTIONS_SANS_PERMISSION_AUTORISEES."""
+    vues, sans_permission = set(), []
+    for model_admin in _admins_nitrates():
+        nom_admin = type(model_admin).__name__
+        for action in model_admin.actions or ():
+            resolue = model_admin.get_action(action)
+            assert resolue is not None, f"{nom_admin}.{action} introuvable"
+            func, nom, _description = resolue
+            vues.add((nom_admin, nom))
+            if (nom_admin, nom) in ACTIONS_SANS_PERMISSION_AUTORISEES:
+                continue
+            if not getattr(func, "allowed_permissions", None):
+                sans_permission.append(f"{nom_admin}.{nom}")
+    # Le test porte bien sur les actions attendues.
+    assert ("DepartementOuvertureAdmin", "ouvrir_selection") in vues
+    assert ("DepartementOuvertureAdmin", "fermer_selection") in vues
+    assert ACTIONS_SANS_PERMISSION_AUTORISEES <= vues
+    assert sans_permission == []
