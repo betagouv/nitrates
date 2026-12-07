@@ -191,9 +191,7 @@ class PrescriptionDetailView(View):
 
     def get(self, request, identifiant):
         pc = get_object_or_404(CodePrescription, identifiant=identifiant)
-        blocs = pc.blocs
-        if isinstance(blocs, dict):
-            blocs = blocs.get("blocs") or []
+        blocs = pc.blocs_affiches
         # Meta description propre a chaque PC (#290, SEO).
         description = f"Prescription conditionnée {pc.identifiant.upper()}"
         if pc.mots_cles:

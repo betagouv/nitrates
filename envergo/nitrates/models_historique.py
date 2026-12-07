@@ -20,7 +20,7 @@ class RevisionContenu(models.Model):
     TYPE_PC = "pc"
     TYPE_CONTENU_RICH = "contenu_rich"
     TYPES = [
-        (TYPE_PC, "Code de prescription"),
+        (TYPE_PC, "Prescription conditionnée"),
         (TYPE_CONTENU_RICH, "Contenu riche"),
     ]
 

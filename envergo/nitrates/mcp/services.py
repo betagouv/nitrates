@@ -1556,9 +1556,13 @@ def lire_prescription(code: str, base_url: str = "") -> dict:
         raise ErreurSaisie(f"Prescription inconnue : « {code} ».")
     d = {
         "code": pc.identifiant,
-        "texte": blocs_en_texte(pc.blocs),
+        "texte": blocs_en_texte(pc.blocs_affiches),
         "url": f"{base_url}/prescription/{pc.identifiant}/",
     }
+    if pc.sources_reglementaires:
+        from envergo.nitrates.sources_pc import normaliser_sources
+
+        d["sources_reglementaires"] = normaliser_sources(pc.sources_reglementaires)
     if pc.mots_cles:
         d["mots_cles"] = pc.mots_cles
     if pc.plafond:
