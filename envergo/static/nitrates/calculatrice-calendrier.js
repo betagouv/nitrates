@@ -702,15 +702,20 @@
   // mentionne « la date de semis » / « la date de destruction » que si l'input
   // correspondant est présent (détection par mot-clé dans l'id, robuste aux
   // variantes date_semis_couvert / date_destruction_*).
-  // Les dates d'un couvert (id contenant « couvert ») gardent leur
-  // formulation. Une date qui n'est pas celle d'un couvert (ex.
-  // `date_semis_culture`, demandée par un post-traitement sur une culture
-  // principale, #703) reçoit une formulation neutre : on ne parle pas
-  // d'interculture à quelqu'un qui simule une culture principale.
+  // Les dates d'un couvert gardent leur formulation : id ou label qui parle
+  // de couvert, ou date de destruction (ex. `date_destruction_prevue`,
+  // « Date prévue de fin du couvert », ZAR Grand Est). Une date qui n'est pas
+  // celle d'un couvert (ex. `date_semis_culture`, `date_semis_colza`) reçoit
+  // une formulation neutre : on ne parle pas d'interculture à quelqu'un qui
+  // simule une culture principale (#703).
   function textesDates(inputs) {
     const aSemis = inputs.some((i) => i.id.includes("semis"));
     const aDestruction = inputs.some((i) => i.id.includes("destruction"));
-    const surCouvert = inputs.some((i) => i.id.includes("couvert"));
+    const surCouvert = inputs.some(
+      (i) =>
+        /couvert|destruction/.test(i.id) ||
+        /couvert|interculture/i.test(i.label || ""),
+    );
     if (!surCouvert) {
       const seule = inputs.length === 1;
       const dates = seule && aSemis ? "de la date de semis" : "des dates saisies";

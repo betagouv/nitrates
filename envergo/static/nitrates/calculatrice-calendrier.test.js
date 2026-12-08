@@ -652,6 +652,32 @@ test("#703 textes du bloc de dates : une date de culture principale ne parle ni 
   assert.match(mixte.intro, /^Pour ce type d'interculture/);
 });
 
+test("#703 textes du bloc de dates : une date de fin de couvert sans « couvert » dans son id reste un couvert", () => {
+  // ZAR Grand Est : feuilles CINE dont la seule date est `date_destruction_prevue`.
+  const t = cal.textesDates([
+    { id: "date_destruction_prevue", label: "Date prévue de fin du couvert" },
+  ]);
+  assert.strictEqual(
+    t.intro,
+    "Pour ce type d'interculture, la réglementation définit la période " +
+      "d'épandage autorisée en fonction de la date de fin du couvert."
+  );
+  assert.strictEqual(
+    t.titre,
+    "Jouer avec les dates du couvert fait évoluer le calendrier d'épandage"
+  );
+  // Sans label, l'id « destruction » suffit.
+  assert.match(
+    cal.textesDates([{ id: "date_destruction_prevue" }]).intro,
+    /^Pour ce type d'interculture/
+  );
+  // Une date de semis de colza (PAR Grand Est) est une date de culture.
+  assert.match(
+    cal.textesDates([{ id: "date_semis_colza", label: "Date de semis du colza" }]).intro,
+    /^Pour cette culture.*de la date de semis\.$/
+  );
+});
+
 test("#703 lien des conditions hors période : seulement pour une prescription de post-traitement sans période sous condition", () => {
   const lien = cal.lienConditionsHorsPeriode(0, true, true);
   assert.match(lien, /data-drawer-open="drawer-conditions"/);
