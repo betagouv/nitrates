@@ -741,6 +741,21 @@
     };
   }
 
+  // Lien vers le tiroir des conditions posé HORS de la section « autorisation
+  // sous condition » (#703) : seulement si aucune période sous condition ne le
+  // porte déjà, que le tiroir a du contenu, et qu'une prescription vient d'un
+  // post-traitement (drapeau `conditions_hors_periode` calculé par le back).
+  function lienConditionsHorsPeriode(nbPeriodesAsc, aDuContenu, drapeau) {
+    if (nbPeriodesAsc || !aDuContenu || !drapeau) return "";
+    return (
+      '<p class="periodes-lien-conditions periodes-lien-conditions--hors-periode">' +
+      '<a href="#drawer-conditions" class="fr-link periodes-lien-conditions__link" data-drawer-open="drawer-conditions">' +
+      '<span class="periodes-lien-conditions__icon" aria-hidden="true">⚠️</span>' +
+      "Voir les conditions d'épandage spécifiques" +
+      "</a></p>"
+    );
+  }
+
   // ─── Export Node (tests de logique pure) ───────────────────────────────
   // Toute la suite (État, rendu DOM) depend de document/window : on s'arrete
   // ici en Node et on n'expose que les fonctions pures du moteur de calcul.
@@ -763,6 +778,7 @@
       messageHorsBornes,
       classesBordZone,
       textesDates,
+      lienConditionsHorsPeriode,
       TOTAL_JOURS,
       setData: (d) => {
         data = d || {};
@@ -1637,8 +1653,18 @@
         </div>`
     );
 
-    if (sectionsHtml.length === 0) return "";
-    return `<div class="calc-cal__recap">${sectionsHtml.join("")}</div>`;
+    // #703 : une prescription posée par un post-traitement vaut quelle que
+    // soit la période. Sans période « sous condition » pour porter le lien du
+    // tiroir, on le pose seul sous le récapitulatif (sinon la prescription
+    // n'a aucun lien pour s'ouvrir).
+    const lienHorsPeriode = lienConditionsHorsPeriode(
+      ascPuces.length,
+      aDuContenu,
+      data.conditions_hors_periode
+    );
+
+    if (sectionsHtml.length === 0 && !lienHorsPeriode) return "";
+    return `<div class="calc-cal__recap">${sectionsHtml.join("")}${lienHorsPeriode}</div>`;
   }
 
   // Construit la ligne "Periode d'autorisation : du X au Y et du Z au W" a

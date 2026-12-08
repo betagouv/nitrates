@@ -192,6 +192,22 @@ Structure inspiree de la maquette site-nitrates-maquette/index.html :
                 {% endif %}
               </ul>
             {% endfor %}
+            {% comment %}
+            #703 : une prescription posée par un post-traitement vaut quelle que
+            soit la période. Sans période « sous condition » pour porter le lien
+            du tiroir, on le pose seul sous le récapitulatif.
+            {% endcomment %}
+            {% lien_conditions_hors_periode ev.regle codes_prescription as lien_hors_periode %}
+            {% if lien_hors_periode %}
+              <p class="periodes-lien-conditions periodes-lien-conditions--hors-periode">
+                <a href="#drawer-conditions"
+                   class="fr-link periodes-lien-conditions__link"
+                   data-drawer-open="drawer-conditions">
+                  <span class="periodes-lien-conditions__icon" aria-hidden="true">⚠️</span>
+                  Voir les conditions d'épandage spécifiques
+                </a>
+              </p>
+            {% endif %}
           {% endif %}
 
           {% comment %}

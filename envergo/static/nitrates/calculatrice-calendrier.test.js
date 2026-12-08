@@ -651,3 +651,15 @@ test("#703 textes du bloc de dates : une date de culture principale ne parle ni 
   ]);
   assert.match(mixte.intro, /^Pour ce type d'interculture/);
 });
+
+test("#703 lien des conditions hors période : seulement pour une prescription de post-traitement sans période sous condition", () => {
+  const lien = cal.lienConditionsHorsPeriode(0, true, true);
+  assert.match(lien, /data-drawer-open="drawer-conditions"/);
+  assert.match(lien, /Voir les conditions d'épandage spécifiques<\/a>/);
+  // Une période sous condition porte déjà le lien.
+  assert.strictEqual(cal.lienConditionsHorsPeriode(1, true, true), "");
+  // Tiroir vide, ou feuille sans post-traitement : affichage inchangé.
+  assert.strictEqual(cal.lienConditionsHorsPeriode(0, false, true), "");
+  assert.strictEqual(cal.lienConditionsHorsPeriode(0, true, false), "");
+  assert.strictEqual(cal.lienConditionsHorsPeriode(0, true, undefined), "");
+});

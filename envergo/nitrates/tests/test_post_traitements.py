@@ -1117,3 +1117,71 @@ def test_l_exemple_de_la_grammaire_est_valide():
     exemple = yaml.safe_load(chemin.read_text())["exemple_post_traitements"]
     assert len(exemple["post_traitements"]) == 3
     assert valider_post_traitements(exemple, None) == []
+
+
+# ---------------------------------------------------------------------------
+# Affichage : une prescription posée par un post-traitement doit pouvoir s'ouvrir
+# ---------------------------------------------------------------------------
+
+
+def _regle_affichee(periodes, origines_pc, codes=("pc_regle",)):
+    return SimpleNamespace(
+        type="interdiction",
+        periodes=periodes,
+        codes_prescription=list(codes),
+        note=None,
+        origines={"periodes": [], "codes_prescription": origines_pc},
+        to_json_dict=lambda: {"type": "calculatrice"},
+    )
+
+
+REFERENTIEL_AFFICHAGE = {
+    "pc_regle": {"plafond": False},
+    "pc_plafond": {"plafond": True},
+}
+INTERDIT = [{"du": "15/10", "au": "31/01", "regime": "interdiction"}]
+SOUS_CONDITION = [
+    {"du": "01/02", "au": "28/02", "regime": "autorisation_sous_condition"}
+]
+POSEE_PAR_PT = [{"code": "pc_regle", "source": "post_traitement", "id": "pt_a"}]
+
+
+def test_lien_des_conditions_pose_seul_sans_periode_sous_condition():
+    """Le lien du tiroir est rattaché aux périodes sous condition. Une PC de
+    post-traitement sur une feuille qui n'en a pas resterait sans lien."""
+    from envergo.nitrates.templatetags.nitrates_tags import (
+        calculatrice_data_json,
+        lien_conditions_hors_periode,
+    )
+
+    regle = _regle_affichee(INTERDIT, POSEE_PAR_PT)
+    assert lien_conditions_hors_periode(regle, REFERENTIEL_AFFICHAGE) is True
+    donnees = calculatrice_data_json(regle, REFERENTIEL_AFFICHAGE)
+    assert donnees["conditions_hors_periode"] is True
+
+
+@pytest.mark.parametrize(
+    "periodes, origines, codes",
+    [
+        # Une période sous condition porte déjà le lien.
+        (INTERDIT + SOUS_CONDITION, POSEE_PAR_PT, ("pc_regle",)),
+        # PC venue de la feuille : affichage d'avant, inchangé.
+        (INTERDIT, [{"code": "pc_regle", "source": "feuille"}], ("pc_regle",)),
+        # PC plafond : elle est déjà rendue sous le calendrier.
+        (
+            INTERDIT,
+            [{"code": "pc_plafond", "source": "post_traitement", "id": "pt_a"}],
+            ("pc_plafond",),
+        ),
+        # Résultat sans trace d'origine.
+        (INTERDIT, None, ("pc_regle",)),
+    ],
+)
+def test_lien_des_conditions_inchange_dans_les_autres_cas(periodes, origines, codes):
+    from envergo.nitrates.templatetags.nitrates_tags import lien_conditions_hors_periode
+
+    regle = _regle_affichee(periodes, origines, codes)
+    if origines is None:
+        regle.origines = None
+    assert lien_conditions_hors_periode(regle, REFERENTIEL_AFFICHAGE) is False
+    assert lien_conditions_hors_periode(None, REFERENTIEL_AFFICHAGE) is False
