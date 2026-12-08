@@ -698,6 +698,49 @@
     return classes;
   }
 
+  // Textes du bloc de dates (intro + titre du mini-formulaire). On ne
+  // mentionne « la date de semis » / « la date de destruction » que si l'input
+  // correspondant est présent (détection par mot-clé dans l'id, robuste aux
+  // variantes date_semis_couvert / date_destruction_*).
+  // Les dates d'un couvert (id contenant « couvert ») gardent leur
+  // formulation. Une date qui n'est pas celle d'un couvert (ex.
+  // `date_semis_culture`, demandée par un post-traitement sur une culture
+  // principale, #703) reçoit une formulation neutre : on ne parle pas
+  // d'interculture à quelqu'un qui simule une culture principale.
+  function textesDates(inputs) {
+    const aSemis = inputs.some((i) => i.id.includes("semis"));
+    const aDestruction = inputs.some((i) => i.id.includes("destruction"));
+    const surCouvert = inputs.some((i) => i.id.includes("couvert"));
+    if (!surCouvert) {
+      const seule = inputs.length === 1;
+      const dates = seule && aSemis ? "de la date de semis" : "des dates saisies";
+      return {
+        intro:
+          "Pour cette culture, la réglementation définit la période " +
+          `d'épandage autorisée en fonction ${dates}.`,
+        titre: seule
+          ? "Modifier la date fait évoluer le calendrier d'épandage"
+          : "Modifier les dates fait évoluer le calendrier d'épandage",
+      };
+    }
+    let dates;
+    if (aSemis && aDestruction) {
+      dates = "des dates de semis et de fin du couvert";
+    } else if (aDestruction) {
+      dates = "de la date de fin du couvert";
+    } else if (aSemis) {
+      dates = "de la date de semis du couvert";
+    } else {
+      dates = "des dates saisies";
+    }
+    return {
+      intro:
+        "Pour ce type d'interculture, la réglementation définit la période " +
+        `d'épandage autorisée en fonction ${dates}.`,
+      titre: "Jouer avec les dates du couvert fait évoluer le calendrier d'épandage",
+    };
+  }
+
   // ─── Export Node (tests de logique pure) ───────────────────────────────
   // Toute la suite (État, rendu DOM) depend de document/window : on s'arrete
   // ici en Node et on n'expose que les fonctions pures du moteur de calcul.
@@ -719,6 +762,7 @@
       messageBornePicker,
       messageHorsBornes,
       classesBordZone,
+      textesDates,
       TOTAL_JOURS,
       setData: (d) => {
         data = d || {};
@@ -746,29 +790,14 @@
     return;
   }
 
-  // Texte d'intro adapté aux dates réellement demandées : on ne mentionne
-  // « la date de semis » / « la date de destruction » que si l'input
-  // correspondant est présent (détection par mot-clé dans l'id, robuste aux
-  // variantes date_semis_couvert / date_semis_colza / date_destruction_*).
-  const aSemis = inputs.some((i) => i.id.includes("semis"));
-  const aDestruction = inputs.some((i) => i.id.includes("destruction"));
+  // Textes du bloc de dates adaptés aux dates réellement demandées (cf.
+  // textesDates, fonction pure testée en Node).
+  const _textes = textesDates(inputs);
   const intro = root.querySelector(".calc-cal__intro");
   if (intro) {
-    let dates;
-    if (aSemis && aDestruction) {
-      dates = "des dates de semis et de fin du couvert";
-    } else if (aDestruction) {
-      dates = "de la date de fin du couvert";
-    } else if (aSemis) {
-      dates = "de la date de semis du couvert";
-    } else {
-      dates = "des dates saisies";
-    }
     // #337 : on ne rappelle plus « Saisissez ces dates pour voir le
     // calendrier » (le mini-form juste en dessous rend l'action evidente).
-    intro.textContent =
-      "Pour ce type d'interculture, la réglementation définit la période " +
-      `d'épandage autorisée en fonction ${dates}.`;
+    intro.textContent = _textes.intro;
   }
 
   // Valeurs initiales : placeholder par defaut, MAIS si un query param porte
@@ -813,7 +842,7 @@
       "</svg>";
     return `
       <div class="calc-cal__form calc-cal__form--highlight">
-        <p class="calc-cal__form-titre">Jouer avec les dates du couvert fait évoluer le calendrier d'épandage</p>
+        <p class="calc-cal__form-titre">${_textes.titre}</p>
         <div class="calc-cal__form-champs">
         ${inputs
           .map((inp) => {

@@ -614,3 +614,40 @@ test("#703 surcharge : borne sur date saisie et condition, comme une periode de 
   const r2 = computeRegimePerDay(periodes, { date_semis_culture: "05/03" });
   assert.strictEqual(r2[J("01/03")], "libre");
 });
+
+test("#703 textes du bloc de dates : un couvert garde sa formulation", () => {
+  const t = cal.textesDates([
+    { id: "date_semis_couvert" },
+    { id: "date_destruction_couvert" },
+  ]);
+  assert.strictEqual(
+    t.intro,
+    "Pour ce type d'interculture, la réglementation définit la période " +
+      "d'épandage autorisée en fonction des dates de semis et de fin du couvert."
+  );
+  assert.strictEqual(
+    t.titre,
+    "Jouer avec les dates du couvert fait évoluer le calendrier d'épandage"
+  );
+  assert.match(
+    cal.textesDates([{ id: "date_semis_couvert" }]).intro,
+    /de la date de semis du couvert\.$/
+  );
+});
+
+test("#703 textes du bloc de dates : une date de culture principale ne parle ni d'interculture ni de couvert", () => {
+  const t = cal.textesDates([{ id: "date_semis_culture" }]);
+  assert.strictEqual(
+    t.intro,
+    "Pour cette culture, la réglementation définit la période " +
+      "d'épandage autorisée en fonction de la date de semis."
+  );
+  assert.strictEqual(t.titre, "Modifier la date fait évoluer le calendrier d'épandage");
+  assert.doesNotMatch(t.intro + t.titre, /couvert|interculture/);
+  // Une date de culture ajoutée à une feuille de couvert : formulation du couvert.
+  const mixte = cal.textesDates([
+    { id: "date_semis_couvert" },
+    { id: "date_semis_culture" },
+  ]);
+  assert.match(mixte.intro, /^Pour ce type d'interculture/);
+});
