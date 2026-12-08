@@ -2,23 +2,25 @@
 
 Un arbre régional (PAR / ZAR) surcharge le PAN branche par branche. Certaines
 règles ne tiennent pas dans ce modèle : elles valent « quelle que soit la
-branche culturale » (ex. PAR Auvergne-Rhône-Alpes, art. 2-I 3° : analyse de
-moins de 6 mois pour tout épandage de phase liquide de digestat). Les recopier
-dans chaque branche obligerait à dupliquer les feuilles du PAN et leurs
-questions.
+branche culturale » (ex. une prescription régionale attachée à un fertilisant,
+toutes cultures confondues). Les recopier dans chaque branche obligerait à
+dupliquer les feuilles du PAN et leurs questions.
+
+Par défaut une surcharge régionale s'écrit dans l'arbre, feuille par feuille.
+Ce bloc est réservé aux dispositions vraiment transverses.
 
 Un bloc racine `post_traitements` porte ces règles transverses. Elles sont
 appliquées APRÈS la cascade, sur la feuille finale, quel que soit l'arbre qui
 l'a produite :
 
     post_traitements:
-      - id: pt_digestat_analyse
-        libelle: Analyse de moins de 6 mois (phase liquide de digestat)
+      - id: pt_exemple_fertilisant
+        libelle: Prescription régionale pour un fertilisant, toutes cultures
         si: "sous_fertilisant == 'fraction_liquide_digestat_methanisation'"
         poids: 10                       # optionnel, 10 par défaut
-        source_juridique: "PAR 7 AURA, art. 2-I 3°"
-        ajouter_pc: [pc_aura_digestat_analyse]
-      - id: pt_digestat_sol_nu
+        source_juridique: "Arrêté préfectoral régional, article à citer"
+        ajouter_pc: [pc_exemple_region]
+      - id: pt_exemple_periodes
         si: "occupation_sol == 'culture_principale' and sous_fertilisant == '…'"
         remplacer_pc: {pc12: pc_12_cine_aura}
         periodes:

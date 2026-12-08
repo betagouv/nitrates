@@ -339,9 +339,12 @@ exemple_rappels_dates:
 # Règles transverses appliquées APRÈS la cascade PAN / PAR / ZAR, sur la
 # feuille finale, quel que soit l'arbre qui l'a produite. Elles servent aux
 # dispositions qui valent « quelle que soit la branche culturale » et qu'on ne
-# veut pas recopier dans chaque branche (ex. PAR Auvergne-Rhône-Alpes, art.
-# 2-I 3° : analyse de moins de 6 mois pour tout épandage de phase liquide de
-# digestat).
+# veut pas recopier dans chaque branche (ex. une prescription régionale
+# attachée à un fertilisant, toutes cultures confondues).
+#
+# Par défaut une surcharge régionale s'écrit dans l'arbre, feuille par
+# feuille : c'est plus lisible à la relecture. Ce bloc est réservé aux
+# dispositions vraiment transverses.
 #
 # Portée : celle de l'arbre qui déclare la règle. Les règles de TOUS les
 # arbres actifs pour la parcelle s'appliquent, même si l'arbre n'a aucune
@@ -408,17 +411,17 @@ exemple_rappels_dates:
 
 exemple_post_traitements:
   post_traitements:
-    - id: "pt_digestat_analyse"
-      libelle: "Analyse de moins de 6 mois (phase liquide de digestat)"
+    - id: "pt_exemple_fertilisant"
+      libelle: "Prescription régionale pour un fertilisant, toutes cultures"
       si: "sous_fertilisant == 'fraction_liquide_digestat_methanisation'"
-      source_juridique: "PAR 7 Auvergne-Rhône-Alpes, art. 2-I 3°"
-      ajouter_pc: ["pc_aura_digestat_analyse"]
+      source_juridique: "Arrêté préfectoral régional, article à citer"
+      ajouter_pc: ["pc_exemple_region"]
     - id: "pt_plafond_cine"
       si: "sous_culture in ('cine_avant_3112', 'cine_apres_0101')"
       poids: 20
       remplacer_pc:
         pc12: "pc_12_cine_aura"
-    - id: "pt_digestat_sol_nu"
+    - id: "pt_exemple_periodes"
       si: "occupation_sol == 'culture_principale' and sous_fertilisant == 'fraction_liquide_digestat_methanisation'"
       inputs_requis:
         - id: "date_semis_culture"
