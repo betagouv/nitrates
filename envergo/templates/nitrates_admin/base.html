@@ -214,10 +214,13 @@
         </details>
         <a href="{% url 'admin:nitrates_codeprescription_changelist' %}"
            title="Prescriptions conditionnées">PC</a>
-        <a href="{% url 'nitrates_admin_validation_index' %}">Validation des feuilles</a>
-        <a href="{% url 'nitrates_admin_ouverture_index' %}">Ouverture géographique</a>
+        <a href="{% url 'nitrates_admin_validation_index' %}"
+           title="Validation des feuilles">Validation</a>
+        <a href="{% url 'nitrates_admin_ouverture_index' %}"
+           title="Ouverture géographique">Ouverture</a>
         <a href="{% url 'nitrates_admin_geo' %}">Données géo</a>
-        <a href="{% url 'nitrates_admin_matrice_index' %}">Matrice calendriers</a>
+        <a href="{% url 'nitrates_admin_matrice_index' %}"
+           title="Matrice des calendriers">Matrice</a>
         {% if debug %}
           <a href="{% url 'nitrates_admin_nuclei_index' %}">Rapports Nuclei</a>
         {% endif %}
