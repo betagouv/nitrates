@@ -7,7 +7,7 @@
   - bouton flottant « Donnez votre avis » (#661) -> encart note + commentaire,
     puis proposition de devenir bêta-testeur (feedback_popup.js, POST type
     "feedback"). L'encart s'ouvre aussi tout seul UNE fois après la première
-    simulation ; ensuite seulement sur clic du bouton.
+    simulation, puis de nouveau toutes les 6 heures (#722) ; sinon sur clic.
 Envoi sur /api/retour/ (validé côté serveur, #645). Le csrf_token ci-dessous
 fournit le jeton aux deux scripts sur toutes les pages (le simulateur était le
 seul à en porter un). Email facultatif sur l'avis comme sur le bug, gardé
@@ -76,8 +76,8 @@ seulement avec la case de consentement cochée.
         <label class="fr-label fr-mt-2w" for="nitrates-feedback-commentaire">Un commentaire&nbsp;? (facultatif)</label>
         <textarea class="fr-input"
                   id="nitrates-feedback-commentaire"
-                  rows="3"
-                  maxlength="2000"></textarea>
+                  rows="6"
+                  maxlength="4000"></textarea>
 
         <div class="nitrates-feedback__actions">
           <button type="button"

@@ -201,3 +201,26 @@ def test_admin_rempart_dans_le_perimetre():
     from django.contrib import admin
 
     assert any(m._meta.app_label == "django_rempart" for m in admin.site._registry)
+
+
+def test_schema_mesure_avis():
+    """#722 : contrat de /api/mesure-avis/ (feedback_popup.js)."""
+    from envergo.nitrates.views_mesure_avis import MESURE_AVIS_SCHEMA
+
+    class Req:
+        method = "POST"
+        content_type = "application/json"
+
+        def __init__(self, data):
+            self.body = json.dumps(data).encode()
+            self.POST = {}
+
+    for evenement, mode in (
+        ("arme", "auto"),
+        ("affiche", "auto"),
+        ("affiche", "manuel"),
+    ):
+        payload = {"evenement": evenement, "mode": mode}
+        assert MESURE_AVIS_SCHEMA.validate_request(Req(payload)) is None, payload
+    assert MESURE_AVIS_SCHEMA.validate_request(Req({"evenement": "x", "mode": "auto"}))
+    assert MESURE_AVIS_SCHEMA.validate_request(Req({"evenement": "arme"}))

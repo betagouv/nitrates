@@ -712,6 +712,48 @@
         {% endif %}
       </section>
 
+      <section class="kpi-panel" id="kpi-encart-avis">
+        <h2>Encart « Donnez votre avis »</h2>
+        {% if r.encart.donnees %}
+          <p>{{ r.encart.phrase }}</p>
+          <div class="kpi-tbl">
+            <table>
+              <thead>
+                <tr>
+                  <th>Étape</th>
+                  <th>Visites</th>
+                  <th>Part</th>
+                  <th aria-hidden="true"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for e in r.encart.entonnoir %}
+                  <tr>
+                    <td>{{ e.libelle }}</td>
+                    <td>{{ e.valeur }}</td>
+                    <td>
+                      {% if e.part is not None %}
+                        {{ e.part }} %
+                      {% else %}
+                        -
+                      {% endif %}
+                    </td>
+                    <td class="bar" aria-hidden="true">
+                      <div class="kpi-fill" style="width:{{ e.largeur }}%"></div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <p class="kpi-note">
+            L'encart s'ouvre seul 10 secondes après un résultat, une fois toutes les 6 heures par navigateur. Une visite où il ne pouvait pas s'ouvrir avait déjà été sollicitée dans les 6 heures. Les avis ne sont pas rattachés aux visites : le taux de réponse rapporte des totaux.
+          </p>
+        {% else %}
+          <p>Pas encore de mesure de l'encart sur la période (mesure en place depuis la carte #722).</p>
+        {% endif %}
+      </section>
+
       <section class="kpi-panel">
         <h2>Notes laissées en fin de simulation</h2>
         <p>
@@ -1035,6 +1077,9 @@
           </li>
           <li>
             <strong>Rafale</strong> : une IP qui lance au moins {{ r.seuil_rafale }} simulations dans une même journée balaie le simulateur (recette, démonstration) ; toute sa semaine est sortie des chiffres.
+          </li>
+          <li>
+            <strong>Encart d'avis</strong> : le navigateur signale quand l'encart peut s'ouvrir seul sur une page de résultat et quand il s'ouvre (seul ou au clic). Ces mesures ne créent ni visite ni simulation.
           </li>
           <li>
             <strong>Notes</strong> : base de données, jamais rapprochées d'une simulation ni d'une visite.

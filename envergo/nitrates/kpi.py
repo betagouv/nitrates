@@ -10,7 +10,11 @@ hachée) et de RetourUtilisateur. Définitions :
 - rafale : une IP qui lance au moins SEUIL_RAFALE simulations dans une
   journée balaie le simulateur (recette, démo) : sa semaine est sortie des
   chiffres et détaillée à part, comme l'équipe ;
-- département fermé : point placé là où le simulateur n'est pas ouvert.
+- département fermé : point placé là où le simulateur n'est pas ouvert ;
+- encart d'avis (#722) : armé quand une page de résultat pouvait l'ouvrir
+  seule (visiteur pas sollicité depuis 6 h), affiché quand il s'est ouvert.
+  Ces deux mesures, postées par le navigateur, restent hors des visites,
+  simulations et parcours ci-dessus ; elles ne servent qu'au bloc encart.
 
 Les notes ne sont jamais rapprochées d'une simulation (règle #645 : un avis
 ne porte que la note, le commentaire, la région et l'e-mail éventuel).
@@ -61,6 +65,7 @@ MOIS = (
 JOURS = ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim.")
 
 E = MesureUsage.Evenement
+AVIS = (E.AVIS_ARME, E.AVIS_AFFICHE)
 CHAMPS = (
     "evenement",
     "quand",
@@ -598,6 +603,85 @@ def _retours(f):
     }
 
 
+# --- Encart d'avis (#722) -------------------------------------------------
+
+
+def _part(n, total):
+    return round(100 * n / total) if total else None
+
+
+def _pl(n, singulier, pluriel=None):
+    return f"{n} {singulier if n <= 1 else (pluriel or singulier + 's')}"
+
+
+def _taux(t):
+    return f" ({t} %)" if t is not None else ""
+
+
+def _phrase_encart(armees, vues, manuelles, avec_encart, nb_avis, t_aff, t_rep):
+    """Construite ici, pas dans le gabarit (cf. _phrase_notes)."""
+    perdues = armees - vues
+    parti = "est parti" if perdues <= 1 else "sont partis"
+    return (
+        f"Ouvert seul dans {_pl(vues, 'visite')} sur {armees} où il pouvait "
+        f"l'être{_taux(t_aff)} : {_pl(perdues, 'visiteur')} {parti} avant. "
+        f"Ouvert à la main dans {_pl(manuelles, 'visite')}. "
+        f"{_pl(nb_avis, 'avis', 'avis')} envoyé{'s' if nb_avis > 1 else ''} pour "
+        f"{_pl(avec_encart, 'visite')} avec l'encart ouvert{_taux(t_rep)}."
+    )
+
+
+def _encart(gardees, avis, nb_avis):
+    """Visites avec résultat -> encart armé -> encart affiché, et réponses.
+
+    Les visites sont découpées sur les mesures serveur ET les mesures
+    d'encart réunies : l'armement et l'affichage tombent dans la visite de
+    la page de résultat qui les a produits."""
+    visites = _visites(list(gardees) + list(avis))
+
+    def a(v, evenement, source=None):
+        return any(
+            e["evenement"] == evenement and (source is None or e["source"] == source)
+            for e in v
+        )
+
+    avec_resultat = sum(1 for v in visites if a(v, E.RESULTAT))
+    armees = [v for v in visites if a(v, E.AVIS_ARME)]
+    vues = sum(1 for v in armees if a(v, E.AVIS_AFFICHE, "auto"))
+    manuelles = sum(1 for v in visites if a(v, E.AVIS_AFFICHE, "manuel"))
+    avec_encart = sum(1 for v in visites if a(v, E.AVIS_AFFICHE))
+    taux_affichage = _part(vues, len(armees))
+    taux_reponse = _part(nb_avis, avec_encart)
+    return {
+        "phrase": _phrase_encart(
+            len(armees),
+            vues,
+            manuelles,
+            avec_encart,
+            nb_avis,
+            taux_affichage,
+            taux_reponse,
+        ),
+        "donnees": bool(avis),
+        "entonnoir": [
+            _barre(libelle, n, avec_resultat, avec_resultat)
+            for libelle, n in (
+                ("Visites avec au moins un résultat", avec_resultat),
+                ("… où l'encart pouvait s'ouvrir seul", len(armees)),
+                ("… où il s'est ouvert", vues),
+            )
+        ],
+        "armees": len(armees),
+        "vues": vues,
+        "perdues": len(armees) - vues,
+        "taux_affichage": taux_affichage,
+        "manuelles": manuelles,
+        "avec_encart": avec_encart,
+        "nb_avis": nb_avis,
+        "taux_reponse": taux_reponse,
+    }
+
+
 # --- Assemblage ------------------------------------------------------------
 
 
@@ -640,10 +724,20 @@ def rapport(cle=PERIODE_DEFAUT, avec_equipe=False, maintenant=None):
     lignes = list(
         MesureUsage.objects.filter(quand__gte=depuis, quand__lte=f.fin).values(*CHAMPS)
     )
+    # Mesures d'encart (#722) a part : elles ne font ni visite ni parcours.
+    avis = [x for x in lignes if x["evenement"] in AVIS and x["quand"] >= f.debut]
+    lignes = [x for x in lignes if x["evenement"] not in AVIS]
     dans = [x for x in lignes if x["quand"] >= f.debut]
     avant = [x for x in lignes if x["quand"] < f.debut]
 
     gardees, sorties, rafales = _separer(dans, avec_equipe)
+    # memes exclusions (equipe, rafales) pour les mesures d'encart
+    avis = [
+        x
+        for x in avis
+        if (avec_equipe or not x["equipe"])
+        and (x["visiteur"], _lundi(_jour(x["quand"]))) not in rafales
+    ]
     k = _chiffres(gardees)
     deltas = {}
     if f.precedente:
@@ -661,6 +755,7 @@ def rapport(cle=PERIODE_DEFAUT, avec_equipe=False, maintenant=None):
         ("equipe", "Équipe (compte staff ou IP déclarée)"),
         ("rafale", f"Rafales (au moins {SEUIL_RAFALE} simulations dans la journée)"),
     )
+    retours = _retours(f)
     return {
         "fenetre": f,
         "kpi": k,
@@ -689,7 +784,8 @@ def rapport(cle=PERIODE_DEFAUT, avec_equipe=False, maintenant=None):
         "sims_brutes": len(_sims(dans)),
         "rafales": _detail_rafales(rafales, dans, noms),
         "seuil_rafale": SEUIL_RAFALE,
-        **_retours(f),
+        "encart": _encart(gardees, avis, retours["notes"]["n"]),
+        **retours,
     }
 
 
