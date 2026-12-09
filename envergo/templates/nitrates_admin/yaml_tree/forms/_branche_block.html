@@ -67,7 +67,7 @@ Variables : branche, is_editing, tree (en mode edit), parent_path, valeur.{% end
         </span>
         <code class="yaml-tree__renvoi-target">
           {% for src, dst in branche.patch.code_prescription.items %}
-            {{ src }}→{{ dst }}
+            {{ src|lien_pc }}→{{ dst|lien_pc }}
             {% if not forloop.last %},{% endif %}
           {% endfor %}
         </code>
@@ -101,7 +101,7 @@ Variables : branche, is_editing, tree (en mode edit), parent_path, valeur.{% end
         </span>
         <code class="yaml-tree__renvoi-target">
           {% for src, dst in branche.patch.code_prescription.items %}
-            {{ src }}→{{ dst }}
+            {{ src|lien_pc }}→{{ dst|lien_pc }}
             {% if not forloop.last %},{% endif %}
           {% endfor %}
         </code>

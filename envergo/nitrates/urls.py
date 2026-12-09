@@ -2,6 +2,7 @@ from django.urls import path
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import TemplateView
 
+from envergo.nitrates import views_admin_geo
 from envergo.nitrates.views import (
     AideDefinitionsView,
     DebugView,
@@ -23,6 +24,7 @@ from envergo.nitrates.views_admin_ouverture import (
     ouverture_toggle,
     ouverture_toggle_region,
 )
+from envergo.nitrates.views_admin_pc import comparer_pc, pc_par_identifiant
 from envergo.nitrates.views_admin_post_traitements import (
     PostTraitementConditionView,
     PostTraitementFormView,
@@ -158,6 +160,37 @@ urlpatterns = [
         "mcp/image/<slug:cle>.png",
         ImageMcpView.as_view(),
         name="nitrates_mcp_image",
+    ),
+    path("admin/nitrates/geo/", views_admin_geo.index, name="nitrates_admin_geo"),
+    path(
+        "admin/nitrates/geo/carte/<int:pk>/geojson/",
+        views_admin_geo.carte_geojson,
+        name="nitrates_admin_geo_carte_geojson",
+    ),
+    path(
+        "admin/nitrates/geo/carte/<int:pk>/zones/",
+        views_admin_geo.carte_zones,
+        name="nitrates_admin_geo_carte_zones",
+    ),
+    path(
+        "admin/nitrates/geo/departements/",
+        views_admin_geo.departements_geojson,
+        name="nitrates_admin_geo_departements",
+    ),
+    path(
+        "admin/nitrates/geo/communes/",
+        views_admin_geo.communes_valeurs,
+        name="nitrates_admin_geo_communes",
+    ),
+    path(
+        "admin/nitrates/pc-comparer/",
+        comparer_pc,
+        name="nitrates_admin_pc_comparer",
+    ),
+    path(
+        "admin/nitrates/pc/<str:identifiant>/",
+        pc_par_identifiant,
+        name="nitrates_admin_pc_par_identifiant",
     ),
     path(
         "admin/nitrates/contenu-rich/preview/",

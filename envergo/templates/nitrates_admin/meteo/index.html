@@ -896,6 +896,7 @@ total = {{ poids.volatilisation }}·volat + {{ poids.lixiviation }}·lixiv + {{ 
       detail.addEventListener('toggle', function () {
         if (!detail.open || carte) return;
         carte = L.map('meteo-carte').setView([{{ lat|stringformat:'g' }}, {{ lon|stringformat:'g' }}], 8);
+        carte.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
         L.tileLayer(
           'https://data.geopf.fr/wmts?REQUEST=GetTile&SERVICE=WMTS&VERSION=1.0.0' +
           '&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/jpeg' +

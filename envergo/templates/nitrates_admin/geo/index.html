@@ -1,0 +1,104 @@
+{% extends "nitrates_admin/base.html" %}
+
+{% load static leaflet_tags nitrates_tags onglet_tags %}
+
+{% block title %}Données géographiques{% endblock %}
+
+{% block onglet %}
+  {% onglet_meta icone="🗺️" %}
+{% endblock %}
+
+{% block global_overlay %}{% endblock %}
+
+{% block extra_css %}
+  {% leaflet_css %}
+  <link rel="stylesheet" href="{% static_v 'nitrates_admin/geo.css' %}">
+{% endblock %}
+
+{% block content %}
+  <div class="geo">
+    <div class="geo__entete">
+      <h1>🗺️ Données géographiques</h1>
+      <nav class="geo__onglets" aria-label="Onglets">
+        <a href="?onglet=communes"
+           {% if onglet == "communes" %}aria-current="page"{% endif %}>Zones par commune (CSV)</a>
+        <a href="?onglet=cartes"
+           {% if onglet == "cartes" %}aria-current="page"{% endif %}>Cartes SIG</a>
+        <a href="?onglet=departements"
+           {% if onglet == "departements" %}aria-current="page"{% endif %}>Départements</a>
+      </nav>
+    </div>
+
+    <div class="geo__panneaux">
+      <div class="geo__carte" id="geo-carte" aria-label="Carte"></div>
+
+      <section class="geo__tableau" aria-live="polite">
+        {% if onglet == "communes" %}
+          <form class="geo__choix" data-geo-communes-form>
+            <label>
+              Zonage (référence catalogue)
+              <select name="reference">
+                {% for r in references %}
+                  <option value="{{ r.reference }}" title="{{ r.description }}">{{ r.label }} · {{ r.reference }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>
+              Étendue
+              <select name="zone">
+                <option value="tout" data-geo-tout>Tout le zonage</option>
+                {% for r in regions %}
+                  <option value="r{{ r.code }}">{{ r.label }} (toute la région)</option>
+                  {% for d in r.departements %}<option value="d{{ d.code }}">{{ d.code }} {{ d.nom }}</option>{% endfor %}
+                {% endfor %}
+              </select>
+            </label>
+            <button type="submit" class="yaml-admin__btn">Afficher</button>
+          </form>
+          <p class="geo__aide" data-geo-description></p>
+        {% elif onglet == "cartes" %}
+          <table class="geo__table geo__table--cartes">
+            <thead>
+              <tr>
+                <th scope="col">Carte</th>
+                <th scope="col">Type</th>
+                <th scope="col">Active</th>
+                <th scope="col">Zones</th>
+                <th scope="col">Points</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in cartes %}
+                <tr data-geo-carte="{{ c.id }}" tabindex="0">
+                  <td>
+                    <a href="?onglet=cartes&carte={{ c.id }}">{{ c.display_name|default:c.name }}</a>
+                    <br>
+                    <a class="geo__petit"
+                       href="{% url 'admin:geodata_map_change' c.id %}"
+                       target="_blank"
+                       rel="noopener">fiche admin ↗</a>
+                  </td>
+                  <td>{{ c.map_type|default:"—" }}</td>
+                  <td>{{ c.is_active|yesno:"✅,—" }}</td>
+                  <td>{{ c.nb_zones }}</td>
+                  <td>{{ c.nb_points|default:"—" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% endif %}
+        <div class="geo__etat" data-geo-etat></div>
+        <div data-geo-resultat></div>
+      </section>
+    </div>
+  </div>
+  {% csrf_token %}
+  {{ config|json_script:"geo-config" }}
+{% endblock %}
+
+{% block extra_js %}
+  {% leaflet_js %}
+  <script src="{% static_v 'nitrates_admin/geo.js' %}"
+          data-onglet="{{ onglet }}"
+          defer></script>
+{% endblock %}

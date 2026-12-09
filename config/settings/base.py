@@ -536,6 +536,8 @@ LEAFLET_CONFIG = {
     "DEFAULT_ZOOM": 6,
     "MIN_ZOOM": 5,
     "MAX_ZOOM": 19,
+    # Attribution sans le drapeau ajoute par defaut par Leaflet 1.9.
+    "ATTRIBUTION_PREFIX": '<a href="https://leafletjs.com">Leaflet</a>',
 }
 
 ENVERGO_REFERENCE_LENGTH = 6

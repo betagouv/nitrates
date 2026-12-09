@@ -33,24 +33,29 @@
       min-height: 100vh;
     }
 
-    @media (prefers-color-scheme: dark) {
-      .kpi {
-        --bg: #12141a;
-        --surface: #1c1f26;
-        --line: #2e323c;
-        --grid: #262a33;
-        --ink: #f2f3f6;
-        --ink-2: #bcc1cc;
-        --ink-3: #959bab;
-        --accent: #8f8ff5;
-        --accent-soft: #23244a;
-        --c1: #3987e5;
-        --c3: #199e70;
-        --filtre: #4a4f5c;
-        --good: #4cc27f;
-        --bad: #f08a80;
-      }
+    .theme-sombre .kpi {
+      --bg: #12141a;
+      --surface: #1c1f26;
+      --line: #2e323c;
+      --grid: #262a33;
+      --ink: #f2f3f6;
+      --ink-2: #bcc1cc;
+      --ink-3: #959bab;
+      --accent: #8f8ff5;
+      --accent-soft: #23244a;
+      --c1: #3987e5;
+      --c3: #199e70;
+      --filtre: #4a4f5c;
+      --good: #4cc27f;
+      --bad: #f08a80;
     }
+
+    /* Texte sur l'accent violet clair du theme sombre : fonce, pas blanc. */
+    .theme-sombre .kpi-periodes a[aria-current="true"],
+    .theme-sombre .kpi-export {
+      color: #12141a;
+    }
+
 
     .kpi-wrap {
       max-width: 1120px;

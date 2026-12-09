@@ -22,8 +22,18 @@
   color: #fff;
 }
 
+/* Titre du site : blanc sur le bandeau (Django le met en --accent, bleu
+   sur bleu, illisible) (#719). */
+#site-name a:link,
+#site-name a:visited,
+#site-name a:hover {
+  color: #fff;
+  text-decoration: none;
+}
+
 .nitrates-brand-title {
   display: block;
+  letter-spacing: 0.01em;
   font-size: 1.15em;
   font-weight: 700;
   line-height: 1.1;
@@ -33,7 +43,7 @@
   display: block;
   font-size: 0.78em;
   font-weight: 400;
-  opacity: 0.85;
+  color: #cacafb;
   margin-top: 2px;
 }
 
@@ -51,39 +61,67 @@
    (sections sidebar "ANALYTICS / AUTHENTIFICATION / ..." et liens
    "Groupes / Avis / ..."). On bascule sur du blanc / bleu pale + on
    eclaircit le bleu link. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --primary: #99c4ff;
-    --secondary: #99c4ff;
-    --link-fg: #99c4ff;
-    --link-hover-color: #c8ddff;
-    --header-bg: #1a1a3a;
-    --header-link-color: #fff;
-    --header-color: #fff;
-    --button-bg: #1a1a3a;
-    --button-hover-bg: #2a2a5a;
-    --default-button-bg: #1a1a3a;
-    --default-button-hover-bg: #2a2a5a;
-  }
+.theme-sombre {
+  /* --primary sert de fond (titres des widgets, calendrier) : bleu fonce ;
+     les liens gardent un bleu pale (--link-fg). */
+  --primary: #2b4a8a;
+  --secondary: #2b4a8a;
+  --link-fg: #99c4ff;
+  --link-hover-color: #c8ddff;
+  --header-bg: #1a1a3a;
+  --header-link-color: #fff;
+  --header-color: #fff;
+  --button-bg: #1a1a3a;
+  --button-hover-bg: #2a2a5a;
+  --default-button-bg: #1a1a3a;
+  --default-button-hover-bg: #2a2a5a;
 
-  /* Les sections de la sidebar : background bleu Marianne sur fond noir
-     -> texte du libelle bleu (illisible). On force le texte en blanc. */
-  #nav-sidebar caption,
-  .module h2,
-  .module caption,
-  .module .section,
-  #content-related .module h2 {
-    color: #fff !important;
-    background: #1a1a3a !important;
-  }
+  /* Fil d'Ariane : Django le met en --primary (devenu bleu pale). */
+  --breadcrumbs-bg: #1a1a3a;
+  --breadcrumbs-fg: #c8ddff;
+  --breadcrumbs-link-fg: #fff;
+}
 
-  /* Liens des modèles dans la sidebar : eclaircis */
-  #nav-sidebar .current-model a,
-  #nav-sidebar table a {
-    color: #cfd6e4 !important;
-  }
+/* Les sections de la sidebar : background bleu Marianne sur fond noir
+   -> texte du libelle bleu (illisible). On force le texte en blanc. */
+.theme-sombre #nav-sidebar caption,
+.theme-sombre .module h2,
+.theme-sombre .module caption,
+.theme-sombre .module .section,
+.theme-sombre #content-related .module h2 {
+  color: #fff !important;
+  background: #1a1a3a !important;
+}
 
-  #nav-sidebar table a:hover {
-    color: #fff !important;
-  }
+/* Liens des modeles dans la sidebar : eclaircis */
+.theme-sombre #nav-sidebar .current-model a,
+.theme-sombre #nav-sidebar table a {
+  color: #cfd6e4 !important;
+}
+
+.theme-sombre #nav-sidebar table a:hover {
+  color: #fff !important;
+}
+
+/* Liste des arbres (#718) : boutons espaces, couche sous le nom. */
+.nitrates-actions-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+
+.nitrates-actions-ligne .button {
+  white-space: nowrap;
+  margin: 0;
+  padding: 3px 8px;
+  font-size: 0.75rem;
+}
+
+.nitrates-arbre-couche {
+  color: var(--body-quiet-color);
+}
+
+.model-decisiontree #result_list td,
+.model-decisiontree #result_list th {
+  white-space: normal;
 }

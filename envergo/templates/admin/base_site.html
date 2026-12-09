@@ -1,6 +1,6 @@
 {% extends "admin/base_site.html" %}
 
-{% load static onglet_tags %}
+{% load static onglet_tags nitrates_tags %}
 
 {% comment %}
 Onglets parlants (#701) : titre = l'objet ouvert (arbre, PC...) ou la liste,
@@ -12,6 +12,10 @@ favicon = icône du modèle + pastille de territoire (cf. nitrates/onglet.py).
 
 {% block extrahead %}
   {{ block.super }}
+  {% comment %}Dark mode (#720) : suit le bouton clair / sombre de l'admin Django.{% endcomment %}
+  <script src="{% static_v 'nitrates_admin/theme.js' %}"></script>
+  <link rel="stylesheet"
+        href="{% static_v 'nitrates_admin/theme_sombre.css' %}">
   {% onglet_admin as og %}
   {% onglet_meta onglet=og %}
 {% endblock %}
@@ -24,9 +28,10 @@ favicon = icône du modèle + pastille de territoire (cf. nitrates/onglet.py).
 
 {% block branding %}
   <div id="site-name">
-    <a href="{% url 'admin:index' %}">
+    <a href="{% url 'admin:index' %}"
+       title="Ministère de la Transition écologique (MTE) et ministère de l'Agriculture et de la Souveraineté alimentaire (MASA)">
       <span class="nitrates-brand-title">Simulateur nitrates</span>
-      <span class="nitrates-brand-subtitle">Administration · Min. Agriculture</span>
+      <span class="nitrates-brand-subtitle">Administration · MTE · MASA</span>
     </a>
   </div>
 {% endblock %}

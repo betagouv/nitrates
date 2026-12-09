@@ -1,0 +1,17 @@
+{% extends "admin/delete_selected_confirmation.html" %}
+
+{% load static nitrates_tags admin_nav_tags %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet"
+        href="{% static_v 'nitrates_admin/pc_comparaison.css' %}">
+{% endblock %}
+
+{% block content %}
+  {% if not perms_lacking and not protected %}
+    {% arbres_touches_par_suppression queryset as touches %}
+    {% include "admin/nitrates/codeprescription/_suppression_arbres.html" %}
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

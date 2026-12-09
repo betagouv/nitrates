@@ -432,52 +432,49 @@
       animation: matrice-flash 1.2s ease-out;
     }
 
-    @media (prefers-color-scheme: dark) {
+    .theme-sombre .matrice-form,
+    .theme-sombre .matrice-detail td {
+      background: #262a33;
+      border-color: #3a4050;
+    }
 
-      .matrice-form,
-      .matrice-detail td {
-        background: #262a33;
-        border-color: #3a4050;
-      }
+    .theme-sombre .matrice-form select,
+    .theme-sombre .matrice-form input[type="text"],
+    .theme-sombre .matrice-toggle button {
+      background: #1e1e1e;
+      color: #e8e8e8;
+    }
 
-      .matrice-form select,
-      .matrice-form input[type="text"],
-      .matrice-toggle button {
-        background: #1e1e1e;
-        color: #e8e8e8;
-      }
+    .theme-sombre .matrice-toggle button.actif {
+      background: #1f4789;
+      color: #fff;
+    }
 
-      .matrice-toggle button.actif {
-        background: #1f4789;
-        color: #fff;
-      }
+    .theme-sombre .matrice-barre {
+      background: #3d5233;
+      outline-color: #444;
+    }
 
-      .matrice-barre {
-        background: #3d5233;
-        outline-color: #444;
-      }
+    .theme-sombre .matrice-barre--grise {
+      background: #3a3a3a;
+    }
 
-      .matrice-barre--grise {
-        background: #3a3a3a;
-      }
+    .theme-sombre .matrice-mois span {
+      color: #aaa;
+      border-color: #3a4050;
+    }
 
-      .matrice-mois span {
-        color: #aaa;
-        border-color: #3a4050;
-      }
+    .theme-sombre .matrice-detail .matrice-pc-texte {
+      color: #ccc;
+    }
 
-      .matrice-detail .matrice-pc-texte {
-        color: #ccc;
-      }
+    .theme-sombre .matrice-badge {
+      background: #3a4050;
+      color: #ccc;
+    }
 
-      .matrice-badge {
-        background: #3a4050;
-        color: #ccc;
-      }
-
-      .matrice-legende {
-        color: #bbb;
-      }
+    .theme-sombre .matrice-legende {
+      color: #bbb;
     }
   </style>
 {% endblock %}

@@ -24,6 +24,10 @@ import os
 SIMILARITE_FORTE = 0.85
 SIMILARITE_MODIF = 0.4
 BORD_COMMUN = 12
+# Texte court garde en entier, avec un ajout au debut, au milieu ou a la fin
+# (« Le plafond » -> « Le plafond TEST ») : la meme ligne, quelle que soit la
+# longueur de l'ajout.
+TEXTE_GARDE_MIN = 4
 # Marqueurs de fermeture : jamais affichés ni appariés en modification.
 MARQUEURS = ("/liste", "/volet")
 
@@ -200,6 +204,11 @@ def _texte_brut(u):
 def _meme_phrase(a, b):
     """Deux unités de même genre : versions d'une même phrase ?"""
     ta, tb = _texte_brut(a), _texte_brut(b)
+    debut = len(os.path.commonprefix([ta, tb]))
+    fin = len(os.path.commonprefix([ta[::-1], tb[::-1]]))
+    court = min(len(ta.strip()), len(tb.strip()))
+    if court >= TEXTE_GARDE_MIN and debut + fin >= min(len(ta), len(tb)):
+        return True
     ratio = difflib.SequenceMatcher(
         None, _texte_comparable(a), _texte_comparable(b)
     ).ratio()
@@ -207,8 +216,6 @@ def _meme_phrase(a, b):
         return True
     if ratio < SIMILARITE_MODIF:
         return False
-    debut = len(os.path.commonprefix([ta, tb]))
-    fin = len(os.path.commonprefix([ta[::-1], tb[::-1]]))
     return max(debut, fin) >= BORD_COMMUN
 
 

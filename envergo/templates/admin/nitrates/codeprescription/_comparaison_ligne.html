@@ -1,0 +1,20 @@
+<div class="pc-diff__ligne pc-diff__ligne--{{ lg.genre }}">
+  {% with c=lg.gauche %}
+    <div class="pc-diff__case{% if not c %} pc-diff__case--vide{% endif %}">
+      {% if c %}
+        <div class="pc-diff__texte pc-diff__texte--{{ c.genre }}"
+             style="--profondeur: {{ c.profondeur }};
+                    --niveau: {{ c.niveau }}">{{ c.html }}</div>
+      {% endif %}
+    </div>
+  {% endwith %}
+  {% with c=lg.droite %}
+    <div class="pc-diff__case{% if not c %} pc-diff__case--vide{% endif %}">
+      {% if c %}
+        <div class="pc-diff__texte pc-diff__texte--{{ c.genre }}"
+             style="--profondeur: {{ c.profondeur }};
+                    --niveau: {{ c.niveau }}">{{ c.html }}</div>
+      {% endif %}
+    </div>
+  {% endwith %}
+</div>

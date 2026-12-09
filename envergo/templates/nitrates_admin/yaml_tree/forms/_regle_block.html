@@ -27,7 +27,7 @@
     </span>
     <code class="yaml-tree__id" title="Identifiant technique">{{ regle.id }}</code>
     {% if regle.code_prescription %}
-      <span class="yaml-tree__pc"><code>{{ regle.code_prescription }}</code></span>
+      <span class="yaml-tree__pc"><code>{{ regle.code_prescription|liens_pc }}</code></span>
     {% endif %}
     {% if regle.note %}<span class="yaml-tree__note">{{ regle.note }}</span>{% endif %}
 
@@ -49,7 +49,7 @@
             {% comment %}#729 : prescription(s) limitee(s) a cette periode.{% endcomment %}
             {% for cp in p|codes_pc_periode %}
               <span class="yaml-tree__periode-pc"
-                    title="Prescription appliquée à cette période seulement"><code>{{ cp }}</code></span>
+                    title="Prescription appliquée à cette période seulement"><code>{{ cp|lien_pc }}</code></span>
             {% endfor %}
             {% if p.masque %}
               <span class="yaml-tree__periode-flag"

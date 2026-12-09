@@ -1,0 +1,51 @@
+{% comment %}
+Comparaison de deux PC cote a cote (#714), cf. nitrates/comparaison_pc.py.
+A gauche la PC ouverte (modifications en cours comprises), a droite l'autre
+PC en lecture seule.
+{% endcomment %}
+<div class="pc-diff" data-pc-diff>
+  <div class="pc-diff__entete">
+    <div class="pc-diff__col-titre">
+      <strong>{{ a.identifiant|upper }}</strong>
+      {% if en_cours %}
+        <span class="pc-diff__badge">avec vos modifications non enregistrées</span>
+      {% else %}
+        <span class="pc-diff__badge">version enregistrée</span>
+      {% endif %}
+    </div>
+    <div class="pc-diff__col-titre">
+      <strong>{{ b.identifiant|upper }}</strong>
+      <span class="pc-diff__badge pc-diff__badge--lecture">lecture seule</span>
+      <a href="{% url 'admin:nitrates_codeprescription_change' b.pk %}"
+         target="_blank"
+         rel="noopener">ouvrir sa fiche ↗</a>
+    </div>
+  </div>
+  <p class="pc-diff__resume">
+    {% if resume.identiques %}
+      Contenus identiques.
+    {% else %}
+      {{ resume.modif }} ligne{{ resume.modif|pluralize }} modifiée{{ resume.modif|pluralize }},
+      {{ resume.retrait }} seulement à gauche,
+      {{ resume.ajout }} seulement à droite.
+    {% endif %}
+  </p>
+  <div class="pc-diff__corps">
+    {% for groupe in groupes %}
+      {% if groupe.pli %}
+        <details class="pc-diff__pli">
+          <summary>
+            {{ groupe.lignes|length }} ligne{{ groupe.lignes|length|pluralize }} identique{{ groupe.lignes|length|pluralize }}
+          </summary>
+          {% for lg in groupe.lignes %}
+            {% include "admin/nitrates/codeprescription/_comparaison_ligne.html" %}
+          {% endfor %}
+        </details>
+      {% else %}
+        {% for lg in groupe.lignes %}
+          {% include "admin/nitrates/codeprescription/_comparaison_ligne.html" %}
+        {% endfor %}
+      {% endif %}
+    {% endfor %}
+  </div>
+</div>

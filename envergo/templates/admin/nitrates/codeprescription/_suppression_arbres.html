@@ -1,0 +1,46 @@
+{% comment %}
+Confirmation de suppression de PC (#715) : arbres et feuilles d'ou la PC sera
+retiree a la suppression (cf. yaml_admin/suppression_pc.py).
+{% endcomment %}
+{% load nitrates_tags %}
+
+{% if touches %}
+  <section class="pc-suppression"
+           role="alertdialog"
+           aria-labelledby="pc-suppression-titre">
+    <h2 id="pc-suppression-titre">⚠️ Cette suppression va aussi modifier des arbres</h2>
+    <p>
+      La PC est citée dans les arbres ci-dessous. En confirmant, elle en sera retirée
+      automatiquement (une révision par arbre, annulable depuis l'historique de l'éditeur).
+      Les arbres archivés ne sont pas modifiés.
+    </p>
+    {% for t in touches %}
+      {% if touches|length > 1 %}<h3>{{ t.pc.identifiant|upper }}</h3>{% endif %}
+      {% for a in t.arbres %}
+        <details class="pc-suppression__arbre" open>
+          <summary>
+            <strong>{{ a.arbre.name }}</strong>
+            ({{ a.arbre.get_status_display|lower }}
+            {% if a.arbre.region_code %}, {{ a.arbre.region_code|libelle_region }}{% endif %}
+            , arbre #{{ a.arbre.pk }}) :
+            {{ a.emplacements|length }} endroit{{ a.emplacements|length|pluralize }}
+          </summary>
+          <ul>
+            {% for e in a.emplacements %}
+              <li>
+                {% if e.regle_id %}
+                  feuille <a href="{{ e.url_editeur }}" target="_blank" rel="noopener"><code>{{ e.regle_id }}</code></a>
+                  {% if e.libelles %}<span class="pc-suppression__chemin">({{ e.libelles|join:" › " }})</span>{% endif %}
+                {% else %}
+                  branche <a href="{{ e.url_editeur }}" target="_blank" rel="noopener"><code>{{ e.branche }}</code></a>
+                {% endif %}
+                : {{ e.quoi }} <code>{{ e.avant|join:", " }}</code>
+                {% if e.note %}<em>({{ e.note }})</em>{% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </details>
+      {% endfor %}
+    {% endfor %}
+  </section>
+{% endif %}

@@ -334,7 +334,18 @@
       tunes: ["indent"],
       data: { blocks: dsfrToEditor(initial.blocs || []) },
       placeholder: "Rédigez le contenu…",
+      // Comparaison avec une autre PC (#714) : previent qu'il y a du nouveau.
+      onChange: function () {
+        textarea.dispatchEvent(new CustomEvent("cr:change", { bubbles: true }));
+      },
     });
+
+    // Lecture du contenu en cours, sans enregistrer (comparaison #714).
+    textarea.crLireBlocs = function () {
+      return editor.save().then(function (data) {
+        return editorToDsfr(data.blocks || []);
+      });
+    };
 
     const form = textarea.closest("form");
     if (form) {
