@@ -1,14 +1,19 @@
-/* #284 / #435 / #518 — Encart « Donnez votre avis ».
+/* #284 / #435 / #518 / #722 — Encart « Donnez votre avis ».
  *
  * L'encart (note + commentaire, puis proposition bêta-testeur) est présent sur
  * toutes les pages (fragment _retours.html) :
  *   - ouverture MANUELLE par le bouton flottant « Donnez votre avis »,
  *     à tout moment, autant de fois que voulu (on peut redonner son avis) ;
- *   - ouverture AUTOMATIQUE une seule fois par visiteur, à la fin de la
- *     première simulation (page résultat, marqueur [data-nitrates-fin-
- *     simulation]). S'il la ferme, on ne redemande plus (flag localStorage).
- *     Déclencheurs repris de #435 : intention de sortie au curseur (desktop),
- *     sinon inactivité prolongée (pas de clic), jamais onglet masqué.
+ *   - ouverture AUTOMATIQUE une fois par « visite », à la fin d'une
+ *     simulation (page résultat, marqueur [data-nitrates-fin-simulation]).
+ *     #722 : une visite = 6 h. L'horodatage de la dernière sollicitation
+ *     (auto ou clic sur le bouton) est gardé en localStorage ; passé 6 h,
+ *     l'encart revient, que la personne ait déjà donné un avis ou fermé.
+ *     Déclencheurs : intention de sortie au curseur (desktop, après 5 s),
+ *     sinon 10 s de page visible après le résultat (onglet masqué : pause).
+ *   - mesure (#722) : « armé » (l'encart peut s'ouvrir seul sur cette page)
+ *     et « affiché » (auto / manuel) partent vers /api/mesure-avis/ pour le
+ *     tableau KPI, et vers Matomo (catégorie « Avis »).
  *   - la proposition « devenir bêta-testeur » n'est faite qu'une fois par
  *     session (sessionStorage), et plus du tout une fois l'email laissé.
  *
@@ -19,10 +24,13 @@
 (function () {
   "use strict";
 
-  var STORAGE_KEY = "nitrates_feedback_v1"; // presence = demande auto deja faite
+  // #722 : horodatage (ms) de la derniere sollicitation. Nouvelle cle : les
+  // flags v1 (permanents) sont ignores, tout le monde est resollicite.
+  var STORAGE_KEY = "nitrates_feedback_v2";
+  var TTL_SOLLICITATION_MS = 6 * 3600 * 1000; // une « visite » = 6 h
   var BETA_SESSION_KEY = "nitrates_beta_propose"; // proposition faite cette session
   var BETA_INSCRIT_KEY = "nitrates_beta_inscrit"; // email laisse : plus de proposition
-  var DELAI_INACTION_MS = 45000; // fallback : 45 s sans clic sur le resultat
+  var DELAI_AFFICHAGE_MS = 10000; // 10 s de page visible apres le resultat
   var DELAI_ARMEMENT_MS = 5000; // temps de lecture mini avant d'armer l'exit intent
 
   function lire(stockage, cle) {
@@ -42,7 +50,23 @@
   }
 
   function dejaDemande() {
-    return !!lire("localStorage", STORAGE_KEY);
+    var quand = parseInt(lire("localStorage", STORAGE_KEY) || "", 10);
+    if (!quand) return false;
+    var age = Date.now() - quand;
+    return age >= 0 && age < TTL_SOLLICITATION_MS;
+  }
+
+  function marquerDemande() {
+    ecrire("localStorage", STORAGE_KEY, String(Date.now()));
+  }
+
+  // Relire window._paq a chaque envoi (matomo.js le remplace une fois
+  // charge, cf. nitrates_analytics.js).
+  function matomo(action, nom, valeur) {
+    var evt = ["trackEvent", "Avis", action];
+    if (nom !== undefined) evt.push(nom);
+    if (valeur !== undefined) evt.push(valeur);
+    (window._paq = window._paq || []).push(evt);
   }
 
   // Le cookie `csrftoken` est HttpOnly (#265) : on lit le jeton dans le champ
@@ -67,6 +91,28 @@
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
     });
+  }
+
+  // #722 : armement / affichage de l'encart, pour le tableau KPI. keepalive :
+  // l'appel part meme si la personne quitte la page juste apres.
+  function mesurer(evenement, mode) {
+    matomo(evenement === "arme" ? "EncartArme" : "EncartAffiche", mode);
+    try {
+      fetch("/api/mesure-avis/", {
+        method: "POST",
+        credentials: "same-origin",
+        keepalive: true,
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": getCsrfToken(),
+        },
+        body: JSON.stringify({ evenement: evenement, mode: mode }),
+      }).catch(function () {
+        /* mesure best-effort */
+      });
+    } catch (e) {
+      /* fetch indisponible : tant pis pour la mesure */
+    }
   }
 
   function init() {
@@ -139,7 +185,8 @@
       voletMerci.hidden = true;
     }
 
-    function montrer() {
+    function montrer(mode) {
+      mesurer("affiche", mode);
       ouvert = true;
       root.hidden = false;
       if (toggle) toggle.setAttribute("aria-expanded", "true");
@@ -160,9 +207,9 @@
     // Ouverture manuelle : formulaire vierge, focus sur la premiere etoile.
     function ouvrirManuel() {
       reinitialiser();
-      montrer();
-      // Avis donne : plus besoin de le demander automatiquement.
-      ecrire("localStorage", STORAGE_KEY, "manuel");
+      montrer("manuel");
+      // Deja sollicite (de son fait) : pas d'ouverture auto avant 6 h.
+      marquerDemande();
       if (stars[0]) stars[0].focus();
     }
 
@@ -208,6 +255,7 @@
       })
         .then(function (data) {
           retourId = data.id;
+          matomo("AvisEnvoye", silencieux ? "fermeture" : "envoi", noteChoisie);
           if (silencieux) return;
           voletNote.hidden = true;
           if (proposerBeta()) {
@@ -253,7 +301,7 @@
         });
     });
 
-    // ── Ouverture automatique : fin de la premiere simulation, une fois ─────
+    // ── Ouverture automatique : fin de simulation, une fois par 6 h ─────────
     // #273 : la fin de simulation peut arriver sans rechargement (soumission
     // htmx) -> on (re)tente d'armer a chaque nitrates:rendu-remplace ; une
     // seule fois par page.
@@ -263,6 +311,7 @@
       if (!document.querySelector("[data-nitrates-fin-simulation]")) return;
       if (dejaDemande()) return;
       armee = true;
+      mesurer("arme", "auto");
 
       // Anti-collision (#435) : cartes de definition et drawer conditions
       // partagent le bord droit. On n'ouvre pas tant qu'ils sont affiches, et
@@ -284,9 +333,9 @@
           return;
         }
         autoFaite = true;
-        ecrire("localStorage", STORAGE_KEY, "auto"); // une fois et une seule
+        marquerDemande(); // plus d'ouverture auto avant 6 h
         reinitialiser();
-        montrer(); // non modal : pas de vol de focus
+        montrer("auto"); // non modal : pas de vol de focus
       }
 
       window.setInterval(function () {
@@ -309,38 +358,26 @@
         ouvrirAuto();
       });
 
-      // Declencheur 2 (fallback, mobile) : DELAI_INACTION_MS sans clic. Le
-      // compteur tourne en temps reel ; onglet masque -> on attend le retour.
-      var echeance = Date.now() + DELAI_INACTION_MS;
-      document.addEventListener(
-        "click",
-        function () {
-          if (autoFaite || ouvert) return;
-          echeance = Date.now() + DELAI_INACTION_MS;
-        },
-        true
-      );
+      // Declencheur 2 (#722) : DELAI_AFFICHAGE_MS de page VISIBLE depuis
+      // l'armement, que la personne clique ou non (on veut qu'il s'affiche).
+      // Onglet masque : le compteur s'arrete et reprend au retour.
+      var visibleMs = 0;
+      var dernierTic = Date.now();
       var pollTimer = window.setInterval(function () {
-        if (autoFaite || dejaDemande()) {
+        var maintenant = Date.now();
+        if (document.visibilityState === "visible") {
+          visibleMs += maintenant - dernierTic;
+        }
+        dernierTic = maintenant;
+        if (autoFaite || ouvert) {
           window.clearInterval(pollTimer);
           return;
         }
-        if (Date.now() >= echeance && document.visibilityState === "visible") {
+        if (visibleMs >= DELAI_AFFICHAGE_MS) {
           window.clearInterval(pollTimer);
           ouvrirAuto();
         }
-      }, 1000);
-      document.addEventListener("visibilitychange", function () {
-        if (
-          document.visibilityState === "visible" &&
-          !autoFaite &&
-          !dejaDemande() &&
-          Date.now() >= echeance
-        ) {
-          window.clearInterval(pollTimer);
-          ouvrirAuto();
-        }
-      });
+      }, 250);
     }
 
     armerOuvertureAuto();

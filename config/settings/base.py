@@ -259,6 +259,13 @@ REMPART = {
             "rules": [
                 # Formulaire de retour : seul POST public du simulateur.
                 {"path": "/api/retour/", "method": "POST", "key": "ip", "rate": "10/m"},
+                # Mesure de l'encart d'avis (#722) : 2 POST au plus par page.
+                {
+                    "path": "/api/mesure-avis/",
+                    "method": "POST",
+                    "key": "ip",
+                    "rate": "30/m",
+                },
                 # Connexion ProConnect (admin).
                 {"path": "/oidc/", "key": "ip", "rate": "30/m"},
                 # Couches cartographiques, les plus coûteuses côté Postgres.
@@ -305,7 +312,8 @@ REMPART = {
             "crs_default_mode": "shadow",
             "crs_version": "v4.30.0",
         },
-        # Couche positive : contrat déclaré sur /api/retour/ (views_retour).
+        # Couche positive : contrats déclarés sur /api/retour/ (views_retour)
+        # et /api/mesure-avis/ (views_mesure_avis).
         "meurtriere": {"mode": "shadow", "schema_mode": "shadow"},
         "reputation": {
             "mode": "shadow",

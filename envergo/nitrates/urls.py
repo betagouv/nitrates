@@ -82,6 +82,7 @@ from envergo.nitrates.views_admin_yaml_edit import (
 from envergo.nitrates.views_contenu_rich_preview import ContenuRichPreviewView
 from envergo.nitrates.views_kit_media import KitMediaView
 from envergo.nitrates.views_mcp import IconeMcpView, ImageMcpView, McpView
+from envergo.nitrates.views_mesure_avis import MesureAvisView
 from envergo.nitrates.views_retour import RetourUtilisateurCreateView
 from envergo.nitrates.views_seo import llms_txt, robots_txt, sitemap_xml
 from envergo.nitrates.views_stats import StatsView
@@ -149,6 +150,12 @@ urlpatterns = [
         "api/retour/",
         RetourUtilisateurCreateView.as_view(),
         name="nitrates_retour",
+    ),
+    # #722 : armement / affichage de l'encart d'avis, pour le tableau KPI.
+    path(
+        "api/mesure-avis/",
+        MesureAvisView.as_view(),
+        name="nitrates_mesure_avis",
     ),
     # Serveur MCP pour les assistants conversationnels (POC, flag NITRATES_MCP).
     # Les deux formes : un client MCP ne suit pas la redirection APPEND_SLASH

@@ -178,6 +178,10 @@ class RequireLoginEverywhere:
             # rate-limit + CSRF ; aucune donnee sensible n'y transite.
             if path == "/api/retour/":
                 return True
+            # Mesure de l'encart d'avis (#722) : meme situation, meme garde
+            # (rate-limit + CSRF), seulement un evenement et un mode.
+            if path == "/api/mesure-avis/":
+                return True
         return False
 
     def __call__(self, request):

@@ -2,7 +2,8 @@
 
 Une ligne par événement vu côté serveur sur le simulateur public (`/`) :
 visite, point placé sur la carte (département ouvert ou fermé), page de
-résultat. Sert au tableau de bord KPI de l'admin, à la place des exports
+résultat, et (#722) armement / affichage de l'encart « Donnez votre avis »
+(posté par le navigateur, cf. views_mesure_avis). Sert au tableau de bord KPI de l'admin, à la place des exports
 Matomo et des logs router (Matomo ne voit qu'une partie des simulations).
 
 Pas d'IP en clair : `visiteur` est un HMAC-SHA256 de l'IP (IPv6 ramenée à son
@@ -20,6 +21,13 @@ class MesureUsage(models.Model):
         VISITE = "visite", "Visite du simulateur"
         LOCALISATION = "localisation", "Point placé sur la carte"
         RESULTAT = "resultat", "Page de résultat"
+        # #722 : encart d'avis. ARME = le visiteur pouvait recevoir l'encart
+        # automatique sur cette page de résultat (pas déjà sollicité dans les
+        # 6 h) ; AFFICHE = l'encart s'est réellement affiché (`source` vaut
+        # "auto" ou "manuel"). ARME sans AFFICHE dans une visite = parti
+        # avant le déclenchement.
+        AVIS_ARME = "avis_arme", "Encart d'avis armé"
+        AVIS_AFFICHE = "avis_affiche", "Encart d'avis affiché"
 
     evenement = models.CharField(max_length=20, choices=Evenement.choices)
     quand = models.DateTimeField(auto_now_add=True, db_index=True)
@@ -44,6 +52,7 @@ class MesureUsage(models.Model):
     simulation = models.CharField(max_length=16, blank=True)
     qc_en_attente = models.BooleanField(null=True)
     # Visite : d'ou vient le visiteur (utm_source, sinon site referent).
+    # Encart d'avis (#722) : mode d'ouverture, "auto" ou "manuel".
     source = models.CharField(max_length=100, blank=True)
     # Équipe (compte staff connecté ou IP de test configurée) : gardé pour
     # contrôle, exclu des chiffres par défaut.
