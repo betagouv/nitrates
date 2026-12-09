@@ -16,7 +16,10 @@ from urllib.parse import urlencode
 from django.utils.text import slugify
 
 from envergo.nitrates.constants import SCOPE_NATIONAL, SCOPE_ZAR
-from envergo.nitrates.yaml_tree.parcours import normaliser_codes_prescription
+from envergo.nitrates.yaml_tree.parcours import (
+    codes_prescription_periode,
+    normaliser_codes_prescription,
+)
 from envergo.nitrates.yaml_tree.prescriptions import resoudre_codes_prescription
 
 URL_EDITEUR = "/admin/nitrates/arbre-decision/"
@@ -69,8 +72,7 @@ def _indexer(noeud: dict, chemin: tuple, noeuds: dict, regles: dict) -> None:
             regles[branche["regle"].get("id")] = (branche, noeud, ici)
 
 
-def _codes(regle: dict, patches: tuple) -> list[str]:
-    codes = normaliser_codes_prescription(regle.get("code_prescription"))
+def _patcher(codes: list[str], patches: tuple) -> list[str]:
     # Meme ordre que le moteur : le renvoi le plus proche de la feuille
     # s'applique en premier.
     for patch in reversed(patches):
@@ -80,12 +82,30 @@ def _codes(regle: dict, patches: tuple) -> list[str]:
     return codes
 
 
+def _codes(regle: dict, patches: tuple) -> list[str]:
+    return _patcher(
+        normaliser_codes_prescription(regle.get("code_prescription")), patches
+    )
+
+
+def _codes_periodes(regle: dict, patches: tuple) -> list[list[str]]:
+    """Prescriptions limitees a une periode (#729) : un groupe de codes par
+    periode qui en porte, apres patch."""
+    groupes = []
+    for periode in regle.get("periodes") or []:
+        codes = codes_prescription_periode(periode)
+        if codes:
+            groupes.append(_patcher(codes, patches))
+    return groupes
+
+
 def situations(contenu: dict, arbres_cibles: dict | None = None):
     """Toutes les situations terminales d'un arbre : une par feuille
     atteinte, renvoi_vers suivis (avec leur patch de codes).
 
     Chaque situation : libelles (chemin lisible, racine omise), regle
-    (dict), codes (apres patch), via_renvoi, chemin_ids (emplacement physique
+    (dict), codes (apres patch), codes_periodes (prescriptions limitees a une
+    periode, un groupe par periode), via_renvoi, chemin_ids (emplacement physique
     de la regle, pour l'editeur), parent (noeud qui porte la branche), valeur
     (de la branche), arbre (None = cet arbre ; sinon le DecisionTree cible
     d'un renvoi_arbre + noeud_cible, ou se trouve la feuille), renvois
@@ -116,6 +136,7 @@ def situations(contenu: dict, arbres_cibles: dict | None = None):
             "libelles": libelles,
             "regle": regle,
             "codes": _codes(regle, patches),
+            "codes_periodes": _codes_periodes(regle, patches),
             "via_renvoi": bool(renvois),
             "chemin_ids": chemin_parent,
             "parent": parent,
@@ -310,10 +331,16 @@ def feuilles_ou_apparait(pc) -> list[dict]:
         feuilles = []
         cibles = nationaux if tree.scope != SCOPE_NATIONAL else None
         for situation in situations(tree.contenu, cibles):
-            codes = situation["codes"]
+            # Prescriptions de la regle, puis celles limitees a une periode
+            # (#729) : resolues groupe par groupe, comme le moteur.
+            groupes = [situation["codes"]] + situation.get("codes_periodes", [])
+            codes = []
+            affichees = []
+            for groupe in groupes:
+                codes += [c for c in groupe if c not in codes]
+                affichees += resoudre_codes_prescription(groupe, ref, region, en_zar)
             if not codes:
                 continue
-            affichees = resoudre_codes_prescription(codes, ref, region, en_zar)
             if pc.identifiant not in affichees:
                 continue
             regle = situation["regle"]

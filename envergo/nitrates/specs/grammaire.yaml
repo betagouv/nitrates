@@ -204,6 +204,47 @@ exemple_regle_periodes_mixtes:
     note: "note_5"
 
 
+# ── Prescription limitée à une période (#729) ───────────────────────────────
+# Le `code_prescription` de la règle vaut pour TOUTES ses périodes
+# d'autorisation sous condition : c'est le comportement historique, rien ne
+# change tant qu'on ne s'en sert pas.
+#
+# Quand une règle a plusieurs périodes sous condition qui n'obéissent pas aux
+# mêmes prescriptions, une période peut porter son propre `code_prescription`
+# (scalaire ou liste, comme sur la règle). La prescription ne s'affiche alors
+# que pour cette période : le simulateur pose un lien « Voir les conditions
+# d'épandage spécifiques pour cette période » sous la période concernée, et le
+# tiroir ne montre que ce qui s'applique à elle.
+#
+# Règles (validator) :
+#   - seulement sur une période dont le régime est autorisation_sous_condition
+#     (régime de la période, ou type de la règle à défaut) ;
+#   - pas une PC plafond (un plafond se pose sur la règle) ;
+#   - pas une PC déjà posée sur la règle (elle vaut déjà partout) ;
+#   - PC de base, jamais une déclinaison géographique (comme sur la règle).
+# Les deux niveaux se combinent : une PC sur la règle (lien commun « pour ces
+# périodes ») et une PC sur une période (lien sous cette période).
+# Les patches de renvoi (`patch.code_prescription`) et les `remplacer_pc` des
+# post-traitements s'appliquent aussi aux prescriptions de période.
+
+exemple_regle_pc_par_periode:
+  regle:
+    id: "r_exemple_deux_periodes_sous_condition"
+    type: "mixte"
+    periodes:
+      - du: "01/07"
+        au: "31/08"
+        regime: "autorisation_sous_condition"
+        code_prescription: "pc_exemple_ete"
+      - du: "01/09"
+        au: "31/01"
+        regime: "interdiction"
+      - du: "01/02"
+        au: "28/02"
+        regime: "autorisation_sous_condition"
+        code_prescription: "pc_exemple_hiver"
+
+
 # ── Type "autorisation_sous_condition" ───────────────────────────────────────
 
 exemple_regle_autorisation:

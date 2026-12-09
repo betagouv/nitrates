@@ -34,9 +34,11 @@ from envergo.nitrates.yaml_tree import (
     Resultat,
     appliquer_post_traitements,
     parcours,
+    resoudre_codes_periodes,
     resoudre_codes_prescription,
     select_active_trees,
 )
+from envergo.nitrates.yaml_tree.parcours import codes_prescription_periode
 
 TOTAL_JOURS = 365
 
@@ -885,8 +887,26 @@ def construire_matrice(
                     region_code=region_code,
                     en_zar=en_zar,
                 )
-                tous_plafonds = bool(codes) and all(
-                    _est_plafond(c, referentiel_pc) for c in codes
+                # Prescriptions limitees a une periode (#729) : meme
+                # resolution, periode par periode ; elles s'affichent avec
+                # les dates de leur periode.
+                periodes_resolues = resoudre_codes_periodes(
+                    res.periodes,
+                    codes,
+                    referentiel_pc,
+                    region_code=region_code,
+                    en_zar=en_zar,
+                )
+                pc_periodes: dict[str, list[str]] = {}
+                for p in periodes_resolues or []:
+                    for code in codes_prescription_periode(p):
+                        pc_periodes.setdefault(code, []).append(
+                            f"{p.get('du')} → {p.get('au')}"
+                        )
+                tous_plafonds = (
+                    bool(codes)
+                    and not pc_periodes
+                    and all(_est_plafond(c, referentiel_pc) for c in codes)
                 )
                 for code in codes:
                     data = referentiel_pc.get(code) or {}
@@ -895,8 +915,17 @@ def construire_matrice(
                         cellule.plafonds.append(entry)
                     else:
                         cellule.pcs.append(entry)
+                for code, dates_periodes in pc_periodes.items():
+                    data = referentiel_pc.get(code) or {}
+                    cellule.pcs.append(
+                        {
+                            "code": code,
+                            **(data if isinstance(data, dict) else {}),
+                            "periodes": dates_periodes,
+                        }
+                    )
 
-                periodes = list(res.periodes or [])
+                periodes = list(periodes_resolues or [])
                 # Même synthèse que le calendrier statique : une règle ASC /
                 # plafonnement SANS période = sous condition toute l'année.
                 if not periodes and res.type in (

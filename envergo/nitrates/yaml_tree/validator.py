@@ -20,7 +20,10 @@ from jsonschema import Draft202012Validator
 
 from envergo.nitrates.yaml_tree.condition import validate_condition
 from envergo.nitrates.yaml_tree.expression import valider_expression
-from envergo.nitrates.yaml_tree.parcours import normaliser_codes_prescription
+from envergo.nitrates.yaml_tree.parcours import (
+    codes_prescription_periode,
+    normaliser_codes_prescription,
+)
 from envergo.nitrates.yaml_tree.post_traitements import valider_post_traitements
 from envergo.nitrates.yaml_tree.rappels_dates import valider_rappels_dates
 from envergo.nitrates.yaml_tree.schema import ARBRE_SCHEMA
@@ -87,6 +90,7 @@ def validate_arbre(
     errors.extend(_check_champ_type_fertilisant(arbre))
     errors.extend(_check_regimes_coherents(arbre))
     errors.extend(_check_regime_mixte(arbre))
+    errors.extend(_check_pc_periodes(arbre))
     errors.extend(_check_calculatrice(arbre))
     errors.extend(_check_catalogue_parametre(arbre))
     errors.extend(
@@ -137,10 +141,14 @@ def _referentiels_depuis_orm() -> dict:
         # `variante_de` remonte pour que le check de reference refuse une
         # declinaison geographique dans une feuille (#147) : les arbres ne
         # referencent que des PC de base, la geo est resolue par le moteur.
+        # `plafond` remonte pour refuser une PC plafond sur une periode (#729).
         codes = {
-            ident: ({"variante_de": base} if base else {})
-            for ident, base in CodePrescription.objects.values_list(
-                "identifiant", "variante_de__identifiant"
+            ident: {
+                **({"variante_de": base} if base else {}),
+                **({"plafond": True} if plafond else {}),
+            }
+            for ident, base, plafond in CodePrescription.objects.values_list(
+                "identifiant", "variante_de__identifiant", "plafond"
             )
         }
         notes = dict.fromkeys(
@@ -447,6 +455,65 @@ def _check_regimes_coherents(arbre: dict) -> list[str]:
                     f"Si l'intention est d'avoir un regime mixte, declarer "
                     f"type='mixte' au niveau regle."
                 )
+    return errors
+
+
+# ─── Prescription posee sur une periode (#729) ──────────────────────────────
+
+
+def erreurs_pc_periodes(regle: dict) -> list[tuple[int, str]]:
+    """Erreurs de forme des prescriptions posees sur les periodes d'une regle :
+    liste de (index de la periode, message). Sans referentiel : l'existence
+    des codes est verifiee par `_check_references_referentiels`.
+
+    Une prescription posee sur une periode ne vaut que pour elle. Elle n'a de
+    sens que sur une periode d'autorisation sous condition (c'est la qu'elle
+    s'affiche), et ne doit pas repeter une prescription de la regle, qui vaut
+    deja pour toutes ses periodes sous condition."""
+    if not isinstance(regle, dict):
+        return []
+    erreurs: list[tuple[int, str]] = []
+    codes_regle = set(normaliser_codes_prescription(regle.get("code_prescription")))
+    rtype = regle.get("type")
+    for i, periode in enumerate(regle.get("periodes") or []):
+        codes = codes_prescription_periode(periode)
+        if not codes:
+            continue
+        regime = periode.get("regime") or rtype
+        if regime != "autorisation_sous_condition":
+            erreurs.append(
+                (
+                    i,
+                    f"une prescription ne se pose que sur une période "
+                    f"d'autorisation sous condition (régime de la période : "
+                    f"{regime or 'non renseigné'})",
+                )
+            )
+        vus: set[str] = set()
+        for code in codes:
+            if code in vus:
+                erreurs.append((i, f"code_prescription '{code}' en doublon"))
+            vus.add(code)
+            if code in codes_regle:
+                erreurs.append(
+                    (
+                        i,
+                        f"code_prescription '{code}' est déjà posé sur la règle, "
+                        f"il vaut pour toutes ses périodes sous condition",
+                    )
+                )
+    return erreurs
+
+
+def _check_pc_periodes(arbre: dict) -> list[str]:
+    errors: list[str] = []
+    for obj in _walk_objects(arbre):
+        if not isinstance(obj, dict) or "periodes" not in obj:
+            continue
+        for i, message in erreurs_pc_periodes(obj):
+            errors.append(
+                f"[prescription] regle '{obj.get('id')}' periode #{i + 1} : {message}"
+            )
     return errors
 
 
@@ -1027,6 +1094,30 @@ def _check_references_referentiels(arbre: dict, referentiels: dict) -> list[str]
                     f"qu'une fois)"
                 )
             vus.add(cp)
+        # Prescriptions posees sur une periode (#729) : memes controles de
+        # reference, plus le refus d'une PC plafond (elle vaut pour toute la
+        # feuille et s'affiche hors du tiroir des conditions).
+        for i, periode in enumerate(obj.get("periodes") or [], start=1):
+            for cp in codes_prescription_periode(periode):
+                lieu = f"[reference] regle '{obj.get('id')}' periode #{i}"
+                entree = referentiels.get("codes_prescription", {}).get(cp)
+                if cp not in codes_pc:
+                    errors.append(
+                        f"{lieu} : code_prescription '{cp}' inconnu dans le "
+                        f"référentiel (DB)"
+                    )
+                elif _pc_declinaison_de(referentiels, cp):
+                    errors.append(
+                        f"{lieu} : code_prescription '{cp}' est une déclinaison "
+                        f"géographique de '{_pc_declinaison_de(referentiels, cp)}' "
+                        f"— référencer la PC de base, la déclinaison est choisie "
+                        f"selon la géo (#147)"
+                    )
+                elif isinstance(entree, dict) and entree.get("plafond"):
+                    errors.append(
+                        f"{lieu} : code_prescription '{cp}' est un plafond, il "
+                        f"se pose sur la règle et non sur une période"
+                    )
         note = obj.get("note")
         if note and note not in notes:
             errors.append(

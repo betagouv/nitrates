@@ -43,6 +43,7 @@ from envergo.nitrates.models_ouverture import DepartementOuverture
 from envergo.nitrates.regulations.arbre_decision import ArbreDecisionEvaluator
 from envergo.nitrates.templatetags.nitrates_tags import _day_of_year
 from envergo.nitrates.yaml_tree import load_referentiels, select_active_trees
+from envergo.nitrates.yaml_tree.parcours import codes_prescription_periode
 
 logger = logging.getLogger(__name__)
 
@@ -969,7 +970,15 @@ def _resultat(evaluator, valeurs_dates: dict, date_demandee, base_url) -> dict:
         periodes = [{"du": "01/07", "au": "30/06"}]
 
     codes = list(res.codes_prescription)
-    tous_plafonds = bool(codes) and all(_est_plafond(c, referentiel_pc) for c in codes)
+    # Prescriptions limitees a une periode (#729) : listees avec les autres,
+    # et rappelees sur leur periode. Elles font de la periode une vraie
+    # periode sous condition, meme si la regle n'a par ailleurs que des plafonds.
+    codes_periodes = list(res.codes_prescription_periodes)
+    tous_plafonds = (
+        bool(codes)
+        and not codes_periodes
+        and all(_est_plafond(c, referentiel_pc) for c in codes)
+    )
     manquantes = [
         {"champ": cle, "question": libelle, "format": "JJ/MM"}
         for cle, libelle in inputs.items()
@@ -989,11 +998,17 @@ def _resultat(evaluator, valeurs_dates: dict, date_demandee, base_url) -> dict:
                 "au": _libelle_borne(p.get("au"), referentiels, inputs),
                 "regime": p.get("regime") or res.type,
                 **({"si": p["condition"]} if p.get("condition") else {}),
+                **(
+                    {"prescriptions": codes_prescription_periode(p)}
+                    if codes_prescription_periode(p)
+                    else {}
+                ),
             }
             for p in periodes
         ],
         "prescriptions": [
-            _prescription_courte(c, referentiel_pc, base_url) for c in codes
+            _prescription_courte(c, referentiel_pc, base_url)
+            for c in res.tous_codes_prescription
         ],
     }
     for champ in ("message", "texte", "texte_condition", "source_juridique"):

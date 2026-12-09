@@ -78,7 +78,12 @@ import ast
 import re
 
 from envergo.nitrates.yaml_tree.expression import evaluer_expression, valider_expression
-from envergo.nitrates.yaml_tree.parcours import Resultat
+from envergo.nitrates.yaml_tree.parcours import (
+    CLE_PC_PERIODE,
+    Resultat,
+    avec_codes_periode,
+    codes_prescription_periode,
+)
 
 CLE_RACINE = "post_traitements"
 POIDS_DEFAUT = 10
@@ -461,6 +466,10 @@ def _origine_periode(p: dict, origine: dict) -> dict:
     entree = {"du": p.get("du"), "au": p.get("au"), "regime": p.get("regime")}
     if p.get("condition"):
         entree["condition"] = p["condition"]
+    # Prescriptions propres à la période (#729) : elles la suivent.
+    codes = codes_prescription_periode(p)
+    if codes:
+        entree[CLE_PC_PERIODE] = codes
     return {**entree, **origine}
 
 
@@ -553,8 +562,34 @@ def appliquer_post_traitements(
     return trace
 
 
+def _remplacer_pc_periodes(res: Resultat, remap: dict, effets: list[str]) -> None:
+    """Même remplacement sur les prescriptions posées sur une période (#729)."""
+    if not res.codes_prescription_periodes:
+        return
+
+    def remplacer(p):
+        codes = codes_prescription_periode(p)
+        if not isinstance(p, dict) or not codes:
+            return p
+        nouveaux: list[str] = []
+        for code in codes:
+            cible = remap.get(code, code)
+            if cible not in nouveaux:
+                nouveaux.append(cible)
+        return avec_codes_periode(p, nouveaux)
+
+    for code in res.codes_prescription_periodes:
+        if remap.get(code, code) != code:
+            effets.append(f"PC remplacée sur une période : {code} → {remap[code]}")
+    res.periodes = [remplacer(p) for p in res.periodes or []]
+    res.origines["periodes"] = [remplacer(o) for o in res.origines["periodes"]]
+
+
 def _remplacer_pc(res: Resultat, remap, effets: list[str], origine: dict) -> None:
-    if not isinstance(remap, dict) or not res.codes_prescription:
+    if not isinstance(remap, dict):
+        return
+    _remplacer_pc_periodes(res, remap, effets)
+    if not res.codes_prescription:
         return
     provenance = {o["code"]: o for o in res.origines["codes_prescription"]}
     nouveaux: list[str] = []
@@ -634,17 +669,27 @@ def _aplatir(periodes: list[dict]) -> tuple[list[dict], list[dict]]:
         origine = {k: p.get(k, "") for k in ("source", "id", "arbre")}
         if origine not in sources:
             sources.append(origine)
-        marque = (p.get("regime"), sources.index(origine))
+        # Les prescriptions propres à une période (#729) la suivent : deux
+        # morceaux de même régime mais de prescriptions différentes restent
+        # deux périodes.
+        codes = tuple(codes_prescription_periode(p))
+        marque = (p.get("regime"), sources.index(origine), codes)
         for j in _jours_de(p):
             jours[j] = marque
 
     def regime(marque):
-        return marque[0] if marque else None
+        return (marque[0], marque[2]) if marque else None
+
+    def avec_codes(periode: dict, codes: tuple) -> dict:
+        return {**periode, CLE_PC_PERIODE: list(codes)} if codes else periode
 
     calendrier = [
-        {"du": _jjmm(debut), "au": _jjmm(fin), "regime": valeur}
+        avec_codes(
+            {"du": _jjmm(debut), "au": _jjmm(fin), "regime": valeur[0]}, valeur[1]
+        )
         for debut, fin, valeur in _segments(
-            [regime(m) for m in jours], lambda r: r not in (None, "libre")
+            [regime(m) for m in jours],
+            lambda r: r is not None and r[0] not in (None, "libre"),
         )
     ]
 
@@ -654,12 +699,15 @@ def _aplatir(periodes: list[dict]) -> tuple[list[dict], list[dict]]:
         return marque[0] != "libre" or sources[marque[1]]["source"] == "post_traitement"
 
     origines = [
-        {
-            "du": _jjmm(debut),
-            "au": _jjmm(fin),
-            "regime": marque[0],
-            **sources[marque[1]],
-        }
+        avec_codes(
+            {
+                "du": _jjmm(debut),
+                "au": _jjmm(fin),
+                "regime": marque[0],
+                **sources[marque[1]],
+            },
+            marque[2],
+        )
         for debut, fin, marque in _segments(jours, trace)
     ]
     return calendrier, origines

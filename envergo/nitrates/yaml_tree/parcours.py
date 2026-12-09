@@ -70,6 +70,27 @@ class Resultat:
         return self.codes_prescription[0] if self.codes_prescription else None
 
     @property
+    def codes_prescription_periodes(self) -> list[str]:
+        """Codes poses sur une periode precise (#729), sans doublon, dans
+        l'ordre des periodes. `codes_prescription` reste la liste des codes
+        qui valent pour toute la feuille."""
+        codes: list[str] = []
+        for p in self.periodes or []:
+            for code in codes_prescription_periode(p):
+                if code not in codes:
+                    codes.append(code)
+        return codes
+
+    @property
+    def tous_codes_prescription(self) -> list[str]:
+        """Codes de la feuille puis codes poses sur une periode (#729)."""
+        codes = list(self.codes_prescription)
+        for code in self.codes_prescription_periodes:
+            if code not in codes:
+                codes.append(code)
+        return codes
+
+    @property
     def has_borne_flottante(self) -> bool:
         """True si au moins une periode contient une borne phenologique
         (slug type `brunissement_des_soies`, `derniere_coupe_luzerne`,
@@ -561,6 +582,62 @@ def normaliser_codes_prescription(valeur) -> list[str]:
     return [str(valeur)]
 
 
+# Cle d'une periode qui porte ses propres prescriptions (#729). Dans le YAML :
+# `code_prescription` (scalaire ou liste), comme sur la regle. Dans un
+# Resultat : `codes_prescription` (toujours une liste), comme l'attribut.
+CLE_PC_PERIODE_YAML = "code_prescription"
+CLE_PC_PERIODE = "codes_prescription"
+
+
+def codes_prescription_periode(periode) -> list[str]:
+    """Codes de prescription poses sur UNE periode (#729), [] si aucun.
+
+    Une prescription de la regle vaut pour toutes ses periodes sous condition.
+    Posee sur une periode, elle ne vaut que pour celle-ci. Lit la forme du YAML
+    comme la forme normalisee d'un Resultat."""
+    if not isinstance(periode, dict):
+        return []
+    if CLE_PC_PERIODE in periode:
+        return normaliser_codes_prescription(periode.get(CLE_PC_PERIODE))
+    return normaliser_codes_prescription(periode.get(CLE_PC_PERIODE_YAML))
+
+
+def avec_codes_periode(periode: dict, codes) -> dict:
+    """Copie de `periode` avec ses prescriptions propres remplacees par `codes`
+    (cle retiree si la liste est vide). Ne modifie pas `periode`."""
+    copie = {
+        k: v
+        for k, v in periode.items()
+        if k not in (CLE_PC_PERIODE, CLE_PC_PERIODE_YAML)
+    }
+    codes = [c for c in (codes or []) if c]
+    if codes:
+        copie[CLE_PC_PERIODE] = codes
+    return copie
+
+
+def _normaliser_periodes(periodes):
+    """Periodes d'un Resultat : la liste de l'arbre telle quelle, sauf si une
+    periode porte ses propres prescriptions. Dans ce cas la liste est recopiee
+    (l'arbre est en cache, on n'y touche pas) et les codes sont normalises
+    sous `codes_prescription`."""
+    if not isinstance(periodes, list):
+        return periodes
+    if not any(
+        isinstance(p, dict) and (CLE_PC_PERIODE_YAML in p or CLE_PC_PERIODE in p)
+        for p in periodes
+    ):
+        return periodes
+    return [
+        (
+            avec_codes_periode(p, codes_prescription_periode(p))
+            if isinstance(p, dict)
+            else p
+        )
+        for p in periodes
+    ]
+
+
 def _faire_resultat(
     regle: dict, chemin: list[str], index_ids: dict[str, dict] | None = None
 ) -> Resultat:
@@ -576,6 +653,7 @@ def _faire_resultat(
     retour Max 2026-06-18). On ne complete QUE les champs vides -> une feuille
     qui a deja son propre plafond/PC inline (cas 99%) n'est pas touchee."""
     valeurs = {k: regle.get(k) for k in _REGLE_FIELDS}
+    valeurs["periodes"] = _normaliser_periodes(valeurs.get("periodes"))
     codes = normaliser_codes_prescription(regle.get("code_prescription"))
 
     plaf_id = regle.get("plafonnement_associe")
@@ -611,6 +689,18 @@ def appliquer_patch(res: "Resultat", patch: dict) -> None:
     remap = (patch or {}).get("code_prescription") or {}
     if remap and res.codes_prescription:
         res.codes_prescription = [remap.get(cp, cp) for cp in res.codes_prescription]
+    # Meme remap sur les prescriptions posees sur une periode (#729).
+    if remap and res.codes_prescription_periodes:
+        res.periodes = [
+            (
+                avec_codes_periode(
+                    p, [remap.get(cp, cp) for cp in codes_prescription_periode(p)]
+                )
+                if isinstance(p, dict)
+                else p
+            )
+            for p in res.periodes
+        ]
 
 
 def _collecter_questions(

@@ -20,8 +20,30 @@ from django.core.management.base import BaseCommand
 from envergo.nitrates.models import DecisionTree
 from envergo.nitrates.regions import REGIONS
 from envergo.nitrates.yaml_tree import load_referentiels, resoudre_codes_prescription
-from envergo.nitrates.yaml_tree.parcours import normaliser_codes_prescription
+from envergo.nitrates.yaml_tree.parcours import (
+    codes_prescription_periode,
+    normaliser_codes_prescription,
+)
 from envergo.nitrates.yaml_tree.validator import _walk_objects
+
+
+def _groupes_de_codes(contenu):
+    """(regle, suffixe, codes) pour chaque groupe de prescriptions resolu
+    ensemble : celles de la regle, puis celles limitees a une periode (#729)."""
+    for obj in _walk_objects(contenu):
+        if not isinstance(obj, dict):
+            continue
+        codes = normaliser_codes_prescription(obj.get("code_prescription"))
+        if codes:
+            yield obj, "", codes
+        for periode in obj.get("periodes") or []:
+            codes = codes_prescription_periode(periode)
+            if codes:
+                yield (
+                    obj,
+                    f" (période {periode.get('du')} → {periode.get('au')})",
+                    codes,
+                )
 
 
 class Command(BaseCommand):
@@ -58,12 +80,7 @@ class Command(BaseCommand):
             status=DecisionTree.STATUS_ACTIVE
         ).order_by("-weight"):
             entete_arbre = False
-            for obj in _walk_objects(tree.contenu):
-                if not isinstance(obj, dict):
-                    continue
-                codes = normaliser_codes_prescription(obj.get("code_prescription"))
-                if not codes:
-                    continue
+            for obj, suffixe, codes in _groupes_de_codes(tree.contenu):
                 total += 1
                 lignes = []
                 differe = False
@@ -85,7 +102,7 @@ class Command(BaseCommand):
                         )
                     )
                     entete_arbre = True
-                self.stdout.write(f"  {obj.get('id')} : {', '.join(codes)}")
+                self.stdout.write(f"  {obj.get('id')}{suffixe} : {', '.join(codes)}")
                 for label, resolus in lignes:
                     marque = " " if resolus == codes else "*"
                     self.stdout.write(

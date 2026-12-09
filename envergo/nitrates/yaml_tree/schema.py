@@ -78,6 +78,21 @@ REGLE_SCHEMA = {
                     # La validation grammaticale (op valide, input existant,
                     # date valide) est faite par _check_calculatrice.
                     "condition": {"type": "string"},
+                    # Prescription(s) propres a CETTE periode (#729). Meme
+                    # forme que sur la regle (scalaire ou liste). Absente :
+                    # les prescriptions de la regle valent pour toutes ses
+                    # periodes sous condition (comportement historique).
+                    # Reservee aux periodes sous condition, cf. validator.
+                    "code_prescription": {
+                        "oneOf": [
+                            {"type": "string"},
+                            {
+                                "type": "array",
+                                "items": {"type": "string"},
+                                "minItems": 1,
+                            },
+                        ]
+                    },
                 },
             },
         },

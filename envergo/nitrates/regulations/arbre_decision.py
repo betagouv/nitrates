@@ -49,6 +49,7 @@ from envergo.nitrates.yaml_tree import (
     candidat_by_id,
     load_referentiels,
     parcours,
+    resoudre_codes_periodes,
     resoudre_codes_prescription,
     select_active_trees,
 )
@@ -497,10 +498,20 @@ class ArbreDecisionEvaluator(CriterionEvaluator):
         # Tout l'aval (drawer, plafonds inline, calendrier, JSON) consomme
         # res.codes_prescription : on remappe ici, une seule fois.
         codes_feuille = list(res.codes_prescription)
-        if codes_feuille:
+        # Prescriptions posees sur une periode (#729) : meme selection geo,
+        # periode par periode.
+        codes_periodes = list(res.codes_prescription_periodes)
+        if codes_feuille or codes_periodes:
             referentiel = load_referentiels().get("codes_prescription", {})
             res.codes_prescription = resoudre_codes_prescription(
                 codes_feuille,
+                referentiel,
+                region_code=self.catalog.get("region_code"),
+                en_zar=bool(self.catalog.get("en_zar")),
+            )
+            res.periodes = resoudre_codes_periodes(
+                res.periodes,
+                res.codes_prescription,
                 referentiel,
                 region_code=self.catalog.get("region_code"),
                 en_zar=bool(self.catalog.get("en_zar")),
@@ -511,6 +522,11 @@ class ArbreDecisionEvaluator(CriterionEvaluator):
                 "region_code": self.catalog.get("region_code"),
                 "en_zar": bool(self.catalog.get("en_zar")),
             }
+            if codes_periodes:
+                self._pc_resolution["periodes"] = {
+                    "feuille": codes_periodes,
+                    "affiches": list(res.codes_prescription_periodes),
+                }
 
         # Infos metier copiees pour acces template.
         self._regle_yaml = res

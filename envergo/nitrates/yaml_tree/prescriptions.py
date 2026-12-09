@@ -24,6 +24,10 @@ sur le dict `codes_prescription` du référentiel déjà caché process-local
 """
 
 from envergo.nitrates.constants import SCOPE_NATIONAL, SCOPE_WEIGHT, SCOPE_ZAR
+from envergo.nitrates.yaml_tree.parcours import (
+    avec_codes_periode,
+    codes_prescription_periode,
+)
 
 
 def resoudre_codes_prescription(
@@ -57,6 +61,44 @@ def resoudre_codes_prescription(
         if decline not in resolus:
             resolus.append(decline)
     return resolus
+
+
+def resoudre_codes_periodes(
+    periodes,
+    codes_feuille: list[str],
+    codes_referentiel: dict,
+    region_code: str | None = None,
+    en_zar: bool = False,
+):
+    """Périodes dont les prescriptions propres (#729) sont résolues pour la géo.
+
+    Même résolution que pour la feuille, période par période : une fusion ne
+    se fait qu'entre prescriptions de la même période. Un code que la feuille
+    affiche déjà (`codes_feuille`, résolus) est retiré de la période : il vaut
+    pour toutes les périodes sous condition.
+
+    Rend la liste reçue telle quelle si aucune période ne porte de
+    prescription, une liste recopiée sinon (les périodes sont partagées avec
+    l'arbre en cache)."""
+    if not isinstance(periodes, list) or not any(
+        codes_prescription_periode(p) for p in periodes
+    ):
+        return periodes
+    resolues = []
+    for periode in periodes:
+        codes = codes_prescription_periode(periode)
+        if not codes:
+            resolues.append(periode)
+            continue
+        affiches = [
+            code
+            for code in resoudre_codes_prescription(
+                codes, codes_referentiel, region_code=region_code, en_zar=en_zar
+            )
+            if code not in (codes_feuille or [])
+        ]
+        resolues.append(avec_codes_periode(periode, affiches))
+    return resolues
 
 
 def _entry(codes_referentiel: dict, code: str) -> dict:
