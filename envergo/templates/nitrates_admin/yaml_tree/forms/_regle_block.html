@@ -27,7 +27,7 @@
     </span>
     <code class="yaml-tree__id" title="Identifiant technique">{{ regle.id }}</code>
     {% if regle.code_prescription %}
-      <span class="yaml-tree__pc"><code>{{ regle.code_prescription }}</code></span>
+      <span class="yaml-tree__pc"><code>{{ regle.code_prescription|liens_pc }}</code></span>
     {% endif %}
     {% if regle.note %}<span class="yaml-tree__note">{{ regle.note }}</span>{% endif %}
 

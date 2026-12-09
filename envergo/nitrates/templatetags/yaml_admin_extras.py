@@ -410,3 +410,39 @@ def admin_url_for_resultat(context, chemin, draft_tree_id=None, tree_pk=None):
 
         fragment = "#node-" + slugify(last_path)
     return f"/admin/nitrates/arbre-decision/?{urlencode(qs)}{fragment}"
+
+
+def _lien_pc(code) -> str:
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    code = str(code).strip()
+    if not code:
+        return ""
+    return format_html(
+        '<a class="yaml-tree__pc-lien" href="{}" target="_blank" rel="noopener" '
+        'data-pc-apercu="{}" title="Ouvrir la PC {} (nouvel onglet)">{}</a>',
+        reverse("nitrates_admin_pc_par_identifiant", args=[code]),
+        code,
+        code,
+        code,
+    )
+
+
+@register.filter
+def liens_pc(valeur):
+    """Codes de prescription d'une regle (chaine ou liste) en liens vers la
+    fiche de chaque PC, apercu au survol (#716)."""
+    from django.utils.safestring import mark_safe
+
+    from envergo.nitrates.yaml_tree.parcours import normaliser_codes_prescription
+
+    codes = normaliser_codes_prescription(valeur)
+    return mark_safe(", ".join(_lien_pc(c) for c in codes))
+
+
+@register.filter
+def lien_pc(code):
+    from django.utils.safestring import mark_safe
+
+    return mark_safe(_lien_pc(code))

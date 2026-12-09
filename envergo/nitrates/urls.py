@@ -23,6 +23,7 @@ from envergo.nitrates.views_admin_ouverture import (
     ouverture_toggle,
     ouverture_toggle_region,
 )
+from envergo.nitrates.views_admin_pc import pc_par_identifiant
 from envergo.nitrates.views_admin_post_traitements import (
     PostTraitementConditionView,
     PostTraitementFormView,
@@ -158,6 +159,11 @@ urlpatterns = [
         "mcp/image/<slug:cle>.png",
         ImageMcpView.as_view(),
         name="nitrates_mcp_image",
+    ),
+    path(
+        "admin/nitrates/pc/<str:identifiant>/",
+        pc_par_identifiant,
+        name="nitrates_admin_pc_par_identifiant",
     ),
     path(
         "admin/nitrates/contenu-rich/preview/",

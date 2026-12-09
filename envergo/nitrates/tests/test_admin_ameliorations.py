@@ -105,3 +105,44 @@ def test_barre_editeur_menu_arbres_actifs_et_pc(client, staff, pan_zar):
     ) in html
     assert 'href="/admin/nitrates/codeprescription/"' in html
     assert ">KPI<" not in html
+
+
+# ─── #716 PC cliquables dans les arbres ──────────────────────────────────────
+
+
+@pytest.mark.urls("config.urls_nitrates")
+def test_filtre_liens_pc_chaine_et_liste():
+    from envergo.nitrates.templatetags.yaml_admin_extras import lien_pc, liens_pc
+
+    html = liens_pc(["pc5", "pc15"])
+    assert html.count('class="yaml-tree__pc-lien"') == 2
+    assert 'href="/admin/nitrates/pc/pc5/"' in html
+    assert 'data-pc-apercu="pc15"' in html
+    assert 'target="_blank"' in html
+    assert liens_pc("pc4").count("<a ") == 1
+    assert liens_pc(None) == ""
+    assert "&lt;" in lien_pc("<x>")
+
+
+def test_redirection_pc_par_identifiant(client, staff):
+    from envergo.nitrates.models import CodePrescription
+
+    pc = CodePrescription.objects.get(identifiant="pc11")
+    r = client.get("/admin/nitrates/pc/pc11/")
+    assert r.status_code == 302
+    assert r.url == f"/admin/nitrates/codeprescription/{pc.pk}/change/"
+    r = client.get("/admin/nitrates/pc/pc_inconnue/")
+    assert r.url == "/admin/nitrates/codeprescription/?q=pc_inconnue"
+
+
+def test_redirection_pc_reservee_au_staff(client):
+    r = client.get("/admin/nitrates/pc/pc11/")
+    assert r.status_code == 302 and "/admin/nitrates/codeprescription/" not in r.url
+
+
+def test_arbre_affiche_les_pc_en_liens(client, staff, pan_zar):
+    pan, _ = pan_zar
+    html = client.get(f"/admin/nitrates/arbre-decision/?tree_id={pan.pk}").content
+    html = html.decode()
+    assert 'href="/admin/nitrates/pc/pc11/"' in html
+    assert "nitrates_admin/pc_apercu.js" in html

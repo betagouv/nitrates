@@ -707,3 +707,8 @@
     {% endif %}
   {% endif %}
 {% endblock %}
+
+{% block extra_js %}
+  {% comment %}PC cliquables + apercu au survol (#716).{% endcomment %}
+  <script src="{% static_v 'nitrates_admin/pc_apercu.js' %}" defer></script>
+{% endblock %}

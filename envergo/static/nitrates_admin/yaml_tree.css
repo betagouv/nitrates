@@ -1351,6 +1351,57 @@ details[open] > summary.yaml-tree__row::before {
   display: none;
 }
 
+/* PC cliquables (#716) : lien vers la fiche, apercu rendu au survol. */
+.yaml-tree__pc-lien {
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.yaml-tree__pc-lien:hover,
+.yaml-tree__pc-lien:focus {
+  color: #1f4789;
+  text-decoration-style: solid;
+}
+
+.yaml-tree__pc-lien--form {
+  margin: 0 0.35rem;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.pc-apercu {
+  position: fixed;
+  z-index: 2000;
+  display: none;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #b7c3dc;
+  border-radius: 6px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 25%);
+  overflow: hidden;
+}
+
+.pc-apercu.is-ouverte {
+  display: flex;
+}
+
+.pc-apercu__titre {
+  padding: 0.35rem 0.75rem;
+  background: #1f4789;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.pc-apercu__cadre {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #fff;
+}
+
 .yaml-tree__note {
   font-size: 0.8rem;
   color: #555;
