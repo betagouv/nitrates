@@ -88,7 +88,7 @@ compose le calendrier et les textes.
 | Couche | Source | Commande |
 |---|---|---|
 | Départements | IGN ADMIN EXPRESS | `import_nitrates_departments` (rejouée au post-deploy) |
-| Zones vulnérables (ZV) | Sandre | `import_nitrates_zv` (rejouée au post-deploy) |
+| Zones vulnérables (ZV) | Livraisons DREAL par bassin, archive sur le bucket Cellar (millésime 2026.2) | `import_nitrates_zv` (manuelle : `SKIP_NITRATES_ZV_IMPORT=1` sur tous les environnements) |
 | Zones d'action renforcée (ZAR) | Archives versionnées dans `envergo/nitrates/sig/` | `import_nitrates_zar` |
 | Parcelles (RPG) | IGN / ASP | `import_nitrates_rpg`, `import_rpg_cultures` |
 
