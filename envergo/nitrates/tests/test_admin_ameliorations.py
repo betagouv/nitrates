@@ -181,6 +181,36 @@ def test_comparaison_aligne_et_colore():
     assert r["modif"] == 1 and r["retrait"] == 1 and not r["identiques"]
 
 
+@pytest.mark.parametrize(
+    "avant,apres",
+    [
+        ("Le plafond", "Le plafond TEST"),
+        ("type 0", "type 0 et une longue suite ecrite au bout de la puce"),
+        ("Le plafond", "TEST Le plafond"),
+        ("Le plafond", "Le TEST plafond"),
+    ],
+)
+def test_comparaison_ajout_dans_un_texte_court_reste_sur_sa_ligne(avant, apres):
+    """Ecrire au bout d'un titre ou d'une puce courte : une ligne modifiee en
+    face de l'original, pas un retrait d'un cote et un ajout plus loin."""
+    from envergo.nitrates.comparaison_pc import lignes
+
+    def contenu(titre, puce):
+        return [
+            {"type": "titre_paragraphe", "data": {"texte": titre}},
+            _p("Tous les apports suivants :"),
+            {"type": "liste", "data": {"items": [{"texte": puce}, {"texte": "II"}]}},
+        ]
+
+    for gauche, droite in (
+        (contenu(apres, "type 0"), contenu(avant, "type 0")),
+        (contenu("Le plafond", apres), contenu("Le plafond", avant)),
+    ):
+        lg = lignes(gauche, droite)
+        assert [x["genre"] for x in lg].count("modif") == 1
+        assert {x["genre"] for x in lg} == {"egal", "modif"}
+
+
 def test_comparaison_echappe_le_html():
     from envergo.nitrates.comparaison_pc import lignes
 
