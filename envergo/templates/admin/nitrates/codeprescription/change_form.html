@@ -1,0 +1,66 @@
+{% extends "admin/change_form.html" %}
+
+{% load static nitrates_tags %}
+
+{% comment %}
+Fiche PC : comparaison avec une autre PC en double panneau (#714). Le
+selecteur est dans la barre d'outils de droite ; le panneau s'ouvre a droite
+du formulaire, l'autre PC y est en lecture seule.
+{% endcomment %}
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet"
+        href="{% static_v 'nitrates_admin/pc_comparaison.css' %}">
+{% endblock %}
+
+{% block object-tools-items %}
+  {% if original.pk %}
+    <li>
+      <details class="pc-comparer" data-pc-comparer>
+        <summary class="historylink">⇆ Comparer avec…</summary>
+        <form class="pc-comparer__form" data-pc-comparer-form>
+          <label for="pc-comparer-choix">Autre PC (lecture seule)</label>
+          <input id="pc-comparer-choix"
+                 list="pc-comparer-liste"
+                 name="comparer"
+                 placeholder="identifiant, ex pc15_aura"
+                 autocomplete="off"
+                 value="{{ pc_comparer }}">
+          <datalist id="pc-comparer-liste">
+            {% for pc in pc_comparables %}<option value="{{ pc.identifiant }}">{{ pc.titre }}</option>{% endfor %}
+          </datalist>
+          <button type="submit" class="button">Comparer</button>
+        </form>
+      </details>
+    </li>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}
+
+{% block admin_change_form_document_ready %}
+  {{ block.super }}
+  {% if original.pk %}
+    <aside class="pc-comparaison"
+           data-pc-comparaison
+           data-pc="{{ original.identifiant }}"
+           data-url="{% url 'nitrates_admin_pc_comparer' %}"
+           data-initiale="{{ pc_comparer }}"
+           hidden
+           aria-label="Comparaison avec une autre PC">
+      <div class="pc-comparaison__barre">
+        <strong>Comparaison</strong>
+        <span class="pc-comparaison__etat" data-pc-comparaison-etat></span>
+        <button type="button"
+                class="button"
+                data-pc-comparaison-large
+                title="Élargir ou réduire le panneau">⇔</button>
+        <button type="button"
+                class="button"
+                data-pc-comparaison-fermer
+                title="Fermer la comparaison">✕</button>
+      </div>
+      <div class="pc-comparaison__contenu" data-pc-comparaison-contenu></div>
+    </aside>
+    <script src="{% static_v 'nitrates_admin/pc_comparaison.js' %}" defer></script>
+  {% endif %}
+{% endblock %}

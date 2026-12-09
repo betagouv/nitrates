@@ -146,3 +146,92 @@ def test_arbre_affiche_les_pc_en_liens(client, staff, pan_zar):
     html = html.decode()
     assert 'href="/admin/nitrates/pc/pc11/"' in html
     assert "nitrates_admin/pc_apercu.js" in html
+
+
+# ─── #714 Comparer deux PC ───────────────────────────────────────────────────
+
+
+def _p(texte):
+    return {"type": "paragraphe", "data": {"texte": texte}}
+
+
+def test_comparaison_aligne_et_colore():
+    from envergo.nitrates.comparaison_pc import lignes, resume
+
+    gauche = [
+        {"type": "titre_paragraphe", "data": {"texte": "Le plafond"}},
+        _p("70 kg d'azote par hectare au total."),
+        _p("Phrase seulement a gauche, rien a voir."),
+    ]
+    droite = [
+        {"type": "titre_paragraphe", "data": {"texte": "Le plafond"}},
+        _p("30 kg d'azote par hectare au total."),
+        {"type": "liste", "data": {"items": [{"texte": "puce ajoutee"}]}},
+    ]
+    lg = lignes(gauche, droite)
+    genres = [x["genre"] for x in lg]
+    assert genres[0] == "egal"
+    modif = next(x for x in lg if x["genre"] == "modif")
+    assert "<del>70</del>" in modif["gauche"]["html"]
+    assert "<ins>30</ins>" in modif["droite"]["html"]
+    ajout = [x for x in lg if x["genre"] == "ajout"]
+    assert ajout and ajout[-1]["gauche"] is None
+    assert ajout[-1]["droite"]["genre"] == "item"
+    r = resume(lg)
+    assert r["modif"] == 1 and r["retrait"] == 1 and not r["identiques"]
+
+
+def test_comparaison_echappe_le_html():
+    from envergo.nitrates.comparaison_pc import lignes
+
+    lg = lignes([_p("<script>a</script>")], [_p("<script>b</script>")])
+    html = lg[0]["gauche"]["html"] + lg[0]["droite"]["html"]
+    assert "<script>" not in html
+
+
+@pytest.mark.urls("config.urls_nitrates")
+def test_vue_comparer_lecture_seule_et_contenu_en_cours(client, staff):
+    import json
+
+    from envergo.nitrates.models import CodePrescription
+
+    a = CodePrescription.objects.get(identifiant="pc11")
+    b = CodePrescription.objects.get(identifiant="pc11_ge")
+    avant = (a.blocs, b.blocs)
+    r = client.get("/admin/nitrates/pc-comparer/", {"a": a.pk, "b": "pc11_ge"})
+    assert r.status_code == 200
+    html = r.content.decode()
+    assert "PC11_GE" in html and "lecture seule" in html
+    assert "version enregistrée" in html
+    r = client.post(
+        "/admin/nitrates/pc-comparer/",
+        {"a": "pc11", "b": "pc11_ge", "blocs": json.dumps([_p("Texte en cours")])},
+    )
+    html = r.content.decode()
+    assert "Texte en cours" in html and "non enregistrées" in html
+    a.refresh_from_db()
+    b.refresh_from_db()
+    assert (a.blocs, b.blocs) == avant
+    assert (
+        client.get("/admin/nitrates/pc-comparer/", {"a": "pc11", "b": "x"}).status_code
+        == 404
+    )
+
+
+@pytest.mark.urls("config.urls_nitrates")
+def test_vue_comparer_reservee_au_staff(client):
+    r = client.get("/admin/nitrates/pc-comparer/", {"a": "pc11", "b": "pc11_ge"})
+    assert r.status_code == 302
+
+
+def test_fiche_pc_propose_la_comparaison(client, staff):
+    from envergo.nitrates.models import CodePrescription
+
+    pc = CodePrescription.objects.get(identifiant="pc11")
+    html = client.get(
+        f"/admin/nitrates/codeprescription/{pc.pk}/change/?comparer=pc11_ge"
+    ).content.decode()
+    assert "⇆ Comparer avec…" in html
+    assert '<option value="pc11_ge">' in html
+    assert '<option value="pc11">' not in html
+    assert 'data-initiale="pc11_ge"' in html

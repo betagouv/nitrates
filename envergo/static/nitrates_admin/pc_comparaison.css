@@ -1,0 +1,256 @@
+/* Comparaison de deux PC (#714) : panneau a droite du formulaire. */
+
+.pc-comparer {
+  position: relative;
+}
+
+.pc-comparer summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.pc-comparer summary::-webkit-details-marker {
+  display: none;
+}
+
+.pc-comparer__form {
+  position: absolute;
+  z-index: 50;
+  right: 0;
+  top: calc(100% + 6px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 20rem;
+  padding: 10px 12px;
+  background: var(--body-bg);
+  border: 1px solid var(--hairline-color);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+  text-align: left;
+}
+
+.pc-comparer__form label {
+  font-weight: 600;
+  color: var(--body-fg);
+}
+
+.pc-comparaison {
+  position: fixed;
+  z-index: 40;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 50vw;
+  display: flex;
+  flex-direction: column;
+  background: var(--body-bg);
+  border-left: 2px solid var(--primary);
+  box-shadow: -8px 0 24px rgb(0 0 0 / 12%);
+}
+
+.pc-comparaison[hidden] {
+  display: none;
+}
+
+/* Le formulaire se range a gauche du panneau ; la barre des modeles de
+   Django est masquee pour laisser la place a l'editeur. */
+body.pc-comparaison-ouverte {
+  padding-right: 50vw;
+}
+
+body.pc-comparaison-ouverte #nav-sidebar,
+body.pc-comparaison-ouverte #toggle-nav-sidebar {
+  display: none;
+}
+
+body.pc-comparaison-ouverte .main.shifted > #nav-sidebar + .content,
+body.pc-comparaison-ouverte .main > .content {
+  max-width: none;
+}
+
+body.pc-comparaison-large .pc-comparaison {
+  width: 75vw;
+}
+
+body.pc-comparaison-large {
+  padding-right: 75vw;
+}
+
+.pc-comparaison__barre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--darkened-bg);
+  border-bottom: 1px solid var(--hairline-color);
+}
+
+.pc-comparaison__etat {
+  flex: 1;
+  color: var(--body-quiet-color);
+  font-size: 0.85em;
+}
+
+.pc-comparaison__contenu {
+  flex: 1;
+  overflow: auto;
+  padding: 0 0 2rem;
+}
+
+.pc-diff__entete {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--body-bg);
+  border-bottom: 1px solid var(--hairline-color);
+}
+
+.pc-diff__col-titre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 8px 12px;
+}
+
+.pc-diff__col-titre + .pc-diff__col-titre {
+  border-left: 1px solid var(--hairline-color);
+}
+
+.pc-diff__badge {
+  font-size: 0.75em;
+  color: var(--body-quiet-color);
+}
+
+.pc-diff__badge--lecture {
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--darkened-bg);
+}
+
+.pc-diff__resume {
+  margin: 8px 12px;
+  color: var(--body-quiet-color);
+}
+
+.pc-diff__ligne {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.pc-diff__case {
+  min-width: 0;
+  padding: 3px 12px;
+  border-bottom: 1px solid var(--hairline-color);
+}
+
+.pc-diff__case + .pc-diff__case {
+  border-left: 1px solid var(--hairline-color);
+}
+
+.pc-diff__case--vide {
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgb(128 128 128 / 8%) 6px,
+    rgb(128 128 128 / 8%) 12px
+  );
+}
+
+/* Couleurs facon Meld : rouge a gauche, vert a droite. */
+.pc-diff__ligne--retrait .pc-diff__case:first-child,
+.pc-diff__ligne--modif .pc-diff__case:first-child {
+  background: #ffebe9;
+}
+
+.pc-diff__ligne--ajout .pc-diff__case:last-child,
+.pc-diff__ligne--modif .pc-diff__case:last-child {
+  background: #e6ffec;
+}
+
+.pc-diff__case del {
+  background: #ffc1bb;
+  text-decoration: line-through;
+  color: inherit;
+}
+
+.pc-diff__case ins {
+  background: #abf2bc;
+  text-decoration: none;
+  color: inherit;
+}
+
+/* Rendu facon contenu riche. */
+.pc-diff__texte {
+  padding-left: calc(var(--niveau, 0) * 1rem);
+  line-height: 1.45;
+}
+
+.pc-diff__texte--titre {
+  font-size: 1.15em;
+  font-weight: 700;
+}
+
+.pc-diff__texte--sous-titre {
+  font-weight: 700;
+}
+
+.pc-diff__texte--item {
+  position: relative;
+  padding-left: calc(
+    var(--niveau, 0) * 1rem + (var(--profondeur, 0) + 1) * 1.1rem
+  );
+}
+
+.pc-diff__texte--item::before {
+  content: "•";
+  position: absolute;
+  left: calc(var(--niveau, 0) * 1rem + var(--profondeur, 0) * 1.1rem + 0.3rem);
+}
+
+.pc-diff__texte--volet {
+  font-weight: 600;
+}
+
+.pc-diff__texte--volet::before {
+  content: "▸ ";
+}
+
+.pc-diff__texte--citation {
+  font-style: italic;
+  border-left: 3px solid var(--hairline-color);
+  padding-left: 0.6rem;
+}
+
+.pc-diff__pli summary {
+  padding: 3px 12px;
+  color: var(--body-quiet-color);
+  font-size: 0.85em;
+  cursor: pointer;
+  background: var(--darkened-bg);
+  border-bottom: 1px solid var(--hairline-color);
+}
+
+@media (prefers-color-scheme: dark) {
+  .pc-diff__ligne--retrait .pc-diff__case:first-child,
+  .pc-diff__ligne--modif .pc-diff__case:first-child {
+    background: #3d1f22;
+  }
+
+  .pc-diff__ligne--ajout .pc-diff__case:last-child,
+  .pc-diff__ligne--modif .pc-diff__case:last-child {
+    background: #1a3324;
+  }
+
+  .pc-diff__case del {
+    background: #7a2a2f;
+  }
+
+  .pc-diff__case ins {
+    background: #1f6b3a;
+  }
+}

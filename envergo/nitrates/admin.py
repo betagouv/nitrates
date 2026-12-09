@@ -802,6 +802,19 @@ class CodePrescriptionAdmin(
     filter_horizontal = ("composants_fusion",)
     ordering = ("ordre_affichage", "identifiant")
     readonly_fields = ("apercu_rendu", "feuilles_arbres_actifs", "historique_revisions")
+    change_form_template = "admin/nitrates/codeprescription/change_form.html"
+
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        # Comparaison avec une autre PC (#714) : liste du selecteur.
+        extra_context = extra_context or {}
+        extra_context["pc_comparables"] = [
+            {"identifiant": pc.identifiant, "titre": pc.titre}
+            for pc in CodePrescription.objects.exclude(pk=object_id).order_by(
+                "identifiant"
+            )
+        ]
+        extra_context["pc_comparer"] = request.GET.get("comparer", "")
+        return super().change_view(request, object_id, form_url, extra_context)
 
     @admin.display(description="Feuilles des arbres actifs")
     def feuilles_arbres_actifs(self, obj):
