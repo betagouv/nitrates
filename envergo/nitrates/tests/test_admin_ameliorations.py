@@ -235,3 +235,138 @@ def test_fiche_pc_propose_la_comparaison(client, staff):
     assert '<option value="pc11_ge">' in html
     assert '<option value="pc11">' not in html
     assert 'data-initiale="pc11_ge"' in html
+
+
+# ─── #715 Suppression d'une PC qui nettoie les arbres ────────────────────────
+
+CONTENU_PC = {
+    "arbre": {
+        "noeud": {
+            "id": "n_root",
+            "type_noeud": "catalogue",
+            "champ": "en_zv",
+            "branches": [
+                {
+                    "valeur": "a",
+                    "regle": {"id": "r_seule", "type": "x", "code_prescription": "pcx"},
+                },
+                {
+                    "valeur": "b",
+                    "regle": {
+                        "id": "r_liste",
+                        "type": "x",
+                        "code_prescription": ["pc1", "pcx"],
+                        "parametres": {"code_prescription": "pcx", "note": "n"},
+                    },
+                },
+                {
+                    "valeur": "c",
+                    "renvoi_vers": "r_liste",
+                    "patch": {"code_prescription": {"pc1": "pcx"}},
+                },
+                {
+                    "valeur": "d",
+                    "renvoi_vers": "r_seule",
+                    "patch": {"code_prescription": {"pcx": "pc2", "pc3": "pc4"}},
+                },
+            ],
+        }
+    }
+}
+
+
+def test_emplacements_et_retrait():
+    import copy
+
+    from envergo.nitrates.yaml_admin.suppression_pc import emplacements, retirer
+
+    contenu = copy.deepcopy(CONTENU_PC)
+    trouves = emplacements(contenu, "pcx")
+    assert [e["quoi"] for e in trouves] == [
+        "codes de la feuille",
+        "codes de la feuille",
+        "paramètres de la calculatrice",
+        "remplacement d'un renvoi",
+        "remplacement d'un renvoi",
+    ]
+    assert "affichera de nouveau pc1" in trouves[3]["note"]
+    assert retirer(contenu, "pcx") == 5
+    branches = contenu["arbre"]["noeud"]["branches"]
+    assert "code_prescription" not in branches[0]["regle"]
+    assert branches[1]["regle"]["code_prescription"] == ["pc1"]
+    assert branches[1]["regle"]["parametres"] == {"note": "n"}
+    assert "patch" not in branches[2]
+    assert branches[3]["patch"] == {"code_prescription": {"pc3": "pc4"}}
+    assert emplacements(contenu, "pcx") == []
+
+
+def _pc_et_arbres(identifiant="pcx"):
+    import copy
+
+    from envergo.nitrates.models import CodePrescription
+    from envergo.nitrates.yaml_admin.editor import _dump_yaml
+
+    pc = CodePrescription.objects.create(identifiant=identifiant, mots_cles="test")
+    arbres = {}
+    for statut, region in (
+        (DecisionTree.STATUS_ACTIVE, "44"),
+        (DecisionTree.STATUS_DRAFT, "44"),
+        (DecisionTree.STATUS_ARCHIVE, "44"),
+    ):
+        contenu = copy.deepcopy(CONTENU_PC)
+        arbres[statut] = DecisionTree.objects.create(
+            name=f"arbre {statut}",
+            status=statut,
+            scope="zar",
+            region_code=region,
+            contenu=contenu,
+            contenu_yaml_brut=_dump_yaml(contenu),
+        )
+    return pc, arbres
+
+
+def test_confirmation_liste_arbres_et_feuilles(client, staff):
+    pc, arbres = _pc_et_arbres()
+    html = client.get(f"/admin/nitrates/codeprescription/{pc.pk}/delete/").content
+    html = html.decode()
+    assert "Cette suppression va aussi modifier des arbres" in html
+    assert "arbre active" in html and "arbre draft" in html
+    assert "arbre archive" not in html
+    assert "<code>r_seule</code>" in html
+
+
+def test_suppression_retire_la_pc_des_arbres(client, staff):
+    from envergo.nitrates.models import CodePrescription, DecisionTreeRevision
+
+    pc, arbres = _pc_et_arbres()
+    r = client.post(
+        f"/admin/nitrates/codeprescription/{pc.pk}/delete/", {"post": "yes"}
+    )
+    assert r.status_code == 302
+    assert not CodePrescription.objects.filter(identifiant="pcx").exists()
+    for statut in (DecisionTree.STATUS_ACTIVE, DecisionTree.STATUS_DRAFT):
+        t = arbres[statut]
+        t.refresh_from_db()
+        assert "pcx" not in str(t.contenu) and "pcx" not in t.contenu_yaml_brut
+        rev = DecisionTreeRevision.objects.get(tree=t)
+        assert "pcx" in str(rev.previous_contenu)
+        assert "PC pcx supprimée" in rev.description
+    archive = arbres[DecisionTree.STATUS_ARCHIVE]
+    archive.refresh_from_db()
+    assert "pcx" in str(archive.contenu)
+
+
+def test_suppression_en_lot_retire_aussi(client, staff):
+    pc, arbres = _pc_et_arbres()
+    html = client.post(
+        "/admin/nitrates/codeprescription/",
+        {"action": "delete_selected", "_selected_action": [pc.pk]},
+    ).content.decode()
+    assert "Cette suppression va aussi modifier des arbres" in html
+    client.post(
+        "/admin/nitrates/codeprescription/",
+        {"action": "delete_selected", "_selected_action": [pc.pk], "post": "yes"},
+    )
+    t = arbres[DecisionTree.STATUS_ACTIVE]
+    t.refresh_from_db()
+    assert "pcx" not in str(t.contenu)

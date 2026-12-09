@@ -254,3 +254,49 @@ body.pc-comparaison-large {
     background: #1f6b3a;
   }
 }
+
+/* Confirmation de suppression d'une PC qui modifie des arbres (#715). */
+.pc-suppression {
+  max-width: 60rem;
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 2px solid #ce0500;
+  border-radius: 8px;
+  background: #fff4f3;
+  box-shadow: 0 6px 20px rgb(206 5 0 / 12%);
+}
+
+.pc-suppression h2 {
+  margin: 0 0 0.5rem;
+  color: #ce0500;
+  font-size: 1.1rem;
+  background: none;
+  padding: 0;
+}
+
+.pc-suppression__arbre {
+  margin: 0.5rem 0;
+}
+
+.pc-suppression__arbre summary {
+  cursor: pointer;
+}
+
+.pc-suppression__arbre ul {
+  margin: 0.35rem 0 0 1rem;
+}
+
+.pc-suppression__chemin {
+  color: var(--body-quiet-color);
+}
+
+@media (prefers-color-scheme: dark) {
+  .pc-suppression {
+    background: #2b1514;
+    border-color: #ff6f61;
+  }
+
+  .pc-suppression h2 {
+    color: #ff8f85;
+  }
+}

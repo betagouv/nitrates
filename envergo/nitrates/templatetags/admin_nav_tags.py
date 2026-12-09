@@ -30,3 +30,21 @@ def arbres_actifs():
             arbres, key=lambda t: (rang.get(t.scope, 9), t.region_code or "", t.pk)
         )
     ]
+
+
+@register.simple_tag
+def arbres_touches_par_suppression(objets):
+    """Page de confirmation de suppression de PC (#715) : arbres et feuilles
+    d'ou chaque PC sera retiree. [{pc, arbres}] ; PC citee nulle part omise."""
+    from envergo.nitrates.yaml_admin.suppression_pc import arbres_touches
+
+    if objets is None:
+        return []
+    if not hasattr(objets, "__iter__"):
+        objets = [objets]
+    resultat = []
+    for pc in objets:
+        arbres = arbres_touches(pc.identifiant)
+        if arbres:
+            resultat.append({"pc": pc, "arbres": arbres})
+    return resultat

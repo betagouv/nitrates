@@ -803,6 +803,31 @@ class CodePrescriptionAdmin(
     ordering = ("ordre_affichage", "identifiant")
     readonly_fields = ("apercu_rendu", "feuilles_arbres_actifs", "historique_revisions")
     change_form_template = "admin/nitrates/codeprescription/change_form.html"
+    delete_confirmation_template = (
+        "admin/nitrates/codeprescription/delete_confirmation.html"
+    )
+    delete_selected_confirmation_template = (
+        "admin/nitrates/codeprescription/delete_selected_confirmation.html"
+    )
+
+    def delete_model(self, request, obj):
+        # Retire la PC des arbres actifs et brouillons avant de la supprimer
+        # (#715) : plus de reference vide a corriger a la main. Meme
+        # transaction que la suppression (delete_view est atomique).
+        from envergo.nitrates.yaml_admin.suppression_pc import nettoyer_arbres
+
+        nettoyer_arbres(obj.identifiant, request.user)
+        super().delete_model(request, obj)
+
+    def delete_queryset(self, request, queryset):
+        from django.db import transaction
+
+        from envergo.nitrates.yaml_admin.suppression_pc import nettoyer_arbres
+
+        with transaction.atomic():
+            for pc in queryset:
+                nettoyer_arbres(pc.identifiant, request.user)
+            super().delete_queryset(request, queryset)
 
     def change_view(self, request, object_id, form_url="", extra_context=None):
         # Comparaison avec une autre PC (#714) : liste du selecteur.
