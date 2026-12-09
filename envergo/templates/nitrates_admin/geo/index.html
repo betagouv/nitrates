@@ -44,8 +44,9 @@
               </select>
             </label>
             <label>
-              Région ou département
+              Étendue
               <select name="zone">
+                <option value="tout" data-geo-tout>Tout le zonage</option>
                 {% for r in regions %}
                   <option value="r{{ r.code }}">{{ r.label }} (toute la région)</option>
                   {% for d in r.departements %}<option value="d{{ d.code }}">{{ d.code }} {{ d.nom }}</option>{% endfor %}

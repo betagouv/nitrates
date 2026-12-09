@@ -24,24 +24,33 @@ from django.views.decorators.http import require_POST
 
 from envergo.nitrates.connexion import staff_member_required
 
-# Region affichee par defaut pour chaque zonage communal (la ou il s'applique).
-REGION_PAR_DEFAUT = {
-    "zone_mais_bretagne": "53",
-    "zone_grand_est_1": "44",
-    "zone_grand_est_2": "44",
-    "zone_note_5": "76",
-    "zone_montagne_d113_14": "84",
-    "zonage_prairie_III": "76",
-    "zone_note_7_montagne": "76",
-    "zone_note_7_vs_note_6": "76",
+# Etendue affichee par defaut pour chaque zonage communal : une region
+# (r<code>), ou tout le zonage (TOUT) quand il s'etend sur plusieurs regions
+# sans etre trop lourd a charger.
+TOUT = "tout"
+ZONE_PAR_DEFAUT = {
+    "zone_mais_bretagne": "r53",
+    "zone_grand_est_1": "r44",
+    "zone_grand_est_2": "r44",
+    "zone_note_5": TOUT,
+    "zone_montagne_d113_14": "r84",
+    "zonage_prairie_III": "r76",
+    "zone_note_7_montagne": "r76",
+    "zone_note_7_vs_note_6": "r76",
 }
+REFERENCES_MONTAGNE = (
+    "zone_montagne_d113_14",
+    "zonage_prairie_III",
+    "zone_note_7_montagne",
+    "zone_note_7_vs_note_6",
+)
 # References resolues sur un point SIG, pas sur la commune : onglet Cartes.
 REFERENCES_SIG = {"zone_vulnerable_nitrates"}
 
 # Garde-fous : nombre d'entites renvoyees d'un coup.
 MAX_ZONES_GEOJSON = 2500
 MAX_ZONES_TABLE = 1000
-MAX_CODES = 6000
+MAX_CODES = 40000  # France entiere : ~35 000 communes
 
 
 def references_communales():
@@ -55,6 +64,39 @@ def _resolveur(reference):
         if r.reference == reference:
             return r
     return None
+
+
+def departements_du_zonage(reference):
+    """Departements ou le zonage a au moins une commune : ceux qu'on charge
+    pour l'option « Tout le zonage » (un zonage peut couvrir plusieurs
+    regions, ex note 5 : PACA, Occitanie et 5 departements)."""
+    from envergo.nitrates.models import DepartementOuverture
+
+    connus = set(DepartementOuverture.objects.values_list("code", flat=True))
+    deps = set()
+    if reference == "zone_note_5":
+        from envergo.nitrates.zonage_note_5 import _codes_note_5
+
+        regions, departements = _codes_note_5()
+        deps = set(departements) | set(
+            DepartementOuverture.objects.filter(region_code__in=regions).values_list(
+                "code", flat=True
+            )
+        )
+    elif reference in ("zone_grand_est_1", "zone_grand_est_2"):
+        from envergo.nitrates.zonage_zones_est import _mapping
+
+        zone = _mapping()["est_1" if reference.endswith("_1") else "est_2"]
+        deps = set(zone["departements"]) | {c[:2] for c in zone["communes"]}
+    elif reference == "zone_mais_bretagne":
+        from envergo.nitrates.zonage_zones_mais_bretagne import _mapping
+
+        deps = {c[:2] for c in _mapping()}
+    elif reference in REFERENCES_MONTAGNE:
+        from envergo.nitrates.zonage_montagne import _mapping
+
+        deps = {d["departement"] for d in _mapping().values() if d["montagne"]}
+    return sorted(deps & connus) if connus else sorted(deps)
 
 
 def _regions():
@@ -96,7 +138,8 @@ def index(request):
             "label": r.label,
             "description": r.description,
             "valeurs": list(r.valeurs_branches),
-            "region_defaut": REGION_PAR_DEFAUT.get(r.reference, ""),
+            "zone_defaut": ZONE_PAR_DEFAUT.get(r.reference, TOUT),
+            "departements": departements_du_zonage(r.reference),
         }
         for r in references_communales()
     ]
@@ -319,12 +362,7 @@ def codes_source(reference):
 
         zone = "est_1" if reference.endswith("_1") else "est_2"
         return set(_mapping()[zone]["communes"])
-    if reference in (
-        "zone_montagne_d113_14",
-        "zonage_prairie_III",
-        "zone_note_7_montagne",
-        "zone_note_7_vs_note_6",
-    ):
+    if reference in REFERENCES_MONTAGNE:
         from envergo.nitrates.zonage_montagne import _mapping
 
         return {c for c, d in _mapping().items() if d["montagne"]}

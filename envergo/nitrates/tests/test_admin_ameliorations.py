@@ -417,6 +417,28 @@ def test_page_geo_et_onglets(client, staff):
 
 
 @pytest.mark.urls("config.urls_nitrates")
+def test_geo_tout_le_zonage(client, staff):
+    """Un zonage sur plusieurs regions (note 5) s'affiche d'un tenant :
+    l'option « Tout le zonage » charge les departements ou il a des communes."""
+    import json
+
+    from envergo.nitrates.views_admin_geo import departements_du_zonage
+
+    assert departements_du_zonage("zone_mais_bretagne") == ["22", "29", "35", "56"]
+    montagne = departements_du_zonage("zone_montagne_d113_14")
+    assert "64" in montagne and "29" not in montagne
+    html = client.get("/admin/nitrates/geo/").content.decode()
+    assert 'value="tout"' in html
+    config = json.loads(
+        html.split('id="geo-config" type="application/json">')[1].split("</script>")[0]
+    )
+    refs = {r["reference"]: r for r in config["references"]}
+    assert refs["zone_note_5"]["zone_defaut"] == "tout"
+    assert refs["zone_mais_bretagne"]["zone_defaut"] == "r53"
+    assert refs["zone_mais_bretagne"]["departements"] == ["22", "29", "35", "56"]
+
+
+@pytest.mark.urls("config.urls_nitrates")
 def test_geo_reserve_au_staff(client):
     assert client.get("/admin/nitrates/geo/").status_code == 302
     r = client.post("/admin/nitrates/geo/communes/", {"reference": "zone_note_5"})

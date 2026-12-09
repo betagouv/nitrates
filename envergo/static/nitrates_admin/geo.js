@@ -19,11 +19,19 @@
   const etat = document.querySelector("[data-geo-etat]");
   const resultat = document.querySelector("[data-geo-resultat]");
 
-  const URL_WFS =
-    "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature" +
-    "&TYPENAMES=ADMINEXPRESS-COG-CARTO.LATEST:commune&OUTPUTFORMAT=application/json" +
-    "&SRSNAME=EPSG:4326&PROPERTYNAME=code_insee,nom_officiel,geometrie&COUNT=5000" +
-    "&CQL_FILTER=code_insee_du_departement=";
+  // Contours des communes : ADMIN EXPRESS COG CARTO (2 a 3,5 Mo par
+  // departement) pour une region ; la version petite echelle (PE, ~400 Ko,
+  // traces simplifies) pour « Tout le zonage », qui peut couvrir 46
+  // departements.
+  function urlWfs(dep, leger) {
+    return (
+      "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature" +
+      "&TYPENAMES=ADMINEXPRESS-COG-CARTO" + (leger ? "-PE" : "") + ".LATEST:commune" +
+      "&OUTPUTFORMAT=application/json" +
+      "&SRSNAME=EPSG:4326&PROPERTYNAME=code_insee,nom_officiel,geometrie&COUNT=5000" +
+      "&CQL_FILTER=code_insee_du_departement=" + encodeURIComponent("'" + dep + "'")
+    );
+  }
 
   const COULEURS_FIXES = {
     True: "#000091",
@@ -43,6 +51,8 @@
       "&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}",
     { maxZoom: 19, tileSize: 256, attribution: "© IGN" },
   ).addTo(carte);
+  // Attribution sans le drapeau que Leaflet 1.9 ajoute par defaut.
+  carte.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
   window.nitratesGeoCarte = carte;
 
   let couche = null;
@@ -127,27 +137,60 @@
 
   const cacheDepartements = new Map();
 
-  function departementsDe(zone) {
+  function departementsDe(zone, ref) {
+    if (zone === "tout") return ref ? ref.departements : [];
     if (zone.startsWith("d")) return [zone.slice(1)];
     const region = config.regions.find((r) => "r" + r.code === zone);
     return region ? region.departements.map((d) => d.code) : [];
   }
 
-  function chargerContours(dep) {
-    if (!cacheDepartements.has(dep)) {
-      const p = fetch(URL_WFS + encodeURIComponent("'" + dep + "'"))
-        .then((r) => {
-          if (!r.ok) throw new Error("IGN " + r.status);
-          return r.json();
-        })
+  // Le WFS IGN limite le debit (HTTP 429) : 4 requetes a la fois au plus,
+  // et on retente un 429 ou un 5xx apres une pause croissante.
+  const WFS_SIMULTANES = 4;
+  const WFS_ESSAIS = 5;
+  let wfsEnCours = 0;
+  const wfsFile = [];
+
+  function wfsSuivant() {
+    while (wfsEnCours < WFS_SIMULTANES && wfsFile.length) {
+      const tache = wfsFile.shift();
+      wfsEnCours += 1;
+      tache().finally(() => {
+        wfsEnCours -= 1;
+        wfsSuivant();
+      });
+    }
+  }
+
+  function wfsFetch(url) {
+    return new Promise((resolve, reject) => {
+      wfsFile.push(() => {
+        const essayer = (n) =>
+          fetch(url).then((r) => {
+            if ((r.status === 429 || r.status >= 500) && n < WFS_ESSAIS) {
+              return new Promise((ok) => setTimeout(ok, 1500 * n)).then(() => essayer(n + 1));
+            }
+            if (!r.ok) throw new Error("IGN " + r.status);
+            return r.json();
+          });
+        return essayer(1).then(resolve, reject);
+      });
+      wfsSuivant();
+    });
+  }
+
+  function chargerContours(dep, leger) {
+    const cle = (leger ? "pe:" : "") + dep;
+    if (!cacheDepartements.has(cle)) {
+      const p = wfsFetch(urlWfs(dep, leger))
         .then((d) => d.features || [])
         .catch((e) => {
-          cacheDepartements.delete(dep);
+          cacheDepartements.delete(cle);
           throw e;
         });
-      cacheDepartements.set(dep, p);
+      cacheDepartements.set(cle, p);
     }
-    return cacheDepartements.get(dep);
+    return cacheDepartements.get(cle);
   }
 
   function couleurValeur(valeur, ordre) {
@@ -157,14 +200,39 @@
 
   function afficherCommunes(reference, zone) {
     const ref = config.references.find((r) => r.reference === reference);
-    const deps = departementsDe(zone);
-    if (!ref || !deps.length) return;
+    const deps = departementsDe(zone, ref);
+    if (!ref || !deps.length) {
+      if (ref) dire("Aucune commune dans ce zonage.");
+      return;
+    }
+    const leger = zone === "tout";
     majUrl({ onglet: "communes", reference: reference, region: zone });
     resultat.innerHTML = "";
-    dire("Chargement des contours de " + deps.length + " département" + (deps.length > 1 ? "s" : "") + " (IGN)…");
-    Promise.all(deps.map(chargerContours))
+    let charges = 0;
+    const annoncer = () =>
+      dire(
+        "Chargement des contours (IGN" + (leger ? ", tracés simplifiés" : "") + ") : " +
+          charges + " / " + deps.length + " département" + (deps.length > 1 ? "s" : "") + "…",
+      );
+    annoncer();
+    const manquants = [];
+    Promise.all(
+      deps.map((d) =>
+        chargerContours(d, leger)
+          .catch(() => {
+            manquants.push(d);
+            return [];
+          })
+          .then((f) => {
+            charges += 1;
+            annoncer();
+            return f;
+          }),
+      ),
+    )
       .then((listes) => {
         const features = listes.flat();
+        if (!features.length) throw new Error("contours IGN indisponibles, réessayer dans un instant");
         const codes = features.map((f) => f.properties.code_insee);
         dire("Calcul des valeurs (" + codes.length + " communes)…");
         const corps = new URLSearchParams({
@@ -182,7 +250,15 @@
             if (!r.ok) throw new Error("serveur " + r.status);
             return r.json();
           })
-          .then((data) => dessinerCommunes(ref, features, data));
+          .then((data) => {
+            dessinerCommunes(ref, features, data);
+            if (manquants.length) {
+              dire(
+                features.length + " communes. Contours IGN non chargés pour " +
+                  manquants.sort().join(", ") + " : relancer « Afficher » pour les compléter.",
+              );
+            }
+          });
       })
       .catch((e) => dire("Échec : " + (e.message || e)));
   }
@@ -228,7 +304,11 @@
       comptes[v] = (comptes[v] || 0) + 1;
     });
     const tri = features
-      .map((f) => ({ code: f.properties.code_insee, nom: f.properties.nom_officiel, v: valeurs[f.properties.code_insee] || "aucune" }))
+      .map((f) => {
+        const code = f.properties.code_insee;
+        const dep = code.startsWith("97") ? code.slice(0, 3) : code.slice(0, 2);
+        return { code: code, dep: dep, nom: f.properties.nom_officiel, v: valeurs[code] || "aucune" };
+      })
       .sort((a, b) => a.v.localeCompare(b.v) || a.nom.localeCompare(b.nom));
     let html = '<table class="geo__table geo__legende"><thead><tr><th scope="col">Valeur</th><th scope="col">Communes</th></tr></thead><tbody>';
     Object.keys(comptes)
@@ -248,12 +328,13 @@
         data.source_hors_carte.map(echapper).join(", ") + "</code></div>";
     }
     html +=
-      '<input type="search" class="geo__filtre" data-geo-filtre placeholder="Filtrer : nom, code INSEE ou valeur">' +
-      '<table class="geo__table"><thead><tr><th scope="col">Code</th><th scope="col">Commune</th><th scope="col">Valeur</th></tr></thead><tbody>';
+      '<input type="search" class="geo__filtre" data-geo-filtre placeholder="Filtrer : nom, code INSEE, valeur ou dep:64">' +
+      '<table class="geo__table"><thead><tr><th scope="col">Dép.</th><th scope="col">Code</th><th scope="col">Commune</th><th scope="col">Valeur</th></tr></thead><tbody>';
     tri.forEach((c) => {
       html +=
         '<tr tabindex="0" data-geo-cle="' + echapper(c.code) + '" data-geo-texte="' +
-        echapper((c.code + " " + c.nom + " " + c.v).toLowerCase()) + '"><td><code>' + echapper(c.code) +
+        echapper(("dep:" + c.dep + " " + c.code + " " + c.nom + " " + c.v).toLowerCase()) + '"><td>' + echapper(c.dep) +
+        "</td><td><code>" + echapper(c.code) +
         "</code></td><td>" + echapper(c.nom) + '</td><td><span class="geo__pastille" style="background:' +
         couleurValeur(c.v, ordre) + '"></span>' + echapper(c.v) + "</td></tr>";
     });
@@ -273,9 +354,16 @@
       const ref = config.references.find((r) => r.reference === selRef.value);
       description.textContent = ref ? ref.description + " Valeurs : " + ref.valeurs.join(", ") + "." : "";
     }
+    const optTout = selZone.querySelector("[data-geo-tout]");
+    function libelleTout() {
+      const ref = config.references.find((r) => r.reference === selRef.value);
+      const n = ref ? ref.departements.length : 0;
+      optTout.textContent = "Tout le zonage (" + n + " département" + (n > 1 ? "s" : "") + ")";
+    }
     selRef.addEventListener("change", () => {
       const ref = config.references.find((r) => r.reference === selRef.value);
-      if (ref && ref.region_defaut) selZone.value = "r" + ref.region_defaut;
+      if (ref && ref.zone_defaut) selZone.value = ref.zone_defaut;
+      libelleTout();
       decrire();
     });
     form.addEventListener("submit", (e) => {
@@ -284,7 +372,8 @@
     });
     if (config.reference_initiale) selRef.value = config.reference_initiale;
     const ref = config.references.find((r) => r.reference === selRef.value);
-    selZone.value = config.zone_initiale || (ref && ref.region_defaut ? "r" + ref.region_defaut : selZone.value);
+    selZone.value = config.zone_initiale || (ref && ref.zone_defaut) || selZone.value;
+    libelleTout();
     decrire();
     afficherCommunes(selRef.value, selZone.value);
   }
