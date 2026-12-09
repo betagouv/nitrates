@@ -23,6 +23,14 @@ def regime_tag(regime):
     return _regime_tag(regime)
 
 
+@register.filter
+def codes_pc_periode(periode):
+    """Codes de prescription limites a une periode (#729), en liste."""
+    from envergo.nitrates.yaml_tree.parcours import codes_prescription_periode
+
+    return codes_prescription_periode(periode)
+
+
 @register.simple_tag
 def rappel_input(arbre, regle, input_id):
     """Rappel réglementaire (#407) que l'arbre applique à cet input de cette

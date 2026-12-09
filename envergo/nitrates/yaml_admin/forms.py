@@ -202,7 +202,9 @@ class RegleForm(_BaseYamlForm):
     """Édition d'une règle.
 
     Les périodes sont parsées via `periodes-{i}-du / -au / -regime` dans
-    le POST (pas via FormSet pour rester simple).
+    le POST (pas via FormSet pour rester simple). Une prescription limitée à
+    une période (#729) arrive par le widget des prescriptions, cf.
+    `lignes_prescription`.
 
     `inputs_requis` est parsé via le naming
     `inputs_requis-{i}-id / -label / -type / -placeholder` (objets nouvelle
@@ -232,26 +234,70 @@ class RegleForm(_BaseYamlForm):
         self._inputs_requis: list = []
         self._inputs_requis_seen = False
 
-    def codes_prescription(self) -> list[str]:
-        """Code(s) de prescription saisis. Le form rend N champs <select>/<input>
-        nommes tous `code_prescription` (widget repetable) -> on lit toutes les
-        valeurs (getlist), on normalise en 'pcN', on dedoublonne en gardant
-        l'ordre. Le champ Django `code_prescription` (CharField) ne voit que la
-        1re valeur ; cette methode est la source de verite pour le multi-PC."""
+    def lignes_prescription(self) -> list[tuple[str, int | None]]:
+        """Lignes du widget des prescriptions : (code, index de periode).
+
+        Le form rend N lignes, chacune avec un champ `code_prescription`
+        (<select>/<input>) et un <select> `code_prescription_periode` (#729) :
+        vide = la prescription vaut pour toute la regle, sinon l'index de la
+        periode a laquelle elle se limite. Les deux listes (getlist) vont de
+        pair. Un POST sans champ de periode (ancien formulaire, appel direct)
+        pose toutes les prescriptions sur la regle. Codes normalises en 'pcN',
+        doublons retires en gardant l'ordre."""
         if not self.is_bound:
             return []
         getlist = getattr(self.data, "getlist", None)
-        raw = (
+        codes = (
             getlist("code_prescription")
             if getlist
             else [self.data.get("code_prescription", "")]
         )
-        out: list[str] = []
-        for tok in raw:
+        cibles = getlist("code_prescription_periode") if getlist else []
+        if len(cibles) != len(codes):
+            cibles = [""] * len(codes)
+        out: list[tuple[str, int | None]] = []
+        for tok, cible in zip(codes, cibles):
             code = _normalise_pc_code(tok)
-            if code and code not in out:
+            if not code:
+                continue
+            cible = (cible or "").strip()
+            ligne = (code, int(cible) if cible.isdigit() else None)
+            if ligne not in out:
+                out.append(ligne)
+        return out
+
+    def codes_prescription(self) -> list[str]:
+        """Code(s) de prescription poses sur la REGLE (valables pour toutes ses
+        periodes sous condition). Le champ Django `code_prescription`
+        (CharField) ne voit que la 1re valeur ; cette methode est la source de
+        verite pour le multi-PC. Les prescriptions limitees a une periode sont
+        rangees dans cette periode, cf. `_poser_pc_periodes`."""
+        out: list[str] = []
+        for code, index in self.lignes_prescription():
+            if index is None and code not in out:
                 out.append(code)
         return out
+
+    def _poser_pc_periodes(self, periodes: list[dict]) -> None:
+        """Range dans chaque periode les prescriptions qui lui sont limitees
+        (#729) : cle `code_prescription`, scalaire si une seule, liste sinon."""
+        par_periode: dict[int, list[str]] = {}
+        for code, index in self.lignes_prescription():
+            if index is None:
+                continue
+            if index >= len(periodes):
+                self.add_error(
+                    None,
+                    f"Prescription {code} : la période #{index + 1} n'existe pas.",
+                )
+                continue
+            codes = par_periode.setdefault(index, [])
+            if code not in codes:
+                codes.append(code)
+        for index, codes in par_periode.items():
+            periodes[index]["code_prescription"] = (
+                codes[0] if len(codes) == 1 else codes
+            )
 
     def _parse_periodes(self) -> list[dict]:
         """Lit periodes-0-du, periodes-0-au, periodes-0-regime,
@@ -321,6 +367,7 @@ class RegleForm(_BaseYamlForm):
                     p["condition"] = parsed.normalise()
             periodes.append(p)
             i += 1
+        self._poser_pc_periodes(periodes)
         return periodes
 
     def _parse_inputs_requis(self) -> list:

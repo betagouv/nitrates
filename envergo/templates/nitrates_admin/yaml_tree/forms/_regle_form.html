@@ -441,66 +441,90 @@
 
         {% comment %}
           Prescription(s) conditionnee(s) : une regle peut en porter plusieurs.
-          On rend un <select> (ou <input>) par PC deja posee, tous nommes
-          `code_prescription` -> cote serveur RegleForm.codes_prescription()
-          lit la liste (getlist). Le bouton "+ ajouter" clone la 1re ligne
-          (JS, pas d'aller-retour serveur) ; chaque ligne a un bouton retirer.
+          Une ligne par prescription : un <select> (ou <input>) nomme
+          `code_prescription`, et un <select> `code_prescription_periode` (#729)
+          qui dit a quoi elle s'applique : toutes les periodes sous condition
+          (defaut, valeur vide) ou une seule periode (son index). Cote serveur
+          RegleForm.lignes_prescription() lit les deux listes en parallele. Le
+          bouton "+ ajouter" clone la derniere ligne (JS, pas d'aller-retour
+          serveur) ; chaque ligne a un bouton retirer. Pour limiter une meme
+          prescription a deux periodes, l'ajouter deux fois.
         {% endcomment %}
         <div class="yaml-tree__form-row">
           <label class="yaml-tree__form-label">
             <span>code(s) prescription</span>
             <div data-pc-group>
-              {% with codes_prescription_existants|default_if_none:"" as codes %}
-                {% for cp in codes %}
-                  <div class="yaml-tree__pc-row" data-pc-row>
-                    {% if regle_choices.code_prescription %}
-                      <select name="code_prescription" data-pc-select>
-                        <option value="">— (aucun)</option>
-                        {% for c in regle_choices.code_prescription %}
-                          <option value="{{ c.value }}"
-                                  {% if c.value == cp %}selected{% endif %}
-                                  {% if c.description %}title="{{ c.description }}"{% endif %}>
-                            {{ c.value }}
-                            {% if c.libelle and c.libelle != c.value %}— {{ c.libelle }}{% endif %}
-                          </option>
-                        {% endfor %}
-                      </select>
-                    {% else %}
-                      <input type="text"
-                             name="code_prescription"
-                             value="{{ cp }}"
-                             placeholder="ex: pc4">
-                    {% endif %}
-                    <button type="button"
-                            class="yaml-admin__btn yaml-admin__btn--sm"
-                            data-pc-remove
-                            title="Retirer">✕</button>
-                  </div>
-                {% endfor %}
+              {% for ligne in pc_lignes %}
+                <div class="yaml-tree__pc-row" data-pc-row>
+                  {% if regle_choices.code_prescription %}
+                    <select name="code_prescription" data-pc-select>
+                      <option value="">— (aucun)</option>
+                      {% for c in regle_choices.code_prescription %}
+                        <option value="{{ c.value }}"
+                                {% if c.value == ligne.code %}selected{% endif %}
+                                {% if c.description %}title="{{ c.description }}"{% endif %}>
+                          {{ c.value }}
+                          {% if c.libelle and c.libelle != c.value %}— {{ c.libelle }}{% endif %}
+                        </option>
+                      {% endfor %}
+                    </select>
+                  {% else %}
+                    <input type="text"
+                           name="code_prescription"
+                           value="{{ ligne.code }}"
+                           placeholder="ex: pc4">
+                  {% endif %}
+                  <select name="code_prescription_periode"
+                          data-pc-periode-select
+                          class="yaml-tree__pc-periode"
+                          title="Période à laquelle cette prescription s'applique. Par défaut : toutes les périodes sous condition de la règle.">
+                    <option value="">s'applique à toutes les périodes sous condition</option>
+                    {% for periode in pc_periodes %}
+                      <option value="{{ periode.index }}"
+                              {% if periode.index == ligne.periode %}selected{% endif %}>
+                        seulement période #{{ periode.numero }} : {{ periode.du }} → {{ periode.au }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                  <button type="button"
+                          class="yaml-admin__btn yaml-admin__btn--sm"
+                          data-pc-remove
+                          title="Retirer">✕</button>
+                </div>
+              {% empty %}
                 {% comment %}Ligne vide initiale si la regle n'a aucune PC.{% endcomment %}
-                {% if not codes %}
-                  <div class="yaml-tree__pc-row" data-pc-row>
-                    {% if regle_choices.code_prescription %}
-                      <select name="code_prescription" data-pc-select>
-                        <option value="">— (aucun)</option>
-                        {% for c in regle_choices.code_prescription %}
-                          <option value="{{ c.value }}"
-                                  {% if c.description %}title="{{ c.description }}"{% endif %}>
-                            {{ c.value }}
-                            {% if c.libelle and c.libelle != c.value %}— {{ c.libelle }}{% endif %}
-                          </option>
-                        {% endfor %}
-                      </select>
-                    {% else %}
-                      <input type="text" name="code_prescription" value="" placeholder="ex: pc4">
-                    {% endif %}
-                    <button type="button"
-                            class="yaml-admin__btn yaml-admin__btn--sm"
-                            data-pc-remove
-                            title="Retirer">✕</button>
-                  </div>
-                {% endif %}
-              {% endwith %}
+                <div class="yaml-tree__pc-row" data-pc-row>
+                  {% if regle_choices.code_prescription %}
+                    <select name="code_prescription" data-pc-select>
+                      <option value="">— (aucun)</option>
+                      {% for c in regle_choices.code_prescription %}
+                        <option value="{{ c.value }}"
+                                {% if c.description %}title="{{ c.description }}"{% endif %}>
+                          {{ c.value }}
+                          {% if c.libelle and c.libelle != c.value %}— {{ c.libelle }}{% endif %}
+                        </option>
+                      {% endfor %}
+                    </select>
+                  {% else %}
+                    <input type="text" name="code_prescription" value="" placeholder="ex: pc4">
+                  {% endif %}
+                  <select name="code_prescription_periode"
+                          data-pc-periode-select
+                          class="yaml-tree__pc-periode"
+                          title="Période à laquelle cette prescription s'applique. Par défaut : toutes les périodes sous condition de la règle.">
+                    <option value="">s'applique à toutes les périodes sous condition</option>
+                    {% for periode in pc_periodes %}
+                      <option value="{{ periode.index }}">
+                        seulement période #{{ periode.numero }} : {{ periode.du }} → {{ periode.au }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                  <button type="button"
+                          class="yaml-admin__btn yaml-admin__btn--sm"
+                          data-pc-remove
+                          title="Retirer">✕</button>
+                </div>
+              {% endfor %}
             </div>
             <button type="button" class="yaml-admin__btn yaml-admin__btn--sm" data-pc-add>+ ajouter une prescription</button>
           </label>
@@ -841,6 +865,68 @@
         const group = form.querySelector('[data-pc-group]');
         const addBtn = form.querySelector('[data-pc-add]');
         if (!group || !addBtn) return;
+
+        // #729 : chaque ligne dit a quelle periode la prescription s'applique.
+        // Les periodes du formulaire bougent (ajout, suppression, dates,
+        // regime) : la liste proposee est refaite a chaque changement, et
+        // chaque <select> garde sa periode par reference a sa LIGNE, pas par
+        // son numero, qui change quand on supprime une periode au-dessus.
+        const ASC = 'autorisation_sous_condition';
+        const cibles = new WeakMap(); // <select> -> ligne de periode (ou null)
+        const typeSelect = form.querySelector('[data-regle-type-select]');
+        const lignesPeriodes = () => Array.from(form.querySelectorAll('[data-periode-row]'));
+        const valeur = (row, suffixe) => {
+          const el = row.querySelector(`[name$="-${suffixe}"]`);
+          return el ? el.value.trim() : '';
+        };
+        function majChoixPeriodes() {
+          const rows = lignesPeriodes();
+          const type = typeSelect ? typeSelect.value : '';
+          group.querySelectorAll('[data-pc-periode-select]').forEach((sel) => {
+            // Premier passage : la periode choisie est celle rendue par le serveur.
+            if (!cibles.has(sel)) {
+              cibles.set(sel, sel.value === '' ? null : rows[parseInt(sel.value, 10)] || null);
+            }
+            let cible = cibles.get(sel);
+            if (cible && !rows.includes(cible)) cible = null;
+            cibles.set(sel, cible);
+            const options = ['<option value="">s\'applique à toutes les périodes sous condition</option>'];
+            rows.forEach((row, idx) => {
+              const du = valeur(row, 'du');
+              const au = valeur(row, 'au');
+              if (!du && !au) return;
+              const sousCondition = (valeur(row, 'regime') || type) === ASC;
+              if (!sousCondition && row !== cible) return;
+              const alerte = sousCondition ? '' : ' (pas sous condition)';
+              options.push(
+                `<option value="${idx}"${row === cible ? ' selected' : ''}>` +
+                `seulement période #${idx + 1} : ${du} → ${au}${alerte}</option>`
+              );
+            });
+            sel.innerHTML = options.join('');
+            // Rien a choisir tant que la regle n'a pas de periode sous condition.
+            sel.hidden = options.length < 2;
+          });
+        }
+        group.addEventListener('change', (e) => {
+          const sel = e.target.closest('[data-pc-periode-select]');
+          if (!sel) return;
+          const rows = lignesPeriodes();
+          cibles.set(sel, sel.value === '' ? null : rows[parseInt(sel.value, 10)] || null);
+        });
+        // Dates, regime, type : tout changement dans le formulaire hors du
+        // widget lui-meme. Ajout / suppression de periode : observe le DOM.
+        const surChangement = (e) => {
+          if (!e.target.closest('[data-pc-group]')) majChoixPeriodes();
+        };
+        form.addEventListener('input', surChangement);
+        form.addEventListener('change', surChangement);
+        const fieldsetPeriodes = form.querySelector('.yaml-tree__periodes');
+        if (fieldsetPeriodes && window.MutationObserver) {
+          new MutationObserver(majChoixPeriodes).observe(fieldsetPeriodes, { childList: true });
+        }
+        majChoixPeriodes();
+
         addBtn.addEventListener('click', () => {
           const rows = group.querySelectorAll('[data-pc-row]');
           const src = rows[rows.length - 1] || rows[0];
@@ -849,7 +935,10 @@
           // Reset la valeur du champ clone (select -> option vide, input -> '').
           const field = clone.querySelector('select, input');
           if (field) field.value = '';
+          const periode = clone.querySelector('[data-pc-periode-select]');
+          if (periode) cibles.set(periode, null);
           group.appendChild(clone);
+          majChoixPeriodes();
           if (field) field.focus();
         });
         // Suppression par delegation : on garde toujours au moins une ligne.
@@ -866,6 +955,11 @@
             // moyen d'ajouter une PC ensuite).
             const field = row.querySelector('select, input');
             if (field) field.value = '';
+            const periode = row.querySelector('[data-pc-periode-select]');
+            if (periode) {
+              cibles.set(periode, null);
+              majChoixPeriodes();
+            }
           }
         });
       })();
