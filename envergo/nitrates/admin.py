@@ -188,6 +188,52 @@ class RegionListFilter(admin.SimpleListFilter):
         return queryset
 
 
+def _boutons(html):
+    """Boutons d'action d'une ligne : en flex avec un espace, ils ne se
+    chevauchent plus quand la colonne est etroite (#718)."""
+    return mark_safe(f'<div class="nitrates-actions-ligne">{html}</div>')
+
+
+class StatutArbreFilter(admin.SimpleListFilter):
+    """Statut des arbres, archives masquees par defaut (#718) : elles noient
+    la liste. « Tout » les remontre."""
+
+    title = "statut"
+    parameter_name = "statut"
+    DEFAUT = "en_cours"
+    TOUT = "tout"
+
+    def lookups(self, request, model_admin):
+        return [
+            (self.DEFAUT, "Brouillons et actifs"),
+            (DecisionTree.STATUS_DRAFT, "Brouillons"),
+            (DecisionTree.STATUS_ACTIVE, "Actifs"),
+            (DecisionTree.STATUS_ARCHIVE, "Archives"),
+            (self.TOUT, "Tout, archives comprises"),
+        ]
+
+    def value(self):
+        return super().value() or self.DEFAUT
+
+    def choices(self, changelist):
+        for valeur, libelle in self.lookup_choices:
+            yield {
+                "selected": self.value() == valeur,
+                "query_string": changelist.get_query_string(
+                    {self.parameter_name: valeur}
+                ),
+                "display": libelle,
+            }
+
+    def queryset(self, request, queryset):
+        valeur = self.value()
+        if valeur == self.TOUT:
+            return queryset
+        if valeur == self.DEFAUT:
+            return queryset.exclude(status=DecisionTree.STATUS_ARCHIVE)
+        return queryset.filter(status=valeur)
+
+
 @admin.register(DecisionTree)
 class DecisionTreeAdmin(admin.ModelAdmin):
     change_list_template = "admin/nitrates/decisiontree/change_list.html"
@@ -214,17 +260,15 @@ class DecisionTreeAdmin(admin.ModelAdmin):
 
     list_display = (
         "id",
-        "name",
+        "nom_col",
         "status_badge",
-        "scope",
-        "region_col",
-        "activation_map",
+        "territoire_col",
         "weight_col",
-        "updated_at",
-        "created_by",
+        "maj_col",
         "actions_links",
     )
-    list_filter = ("status", "scope", RegionListFilter)
+    list_display_links = ("id", "nom_col")
+    list_filter = (StatutArbreFilter, "scope", RegionListFilter)
     search_fields = ("name", "region_code")
 
     def get_queryset(self, request):
@@ -377,6 +421,46 @@ class DecisionTreeAdmin(admin.ModelAdmin):
     def region_col(self, obj):
         return libelle_region(obj.region_code) or "—"
 
+    @admin.display(description="Nom", ordering="name")
+    def nom_col(self, obj):
+        # Couche d'activation sous le nom plutot qu'en colonne : la liste
+        # tient en largeur (#718).
+        if obj.activation_map_id:
+            return format_html(
+                '{}<br><small class="nitrates-arbre-couche">couche {}</small>',
+                obj.name,
+                obj.activation_map,
+            )
+        return obj.name
+
+    @admin.display(description="Territoire", ordering="_scope_rang")
+    def territoire_col(self, obj):
+        from envergo.nitrates.onglet import territoire
+
+        return format_html(
+            '<span title="{}">{}</span>',
+            " · ".join(
+                x
+                for x in (obj.get_scope_display(), libelle_region(obj.region_code))
+                if x
+            ),
+            territoire(obj.scope, obj.region_code),
+        )
+
+    @admin.display(description="Modifié", ordering="updated_at")
+    def maj_col(self, obj):
+        from django.utils import timezone
+
+        quand = timezone.localtime(obj.updated_at).strftime("%d/%m/%y %H:%M")
+        auteur = obj.created_by and (obj.created_by.name or obj.created_by.email)
+        if auteur:
+            return format_html(
+                '{}<br><small class="nitrates-arbre-couche">par {}</small>',
+                quand,
+                auteur,
+            )
+        return quand
+
     @admin.display(description="Poids", ordering="weight")
     def weight_col(self, obj):
         return obj.weight
@@ -418,7 +502,7 @@ class DecisionTreeAdmin(admin.ModelAdmin):
         if obj.status == DecisionTree.STATUS_DRAFT:
             # Draft : Voir + Éditer + Cloner (utile aux external_observator
             # pour cloner un draft d'autrui en faire le leur).
-            return mark_safe(
+            return _boutons(
                 f'<a class="button" href="{view_url}">Voir</a> '
                 f'<a class="button" href="{edit_url}">Éditer</a> '
                 f'<a class="button" href="{clone_url}">Cloner</a>'
@@ -428,13 +512,13 @@ class DecisionTreeAdmin(admin.ModelAdmin):
             # bascule) + Cloner explicite (utile aux observateurs externes
             # qui ne peuvent pas utiliser "Éditer" et ont besoin d'un point
             # d'entree pour creer leur propre brouillon).
-            return mark_safe(
+            return _boutons(
                 f'<a class="button" href="{view_url}">Voir</a> '
                 f'<a class="button" href="{edit_active_url}">Éditer</a> '
                 f'<a class="button" href="{clone_url}">Cloner</a>'
             )
         # Archive : Voir + Cloner (pas d'edition directe sur un archive).
-        return mark_safe(
+        return _boutons(
             f'<a class="button" href="{view_url}">Voir</a> '
             f'<a class="button" href="{clone_url}">Cloner</a>'
         )

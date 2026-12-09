@@ -93,7 +93,8 @@ def test_changelist_decisiontree_superuser_200(superuser_client):
     _make_tree(DecisionTree.STATUS_ACTIVE, u, name="a1")
     _make_tree(DecisionTree.STATUS_ARCHIVE, u, name="arch1")
     url = reverse("admin:nitrates_decisiontree_changelist")
-    resp = c.get(url)
+    # Archives masquees par defaut (#718) : « Tout » les remontre.
+    resp = c.get(url + "?statut=tout")
     assert resp.status_code == 200
     # Le tri par defaut (actif puis draft puis archive) doit afficher les 3.
     content = resp.content.decode()

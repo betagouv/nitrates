@@ -24,9 +24,10 @@ favicon = icône du modèle + pastille de territoire (cf. nitrates/onglet.py).
 
 {% block branding %}
   <div id="site-name">
-    <a href="{% url 'admin:index' %}">
+    <a href="{% url 'admin:index' %}"
+       title="Ministère de la Transition écologique (MTE) et ministère de l'Agriculture et de la Souveraineté alimentaire (MASA)">
       <span class="nitrates-brand-title">Simulateur nitrates</span>
-      <span class="nitrates-brand-subtitle">Administration · Min. Agriculture</span>
+      <span class="nitrates-brand-subtitle">Administration · MTE · MASA</span>
     </a>
   </div>
 {% endblock %}
