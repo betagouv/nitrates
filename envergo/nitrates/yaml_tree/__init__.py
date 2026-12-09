@@ -41,7 +41,10 @@ from envergo.nitrates.yaml_tree.parcours import (
     parcours,
 )
 from envergo.nitrates.yaml_tree.post_traitements import appliquer_post_traitements
-from envergo.nitrates.yaml_tree.prescriptions import resoudre_codes_prescription
+from envergo.nitrates.yaml_tree.prescriptions import (
+    resoudre_codes_periodes,
+    resoudre_codes_prescription,
+)
 from envergo.nitrates.yaml_tree.validator import ValidationError, validate_arbre
 
 __all__ = [
@@ -62,6 +65,7 @@ __all__ = [
     "ValidationError",
     "parcours",
     "resoudre_codes_prescription",
+    "resoudre_codes_periodes",
     "appliquer_post_traitements",
     "Resultat",
     "QuestionsSubsidiaires",

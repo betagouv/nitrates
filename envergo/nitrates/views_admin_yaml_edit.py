@@ -491,6 +491,45 @@ class EditNodeView(View):
         return HttpResponse(body + _render_banner_oob(request, tree))
 
 
+def _contexte_prescriptions(regle: dict) -> dict:
+    """Contexte du widget des prescriptions du formulaire de regle (#729).
+
+    - `pc_lignes` : une ligne par prescription, celles de la regle d'abord
+      (`periode` vide), puis celles limitees a une periode (`periode` = index
+      de la periode dans la regle).
+    - `pc_periodes` : periodes proposees comme cible, soit les periodes
+      d'autorisation sous condition, plus toute periode qui porte deja une
+      prescription (sinon le choix disparaitrait du formulaire sans prevenir).
+    """
+    from envergo.nitrates.yaml_tree.parcours import (
+        codes_prescription_periode,
+        normaliser_codes_prescription,
+    )
+
+    regle = regle or {}
+    lignes = [
+        {"code": code, "periode": ""}
+        for code in normaliser_codes_prescription(regle.get("code_prescription"))
+    ]
+    periodes = []
+    for index, periode in enumerate(regle.get("periodes") or []):
+        if not isinstance(periode, dict):
+            continue
+        codes = codes_prescription_periode(periode)
+        lignes.extend({"code": code, "periode": index} for code in codes)
+        regime = periode.get("regime") or regle.get("type")
+        if codes or regime == "autorisation_sous_condition":
+            periodes.append(
+                {
+                    "index": index,
+                    "numero": index + 1,
+                    "du": periode.get("du") or "",
+                    "au": periode.get("au") or "",
+                }
+            )
+    return {"pc_lignes": lignes, "pc_periodes": periodes}
+
+
 def _regle_from_post(regle_orig: dict, post, form: RegleForm) -> dict:
     """Reconstruit un dict `regle` pour le re-render 422 du formulaire en
     cas d'echec de validation, en preservant les saisies utilisateur.
@@ -526,6 +565,10 @@ def _regle_from_post(regle_orig: dict, post, form: RegleForm) -> dict:
             val = (post.get(f) or "").strip()
             out[f] = val if val else None
     out["a_completer"] = bool(post.get("a_completer"))
+    # Prescriptions : `post.get` ne rend qu'une valeur du widget repetable, on
+    # reprend la liste lue par le form (celles de la regle ; celles limitees a
+    # une periode sont dans `form.periodes`).
+    out["code_prescription"] = form.codes_prescription() or None
     # periodes + inputs_requis : reparse via le form (deja fait dans clean()).
     out["periodes"] = form.periodes
     out["inputs_requis"] = form.inputs_requis
@@ -603,8 +646,6 @@ class EditRegleView(View):
         branche = editor.get_branche_at(tree.contenu, parent_path, valeur)
         if branche is None or "regle" not in branche:
             return HttpResponseForbidden("Règle introuvable.")
-        from envergo.nitrates.yaml_tree.parcours import normaliser_codes_prescription
-
         return render(
             request,
             "nitrates_admin/yaml_tree/forms/_regle_form.html",
@@ -612,12 +653,10 @@ class EditRegleView(View):
                 "arbre": tree.contenu,
                 "tree": tree,
                 "regle": branche["regle"],
-                # code_prescription du YAML peut etre scalaire OU liste : on
-                # normalise en liste pour le widget multi-PC (sinon une PC
-                # scalaire historique ne s'affiche pas -- regression compat).
-                "codes_prescription_existants": normaliser_codes_prescription(
-                    branche["regle"].get("code_prescription")
-                ),
+                # code_prescription du YAML peut etre scalaire OU liste, et une
+                # prescription peut etre limitee a une periode (#729) : une
+                # ligne du widget par prescription.
+                **_contexte_prescriptions(branche["regle"]),
                 "parent_path_str": "/".join(parent_path),
                 "valeur": valeur,
                 "errors": [],
@@ -662,6 +701,7 @@ class EditRegleView(View):
                     "arbre": tree.contenu,
                     "tree": tree,
                     "regle": regle_display,
+                    **_contexte_prescriptions(regle_display),
                     "parent_path_str": "/".join(parent_path),
                     "valeur": valeur,
                     "errors": form_errors,
@@ -698,6 +738,7 @@ class EditRegleView(View):
                     "arbre": tree.contenu,
                     "tree": tree,
                     "regle": current,
+                    **_contexte_prescriptions(current),
                     "parent_path_str": "/".join(parent_path),
                     "valeur": valeur,
                     "errors": result.errors,

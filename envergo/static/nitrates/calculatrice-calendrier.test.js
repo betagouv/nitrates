@@ -689,3 +689,116 @@ test("#703 lien des conditions hors période : seulement pour une prescription d
   assert.strictEqual(cal.lienConditionsHorsPeriode(0, true, false), "");
   assert.strictEqual(cal.lienConditionsHorsPeriode(0, true, undefined), "");
 });
+
+// ─── #729 : prescriptions posées sur une période ─────────────────────────────
+
+const ASC_729 = "autorisation_sous_condition";
+
+function segmentsDe(regimeParJour) {
+  const segments = [];
+  let cur = { regime: regimeParJour[0], du: 0, au: 0 };
+  for (let i = 1; i < cal.TOTAL_JOURS; i++) {
+    if (regimeParJour[i] === cur.regime) cur.au = i;
+    else {
+      segments.push(cur);
+      cur = { regime: regimeParJour[i], du: i, au: i };
+    }
+  }
+  segments.push(cur);
+  return segments;
+}
+
+function recapAsc(periodes, valeurs) {
+  cal.setData({ type: "calculatrice", periodes });
+  const regimes = cal.computeRegimePerDay(periodes, valeurs);
+  const codes = cal.codesParJour(periodes, valeurs, regimes);
+  return cal
+    .decouperParCodes(segmentsDe(regimes), codes)
+    .filter((s) => s.regime === ASC_729)
+    .map((s) => [cal.jourAgricoleToJJMM(s.du), cal.jourAgricoleToJJMM(s.au), s.codes]);
+}
+
+test("#729 : chaque période sous condition garde sa prescription", () => {
+  // Cas du ZAR Auvergne-Rhône-Alpes (fertirrigation et digestat liquide) :
+  // l'interdiction coupe la longue période d'hiver, les deux périodes qui se
+  // suivent avec la même prescription ne font qu'une ligne.
+  const periodes = [
+    { du: "01/07", au: "31/08", regime: ASC_729, codes_prescription: ["pc6"] },
+    { du: "01/09", au: "27/02", regime: ASC_729, codes_prescription: ["pc_sol_nu"] },
+    {
+      du: "28/02",
+      au: "date_semis_culture-15jours",
+      regime: ASC_729,
+      condition: "28/02 < date_semis_culture-15jours",
+      codes_prescription: ["pc_sol_nu"],
+    },
+    { du: "31/08", au: "31/01", regime: "interdiction" },
+  ];
+  assert.deepEqual(recapAsc(periodes, { date_semis_culture: "15/04" }), [
+    ["01/07", "30/08", "pc6"],
+    ["01/02", "31/03", "pc_sol_nu"],
+  ]);
+  // Semis précoce : la dernière période ne s'applique plus.
+  assert.deepEqual(recapAsc(periodes, { date_semis_culture: "05/03" }), [
+    ["01/07", "30/08", "pc6"],
+    ["01/02", "27/02", "pc_sol_nu"],
+  ]);
+});
+
+test("#729 : deux périodes voisines de prescriptions différentes restent deux lignes", () => {
+  const periodes = [
+    { du: "01/07", au: "31/07", regime: ASC_729, codes_prescription: ["pc_a"] },
+    { du: "01/08", au: "31/08", regime: ASC_729, codes_prescription: ["pc_b"] },
+    { du: "01/09", au: "30/09", regime: ASC_729 },
+  ];
+  assert.deepEqual(recapAsc(periodes, {}), [
+    ["01/07", "31/07", "pc_a"],
+    ["01/08", "31/08", "pc_b"],
+    ["01/09", "30/09", ""],
+  ]);
+});
+
+test("#729 : sans prescription de période, les segments ne bougent pas", () => {
+  const periodes = [
+    { du: "01/07", au: "31/07", regime: ASC_729 },
+    { du: "01/08", au: "31/08", regime: ASC_729 },
+  ];
+  assert.deepEqual(recapAsc(periodes, {}), [["01/07", "31/08", ""]]);
+});
+
+test("#729 : deux périodes qui se recouvrent cumulent leurs prescriptions", () => {
+  const periodes = [
+    { du: "01/07", au: "31/08", regime: ASC_729, codes_prescription: ["pc_b"] },
+    { du: "01/08", au: "30/09", regime: ASC_729, codes_prescription: ["pc_a"] },
+  ];
+  assert.deepEqual(recapAsc(periodes, {}), [
+    ["01/07", "31/07", "pc_b"],
+    ["01/08", "31/08", "pc_a,pc_b"],
+    ["01/09", "30/09", "pc_a"],
+  ]);
+});
+
+test("#729 : une période repeinte par un post-traitement perd sa prescription", () => {
+  const periodes = [
+    { du: "01/07", au: "31/08", regime: ASC_729, codes_prescription: ["pc_a"] },
+    { du: "01/08", au: "31/08", regime: ASC_729, surcharge: "pt_x" },
+  ];
+  assert.deepEqual(recapAsc(periodes, {}), [
+    ["01/07", "31/07", "pc_a"],
+    ["01/08", "31/08", ""],
+  ]);
+});
+
+test("#729 : le lien d'une période porte sa clé et ses prescriptions", () => {
+  const html = cal.lienConditionsPeriode("asc-2", "pc_a,pc_b");
+  assert.match(html, /data-drawer-open="drawer-conditions"/);
+  assert.match(html, /data-drawer-periode="asc-2"/);
+  assert.match(html, /data-drawer-codes="pc_a,pc_b"/);
+  assert.match(html, /pour cette période/);
+});
+
+test("#729 : le lien d'une période échappe ses attributs", () => {
+  const html = cal.lienConditionsPeriode("asc-1", 'pc_a"><img src=x>');
+  assert.doesNotMatch(html, /<img/);
+  assert.match(html, /data-drawer-codes="pc_a&quot;&gt;&lt;img src=x&gt;"/);
+});

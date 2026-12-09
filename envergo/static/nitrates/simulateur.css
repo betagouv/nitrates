@@ -1456,6 +1456,20 @@ body.drawer-open {
   margin: 0 0.5rem 0.5rem 0;
 }
 
+/* #729 : tiroir ouvert depuis le lien d'une période. Les groupes et les tags
+   des autres périodes sont masqués (le display du badge DSFR l'emporterait sur
+   l'attribut hidden). Un groupe qui suit un autre s'en détache. */
+.drawer-conditions__date-badge[hidden],
+.drawer-conditions__groupe[hidden] {
+  display: none;
+}
+
+.drawer-conditions__groupe + .drawer-conditions__groupe {
+  margin-top: 2rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border-default-grey, #ddd);
+}
+
 /* Mobile : plein écran, slide identique. */
 @media (width < 768px) {
   .drawer-conditions__panel {

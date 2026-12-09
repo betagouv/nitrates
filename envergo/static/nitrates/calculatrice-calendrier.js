@@ -761,6 +761,97 @@
     );
   }
 
+  // ─── Prescriptions posées sur une période (#729) ───────────────────────
+  // Une période sous condition peut porter ses propres prescriptions
+  // (`codes_prescription`, posé par le back). Le calendrier raisonne en jours :
+  // pour chaque jour « autorisation sous condition », on retient les codes des
+  // périodes sous condition qui le couvrent. Deux jours voisins qui n'ont pas
+  // les mêmes prescriptions font deux lignes dans le récapitulatif, chacune
+  // avec son lien vers le tiroir.
+  const REGIME_ASC = "autorisation_sous_condition";
+
+  function _joursDePeriode(p, valeurs) {
+    const du = parseBorne(p.du, valeurs).jour;
+    const au = parseBorne(p.au, valeurs).jour;
+    if (du === null || au === null) return [];
+    const jours = [];
+    if (du <= au) {
+      for (let i = du; i <= au; i++) jours.push(i);
+    } else {
+      for (let i = du; i < TOTAL_JOURS; i++) jours.push(i);
+      for (let i = 0; i <= au; i++) jours.push(i);
+    }
+    return jours;
+  }
+
+  // Tableau de 365 clés : codes triés joints par une virgule, "" si le jour
+  // n'a pas de prescription propre.
+  function codesParJour(periodes, valeurs, regimeParJour) {
+    const jeux = new Array(TOTAL_JOURS).fill(null);
+    const actives = (periodes || []).filter((p) => _periodeActive(p, valeurs));
+    // Un post-traitement a le dernier mot sur les jours qu'il repeint : les
+    // prescriptions des périodes qu'il recouvre ne s'y appliquent plus.
+    const surcharge = new Array(TOTAL_JOURS).fill(false);
+    for (const p of actives) {
+      if (!p.surcharge) continue;
+      for (const j of _joursDePeriode(p, valeurs)) surcharge[j] = true;
+    }
+    for (const p of actives) {
+      const codes = p.codes_prescription || [];
+      if (!codes.length) continue;
+      if ((p.regime || data.type) !== REGIME_ASC) continue;
+      for (const j of _joursDePeriode(p, valeurs)) {
+        if (regimeParJour[j] !== REGIME_ASC) continue;
+        if (surcharge[j] && !p.surcharge) continue;
+        if (!jeux[j]) jeux[j] = new Set();
+        for (const cp of codes) jeux[j].add(String(cp));
+      }
+    }
+    return jeux.map((jeu) => (jeu ? Array.from(jeu).sort().join(",") : ""));
+  }
+
+  // Segments de la barre, les segments sous condition étant recoupés là où
+  // les prescriptions changent. Chaque segment reçoit `codes` (clé du jour).
+  function decouperParCodes(segments, codesJour) {
+    const out = [];
+    for (const seg of segments) {
+      if (seg.regime !== REGIME_ASC) {
+        out.push({ regime: seg.regime, du: seg.du, au: seg.au, codes: "" });
+        continue;
+      }
+      let cur = {
+        regime: seg.regime,
+        du: seg.du,
+        au: seg.du,
+        codes: codesJour[seg.du] || "",
+      };
+      for (let i = seg.du + 1; i <= seg.au; i++) {
+        const codes = codesJour[i] || "";
+        if (codes === cur.codes) {
+          cur.au = i;
+        } else {
+          out.push(cur);
+          cur = { regime: seg.regime, du: i, au: i, codes };
+        }
+      }
+      out.push(cur);
+    }
+    return out;
+  }
+
+  // Lien posé sous UNE période sous condition : il ouvre le tiroir sur ce qui
+  // s'applique à elle seule (cf. drawer_conditions.js).
+  function lienConditionsPeriode(cle, codes) {
+    return (
+      '<li class="periodes-lien-conditions periodes-lien-conditions--periode">' +
+      '<a href="#drawer-conditions" class="fr-link periodes-lien-conditions__link" data-drawer-open="drawer-conditions"' +
+      ` data-drawer-periode="${escapeHtml(cle)}" data-drawer-codes="${escapeHtml(codes)}">` +
+      '<span class="periodes-lien-conditions__icon" aria-hidden="true">⚠️</span>' +
+      "Voir les conditions d'épandage spécifiques pour cette période" +
+      "</a></li>"
+    );
+  }
+
   // ─── Export Node (tests de logique pure) ───────────────────────────────
   // Toute la suite (État, rendu DOM) depend de document/window : on s'arrete
   // ici en Node et on n'expose que les fonctions pures du moteur de calcul.
@@ -784,6 +875,9 @@
       classesBordZone,
       textesDates,
       lienConditionsHorsPeriode,
+      codesParJour,
+      decouperParCodes,
+      lienConditionsPeriode,
       TOTAL_JOURS,
       setData: (d) => {
         data = d || {};
@@ -907,6 +1001,21 @@
       }
     }
     segments.push(cur);
+    return segments;
+  }
+
+  // Segments « autorisation sous condition » du récapitulatif, recoupés par
+  // prescriptions (#729), chacun avec sa clé (`asc-1`, `asc-2`...). La clé
+  // relie la ligne, son lien et ses badges dans le tiroir.
+  function segmentsSousCondition(regimeParJour, actives) {
+    const codesJour = codesParJour(actives, valeurs, regimeParJour);
+    const segments = decouperParCodes(
+      computeSegments(regimeParJour),
+      codesJour
+    ).filter((seg) => seg.regime === REGIME_ASC);
+    segments.forEach((seg, i) => {
+      seg.cle = `asc-${i + 1}`;
+    });
     return segments;
   }
 
@@ -1577,7 +1686,15 @@
     // son emplacement d'affichage.
     const pucesParRegime = {}; // regime -> [html <li>...]
     let tooltipSeq = 0; // ids uniques des infobulles DSFR (#248)
-    for (const seg of segments) {
+    // #729 : les segments sous condition sont recoupes par prescriptions, les
+    // autres restent ceux de la barre.
+    const segmentsAsc = segmentsSousCondition(regimeParJour, actives);
+    const plusieursAsc = segmentsAsc.length > 1;
+    const segmentsRecap = segments
+      .filter((seg) => seg.regime !== REGIME_ASC)
+      .concat(segmentsAsc)
+      .sort((a, b) => a.du - b.du);
+    for (const seg of segmentsRecap) {
       const regime = seg.regime;
       if (!REGIME_COULEUR_ZONE[regime]) continue; // libre/vert : gere a part
       const duStr = jourAgricoleToLisible(seg.du);
@@ -1604,6 +1721,11 @@
       (pucesParRegime[regime] = pucesParRegime[regime] || []).push(
         `<li>${ligne}</li>`
       );
+      // #729 : une periode sous condition qui a ses propres prescriptions
+      // recoit son lien, sous sa ligne, des qu'il y a plusieurs periodes.
+      if (regime === REGIME_ASC && seg.codes && plusieursAsc) {
+        pucesParRegime[regime].push(lienConditionsPeriode(seg.cle, seg.codes));
+      }
     }
 
     // Periode d'autorisation pure (vert, #85) = jours ni interdits ni sous
@@ -1632,8 +1754,13 @@
       (cp) => !plafonds.has(String(cp))
     );
     const aDuContenu = pcHorsPlafond.length > 0 || data.note;
-    if (ascPuces.length && aDuContenu) {
-      const pluriel = ascPuces.length > 1;
+    // #729 : le lien commun ne vaut que pour des conditions communes a toutes
+    // les periodes. Avec une seule periode, ses prescriptions propres passent
+    // par ce meme lien (il n'y a rien a distinguer).
+    const lienCommun =
+      aDuContenu || (!plusieursAsc && segmentsAsc.some((seg) => seg.codes));
+    if (segmentsAsc.length && lienCommun) {
+      const pluriel = plusieursAsc;
       const texte = pluriel
         ? "Voir les conditions d'épandage spécifiques pour ces périodes"
         : "Voir les conditions d'épandage spécifiques pour cette période";
@@ -1663,7 +1790,7 @@
     // tiroir, on le pose seul sous le récapitulatif (sinon la prescription
     // n'a aucun lien pour s'ouvrir).
     const lienHorsPeriode = lienConditionsHorsPeriode(
-      ascPuces.length,
+      segmentsAsc.length,
       aDuContenu,
       data.conditions_hors_periode
     );
@@ -1776,33 +1903,36 @@
   // event+offset (semis/destruction) que seul ce JS sait résoudre -> le template
   // laisse un conteneur [data-drawer-badges-asc] qu'on remplit ici.
   function majBadgesDrawer(regimeParJour) {
-    const cible = document.querySelector("[data-drawer-badges-asc]");
-    const segments = computeSegments(regimeParJour).filter(
-      (s) => s.regime === "autorisation_sous_condition"
-    );
-    const nb = segments.length;
+    const segments = segmentsSousCondition(regimeParJour, periodesActives());
+    // #487 : Badge DSFR (accent yellow-tournesol), meme rendu que la branche
+    // non-calculatrice de _drawer_conditions.html. La cle relie le badge au
+    // lien de sa periode (#729).
+    const badge = (seg) =>
+      '<p class="fr-badge fr-badge--sm fr-badge--yellow-tournesol drawer-conditions__date-badge"' +
+      ` data-drawer-periode-badge="${escapeHtml(seg.cle)}">` +
+      "du " +
+      escapeHtml(jourAgricoleToLisible(seg.du)) +
+      " au " +
+      escapeHtml(jourAgricoleToLisible(seg.au)) +
+      "</p>";
 
-    if (!cible) return;
-    if (!nb) {
-      cible.innerHTML = "";
-      return;
-    }
-    cible.innerHTML = segments
-      .map((s) => {
-        const du = jourAgricoleToLisible(s.du);
-        const au = jourAgricoleToLisible(s.au);
-        // #487 : Badge DSFR (accent yellow-tournesol), meme rendu que la
-        // branche non-calculatrice de _drawer_conditions.html.
-        return (
-          '<p class="fr-badge fr-badge--sm fr-badge--yellow-tournesol drawer-conditions__date-badge">' +
-          "du " +
-          escapeHtml(du) +
-          " au " +
-          escapeHtml(au) +
-          "</p>"
-        );
-      })
-      .join("");
+    const cible = document.querySelector("[data-drawer-badges-asc]");
+    if (cible) cible.innerHTML = segments.map(badge).join("");
+
+    // #729 : badges de chaque prescription posee sur une periode. Une
+    // prescription dont la periode ne s'applique pas aux dates saisies n'a
+    // aucun badge : son groupe est marque pour rester ferme dans le tiroir.
+    document.querySelectorAll("[data-drawer-badges-pc]").forEach((el) => {
+      const code = el.getAttribute("data-drawer-badges-pc");
+      const concernes = segments.filter((seg) =>
+        seg.codes.split(",").includes(code)
+      );
+      el.innerHTML = concernes.map(badge).join("");
+      const groupe = el.closest("[data-drawer-groupe]");
+      if (groupe) {
+        groupe.toggleAttribute("data-drawer-sans-periode", !concernes.length);
+      }
+    });
   }
 
   // Anti-collision vertical des labels de bornes, par MESURE REELLE du DOM

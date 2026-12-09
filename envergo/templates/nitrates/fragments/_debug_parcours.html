@@ -66,6 +66,20 @@ moulinette, request (pour draft_tree_id).
           )
         </dd>
       {% endif %}
+      {% comment %}
+      #729 : prescriptions limitées à une période. Elles ne figurent pas dans
+      la liste de la feuille : on les montre avec les dates de leur période.
+      {% endcomment %}
+      {% pc_par_periode ev.regle as pc_periodes %}
+      {% if pc_periodes %}
+        <dt>PC par période</dt>
+        <dd>
+          {% for ligne in pc_periodes %}
+            <code>{{ ligne.periode }}</code> : <code>{{ ligne.codes|join:", " }}</code>
+            {% if not forloop.last %}<br>{% endif %}
+          {% endfor %}
+        </dd>
+      {% endif %}
       {% comment %}Texte libre du YAML (message / texte) : affiche ici (#85) -- il ne s'affiche plus au-dessus du calendrier.{% endcomment %}
       {% if ev.regle.message or ev.regle.texte %}
         <dt>message / texte (YAML)</dt>

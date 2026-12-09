@@ -303,6 +303,12 @@ def _validate_regle(data: dict) -> list[FieldError]:
                     )
             # Sinon : evenement phenologique, on ne verifie pas localement
             # qu'il existe (verifie en deep validate avec referentiels).
+    # Prescription posee sur une periode (#729) : meme regle que la validation
+    # profonde, signalee des l'enregistrement de la feuille.
+    from envergo.nitrates.yaml_tree.validator import erreurs_pc_periodes
+
+    for i, message in erreurs_pc_periodes(data):
+        errors.append(FieldError(f"periodes[{i}].code_prescription", message))
     return errors
 
 

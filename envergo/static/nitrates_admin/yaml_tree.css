@@ -1326,6 +1326,31 @@ details[open] > summary.yaml-tree__row::before {
   font-size: 0.8rem;
 }
 
+/* #729 : prescription posee sur une periode precise. Dans l'arbre, le code
+   suit les dates de sa periode ; dans le formulaire, un selecteur par
+   prescription dit a quelle periode elle se limite. */
+.yaml-tree__periode-pc code {
+  background: #eef;
+  padding: 0.05rem 0.3rem;
+  border-radius: 3px;
+}
+
+.yaml-tree__pc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.25rem;
+}
+
+.yaml-tree__pc-periode {
+  max-width: 44ch;
+}
+
+.yaml-tree__pc-periode[hidden] {
+  display: none;
+}
+
 .yaml-tree__note {
   font-size: 0.8rem;
   color: #555;

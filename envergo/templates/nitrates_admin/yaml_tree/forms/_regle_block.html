@@ -46,6 +46,11 @@
               {% endwith %}
             {% endif %}
             <code>{{ p.du }}</code> → <code>{{ p.au }}</code>
+            {% comment %}#729 : prescription(s) limitee(s) a cette periode.{% endcomment %}
+            {% for cp in p|codes_pc_periode %}
+              <span class="yaml-tree__periode-pc"
+                    title="Prescription appliquée à cette période seulement"><code>{{ cp }}</code></span>
+            {% endfor %}
             {% if p.masque %}
               <span class="yaml-tree__periode-flag"
                     title="Periode masque : ne s'applique que sur l'intersection avec les periodes principales. Cf. spec_grammaire_calculatrice.">🎭 masque</span>
