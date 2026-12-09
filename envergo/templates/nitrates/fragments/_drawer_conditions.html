@@ -26,57 +26,107 @@ Le libellé « Période(s) d'application : » est rendu dans l'en-tête du drawe
 (même ligne que Fermer, cf. _panneau_resultat.html). Ici, juste les badges de
 dates (fond orange, cohérent calendrier), en tête du contenu.
 {% endcomment %}
-<div class="drawer-conditions__application" data-drawer-application>
-  {% if ev.regle.type == "calculatrice" %}
-    <div class="drawer-conditions__badges" data-drawer-badges-asc></div>
-  {% else %}
-    {% periodes_par_section ev.regle codes_prescription as sections_periodes %}
-    <div class="drawer-conditions__badges">
-      {% for section in sections_periodes %}
-        {% if section.titre == "Période d’autorisation sous condition" %}
-          {% for puce in section.periodes %}
-            {# #487 : Badge DSFR (accent yellow-tournesol = orange pale maquette). #}
-            <p class="fr-badge fr-badge--sm fr-badge--yellow-tournesol drawer-conditions__date-badge">{{ puce.phrase }}</p>
-          {% endfor %}
-        {% endif %}
-      {% endfor %}
-    </div>
-  {% endif %}
-</div>
-
 {% comment %}
-Prescription(s) conditionnée(s) : contenu riche PC (#136), dans le drawer.
-On EXCLUT les PC « plafond sur couvert » (PC12-15 & fusions/overrides) : elles
-s'appliquent sur tout le 2nd semestre, pas seulement sur la période ASC, donc
-elles restent INLINE sous le calendrier (cf. _panneau_resultat.html). Ici on ne
-garde que les PC hors-plafond, vraiment spécifiques à la période sous condition.
+#729 : le contenu est rangé par GROUPE.
+- Groupe « general » : ce qui vaut pour toutes les périodes sous condition
+  (PC posées sur la règle, note), sous les badges de toutes ces périodes.
+- Un groupe par prescription posée sur une période précise, sous les badges
+  de sa ou ses périodes.
+Un lien posé sous une période (data-drawer-periode / data-drawer-codes) ouvre
+le tiroir filtré par drawer_conditions.js : seuls les groupes qui s'appliquent
+à cette période restent visibles, avec son seul badge. Le lien commun montre
+tout. Sans prescription de période, il n'y a que le groupe « general ».
 {% endcomment %}
-{% codes_prescription_hors_plafond ev.regle codes_prescription as pc_drawer %}
-{% if pc_drawer %}
-  {% for cp in pc_drawer %}
-    {% with pc=codes_prescription|get_item:cp %}
+{% conditions_generales_a_du_contenu ev.regle codes_prescription as conditions_generales %}
+{% groupes_conditions_periodes ev.regle codes_prescription as groupes_periodes %}
+
+{% if conditions_generales or not groupes_periodes %}
+  <div class="drawer-conditions__groupe" data-drawer-groupe="general">
+    <div class="drawer-conditions__application" data-drawer-application>
+      {% if ev.regle.type == "calculatrice" %}
+        <div class="drawer-conditions__badges" data-drawer-badges-asc></div>
+      {% else %}
+        {% periodes_par_section ev.regle codes_prescription as sections_periodes %}
+        <div class="drawer-conditions__badges">
+          {% for section in sections_periodes %}
+            {% if section.titre == "Période d’autorisation sous condition" %}
+              {% for puce in section.periodes %}
+                {# #487 : Badge DSFR (accent yellow-tournesol = orange pale maquette). #}
+                <p class="fr-badge fr-badge--sm fr-badge--yellow-tournesol drawer-conditions__date-badge"
+                   data-drawer-periode-badge="{{ puce.cle }}">{{ puce.phrase }}</p>
+              {% endfor %}
+            {% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    {% comment %}
+    Prescription(s) conditionnée(s) : contenu riche PC (#136), dans le drawer.
+    On EXCLUT les PC « plafond sur couvert » (PC12-15 & fusions/overrides) : elles
+    s'appliquent sur tout le 2nd semestre, pas seulement sur la période ASC, donc
+    elles restent INLINE sous le calendrier (cf. _panneau_resultat.html). Ici on ne
+    garde que les PC hors-plafond, vraiment spécifiques à la période sous condition.
+    {% endcomment %}
+    {% codes_prescription_hors_plafond ev.regle codes_prescription as pc_drawer %}
+    {% if pc_drawer %}
+      {% for cp in pc_drawer %}
+        {% with pc=codes_prescription|get_item:cp %}
+          {% if pc.blocs %}
+            <div class="fr-accordions-group fr-mt-3w">{% compile_blocs pc.blocs id_prefix=cp %}</div>
+          {% elif pc and not ev.regle.message %}
+            <h4 class="fr-h6 fr-mt-3w">{{ pc.mots_cles|default:cp }}</h4>
+          {% elif not pc and not ev.regle.message %}
+            <p class="fr-text--sm">
+              <strong>Code prescription :</strong> {{ cp }}
+            </p>
+          {% endif %}
+        {% endwith %}
+      {% endfor %}
+    {% endif %}
+
+    {% if ev.regle.note %}
+      {% with note=notes_referentiel|get_item:ev.regle.note %}
+        {% if note %}
+          <h4 class="fr-h6 fr-mt-2w">{{ note.libelle_court|default:ev.regle.note }}</h4>
+          {% if note.condition_declenchement %}<p>{{ note.condition_declenchement|linebreaksbr }}</p>{% endif %}
+        {% else %}
+          <p class="fr-text--sm">
+            <strong>Note :</strong> {{ ev.regle.note }}
+          </p>
+        {% endif %}
+      {% endwith %}
+    {% endif %}
+  </div>
+{% endif %}
+
+{% for groupe in groupes_periodes %}
+  <div class="drawer-conditions__groupe"
+       data-drawer-groupe="periode"
+       data-drawer-pc="{{ groupe.code }}">
+    <div class="drawer-conditions__application" data-drawer-application>
+      {% if ev.regle.type == "calculatrice" %}
+        <div class="drawer-conditions__badges"
+             data-drawer-badges-pc="{{ groupe.code }}"></div>
+      {% else %}
+        <div class="drawer-conditions__badges">
+          {% for periode in groupe.periodes %}
+            <p class="fr-badge fr-badge--sm fr-badge--yellow-tournesol drawer-conditions__date-badge"
+               data-drawer-periode-badge="{{ periode.cle }}">{{ periode.phrase }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+    {% with pc=codes_prescription|get_item:groupe.code %}
       {% if pc.blocs %}
-        <div class="fr-accordions-group fr-mt-3w">{% compile_blocs pc.blocs id_prefix=cp %}</div>
-      {% elif pc and not ev.regle.message %}
-        <h4 class="fr-h6 fr-mt-3w">{{ pc.mots_cles|default:cp }}</h4>
-      {% elif not pc and not ev.regle.message %}
+        <div class="fr-accordions-group fr-mt-3w">{% compile_blocs pc.blocs id_prefix=groupe.code %}</div>
+      {% elif pc %}
+        <h4 class="fr-h6 fr-mt-3w">{{ pc.mots_cles|default:groupe.code }}</h4>
+      {% else %}
         <p class="fr-text--sm">
-          <strong>Code prescription :</strong> {{ cp }}
+          <strong>Code prescription :</strong> {{ groupe.code }}
         </p>
       {% endif %}
     {% endwith %}
-  {% endfor %}
-{% endif %}
-
-{% if ev.regle.note %}
-  {% with note=notes_referentiel|get_item:ev.regle.note %}
-    {% if note %}
-      <h4 class="fr-h6 fr-mt-2w">{{ note.libelle_court|default:ev.regle.note }}</h4>
-      {% if note.condition_declenchement %}<p>{{ note.condition_declenchement|linebreaksbr }}</p>{% endif %}
-    {% else %}
-      <p class="fr-text--sm">
-        <strong>Note :</strong> {{ ev.regle.note }}
-      </p>
-    {% endif %}
-  {% endwith %}
-{% endif %}
+  </div>
+{% endfor %}

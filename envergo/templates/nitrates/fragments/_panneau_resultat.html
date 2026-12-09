@@ -134,6 +134,14 @@ Structure inspiree de la maquette site-nitrates-maquette/index.html :
             {# Lien drawer affiché seulement s'il reste des PC HORS plafond (les #}
             {# PC plafond sont inline sous ce rappel) ou une note. #}
             {% drawer_conditions_a_du_contenu ev.regle codes_prescription as drawer_a_du_contenu %}
+            {% comment %}
+            #729 : une prescription peut être posée sur UNE période. Le lien
+            commun (« ces périodes ») reste là où il est quand la feuille porte
+            des conditions qui valent pour toutes ses périodes ; une période
+            qui a ses propres prescriptions reçoit en plus son lien, sous sa
+            puce, qui ouvre le tiroir sur ce qui s'applique à elle seule.
+            {% endcomment %}
+            {% conditions_generales_a_du_contenu ev.regle codes_prescription as conditions_generales %}
             {% for section in sections_periodes %}
               <p class="periodes-section-titre">{{ section.titre }} :</p>
               {% comment %}
@@ -149,7 +157,7 @@ Structure inspiree de la maquette site-nitrates-maquette/index.html :
               puce sinon (au singulier). L'item n'a pas de marqueur (liseré vide).
               {% endcomment %}
               <ul class="fr-mb-0 periodes-liste">
-                {% if section.titre == "Période d’autorisation sous condition" and nb_asc > 1 and drawer_a_du_contenu %}
+                {% if section.titre == "Période d’autorisation sous condition" and nb_asc > 1 and conditions_generales %}
                   <li class="periodes-lien-conditions">
                     <a href="#drawer-conditions"
                        class="fr-link periodes-lien-conditions__link"
@@ -179,6 +187,18 @@ Structure inspiree de la maquette site-nitrates-maquette/index.html :
                             aria-hidden="true">{{ puce.justification }}</span>
                     {% endif %}
                   </li>
+                  {% if puce.codes and nb_asc > 1 %}
+                    <li class="periodes-lien-conditions periodes-lien-conditions--periode">
+                      <a href="#drawer-conditions"
+                         class="fr-link periodes-lien-conditions__link"
+                         data-drawer-open="drawer-conditions"
+                         data-drawer-periode="{{ puce.cle }}"
+                         data-drawer-codes="{{ puce.codes|join:',' }}">
+                        <span class="periodes-lien-conditions__icon" aria-hidden="true">⚠️</span>
+                        Voir les conditions d'épandage spécifiques pour cette période
+                      </a>
+                    </li>
+                  {% endif %}
                 {% endfor %}
                 {% if section.titre == "Période d’autorisation sous condition" and nb_asc == 1 and drawer_a_du_contenu %}
                   <li class="periodes-lien-conditions">

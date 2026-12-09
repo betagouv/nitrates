@@ -28,10 +28,16 @@
   // On déplace donc le conteneur des tags juste après le titre, MAIS seulement
   // si le contenu COMMENCE par un titre (h1 > h2 > h3, premier trouvé) : sinon
   // les tags restent en tête, comme aujourd'hui.
+  // #729 : le contenu peut compter plusieurs groupes (conditions communes,
+  // puis une prescription par période), chacun avec ses propres tags de dates.
   function placerBadgesSousTitre(drawer) {
     var contenu = drawer.querySelector(".drawer-conditions__contenu");
-    var badges = drawer.querySelector("[data-drawer-application]");
-    if (!contenu || !badges) return;
+    if (!contenu) return;
+    var blocs = drawer.querySelectorAll("[data-drawer-application]");
+    for (var i = 0; i < blocs.length; i++) placerSousTitre(blocs[i]);
+  }
+
+  function placerSousTitre(badges) {
     // Premier élément de contenu réel après le bloc de tags.
     var suivant = badges.nextElementSibling;
     while (suivant && !suivant.textContent.trim()) {
@@ -52,6 +58,39 @@
     titre.after(badges);
   }
 
+  // #729 : un lien posé sous UNE période porte sa clé (data-drawer-periode) et
+  // les prescriptions propres à cette période (data-drawer-codes). Le tiroir
+  // ne montre alors que ce qui s'applique à elle : ses prescriptions d'abord,
+  // puis les conditions communes, avec son seul tag de dates. Un lien sans ces
+  // attributs (lien commun) montre tout, conditions communes en tête.
+  function filtrerPourPeriode(drawer, declencheur) {
+    var cle = declencheur ? declencheur.getAttribute("data-drawer-periode") : null;
+    var filtre = !!cle;
+    var codes = filtre
+      ? (declencheur.getAttribute("data-drawer-codes") || "").split(",")
+      : [];
+    var groupes = drawer.querySelectorAll('[data-drawer-groupe="periode"]');
+    for (var i = 0; i < groupes.length; i++) {
+      var code = groupes[i].getAttribute("data-drawer-pc");
+      // Prescription dont la période ne s'applique pas aux dates saisies
+      // (calendrier dynamique) : jamais montrée.
+      groupes[i].hidden =
+        groupes[i].hasAttribute("data-drawer-sans-periode") ||
+        (filtre && codes.indexOf(code) === -1);
+    }
+    var badges = drawer.querySelectorAll("[data-drawer-periode-badge]");
+    for (var j = 0; j < badges.length; j++) {
+      badges[j].hidden =
+        filtre && badges[j].getAttribute("data-drawer-periode-badge") !== cle;
+    }
+    var contenu = drawer.querySelector(".drawer-conditions__contenu");
+    var general = drawer.querySelector('[data-drawer-groupe="general"]');
+    if (contenu && general && general.parentNode === contenu) {
+      if (filtre) contenu.appendChild(general);
+      else contenu.insertBefore(general, contenu.firstChild);
+    }
+  }
+
   function ouvrir(drawer, declencheur) {
     if (ouvert) fermer();
     // Reparente le drawer sous <body> : il est en position: fixed et pourrait
@@ -64,6 +103,7 @@
       document.body.appendChild(drawer);
     }
     drawer.hidden = false;
+    filtrerPourPeriode(drawer, declencheur);
     // #410 : dates sous le titre. À l'ouverture, car pour une règle calculatrice
     // les tags sont injectés en asynchrone par calculatrice-calendrier.js.
     placerBadgesSousTitre(drawer);
@@ -116,6 +156,12 @@
     }
     // Rendre le focus au bouton déclencheur.
     if (declencheur && declencheur.focus) declencheur.focus();
+  }
+
+  // Tests Node : la fonction de filtre seule, sans écouteurs.
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { filtrerPourPeriode: filtrerPourPeriode };
+    return;
   }
 
   // Délégation : ouverture / fermeture.
