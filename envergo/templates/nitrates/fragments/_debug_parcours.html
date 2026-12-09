@@ -131,6 +131,112 @@ moulinette, request (pour draft_tree_id).
     </div>
   {% endif %}
 
+  {% comment %}
+  Post-traitements (#703) : règles transverses des arbres actifs, examinées
+  après la cascade sur la feuille finale. On liste toutes celles qui ont été
+  évaluées, avec ce qu'elles ont changé.
+  {% endcomment %}
+  {% if ev.post_traitements %}
+    <div class="nitrates-debug-panel__section">
+      <h5 class="nitrates-debug-panel__title">Post-traitements (après la cascade)</h5>
+      <dl class="nitrates-debug-panel__dl">
+        {% for pt in ev.post_traitements %}
+          <dt>{{ pt.scope }}:{{ pt.id }}</dt>
+          <dd>
+            {% if pt.statut == "appliquee" %}
+              <strong>appliquée</strong>
+            {% elif pt.statut == "sans_effet" %}
+              déclenchée, sans effet
+            {% else %}
+              non déclenchée
+            {% endif %}
+            (poids {{ pt.poids }}) · si <code>{{ pt.si }}</code>
+            {% for effet in pt.effets %}
+              <br>
+              → {{ effet }}
+            {% endfor %}
+          </dd>
+        {% endfor %}
+      </dl>
+    </div>
+  {% endif %}
+
+  {% comment %}
+  Origine de ce qui est affiché (#703) : le calendrier et les PC sont la
+  fusion de la feuille atteinte et des post-traitements. Pour chaque période
+  et chaque PC, on dit d'où elle vient.
+  {% endcomment %}
+  {% if ev.regle.origines %}
+    <div class="nitrates-debug-panel__section">
+      <h5 class="nitrates-debug-panel__title">Origine de ce qui est affiché</h5>
+      {% if ev.regle.origines.periodes %}
+        <table class="nitrates-debug-panel__origines">
+          <caption>Calendrier</caption>
+          <thead>
+            <tr>
+              <th scope="col">Période</th>
+              <th scope="col">Régime</th>
+              <th scope="col">Vient de</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for o in ev.regle.origines.periodes %}
+              <tr {% if o.source == "post_traitement" %}class="nitrates-debug-panel__origine--pt"{% endif %}>
+                <td>
+                  <span class="nitrates-debug-panel__periode">du <code>{{ o.du }}</code> au <code>{{ o.au }}</code></span>
+                  {% if o.condition %}
+                    <br>
+                    si <code>{{ o.condition }}</code>
+                  {% endif %}
+                </td>
+                <td>{{ o.regime|default:"—" }}</td>
+                <td>
+                  {% if o.source == "post_traitement" %}
+                    post-traitement <code>{{ o.id }}</code>
+                  {% else %}
+                    feuille <code>{{ o.id }}</code>
+                  {% endif %}
+                  {% if o.arbre %}({{ o.arbre }}){% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p>Calendrier : aucune période (épandage libre toute l'année).</p>
+      {% endif %}
+      {% if ev.regle.origines.codes_prescription %}
+        <table class="nitrates-debug-panel__origines">
+          <caption>Prescriptions (avant fusion et déclinaison géographique)</caption>
+          <thead>
+            <tr>
+              <th scope="col">PC</th>
+              <th scope="col">Vient de</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for o in ev.regle.origines.codes_prescription %}
+              <tr {% if o.source == "post_traitement" %}class="nitrates-debug-panel__origine--pt"{% endif %}>
+                <td>
+                  <code>{{ o.code }}</code>
+                  {% if o.remplace %}(remplace <code>{{ o.remplace }}</code>){% endif %}
+                </td>
+                <td>
+                  {% if o.source == "post_traitement" %}
+                    post-traitement <code>{{ o.id }}</code>
+                  {% else %}
+                    feuille <code>{{ o.id }}</code>
+                  {% endif %}
+                  {% if o.arbre %}({{ o.arbre }}){% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+    </div>
+  {% endif %}
+
   {% if ev.contexte %}
     <div class="nitrates-debug-panel__section">
       <h5 class="nitrates-debug-panel__title">Contexte (resolutions formulaire + catalogue)</h5>

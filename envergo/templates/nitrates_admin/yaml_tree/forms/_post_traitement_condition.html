@@ -1,0 +1,22 @@
+{% load yaml_admin_extras %}
+
+{% comment %}
+Diagnostic de la condition d'un post-traitement (#703), rendu dans le
+formulaire et rafraîchi à la frappe : erreur de syntaxe (bloquante),
+paramètres ou valeurs inconnus (avertissements), lecture en français.
+{% endcomment %}
+{% if analyse.vide %}
+  <p class="pt-diagnostic__ligne pt-diagnostic__ligne--attente">
+    Écrivez la condition, ou cliquez sur des valeurs dans l'aide à droite.
+  </p>
+{% elif analyse.erreur %}
+  <p class="pt-diagnostic__ligne pt-diagnostic__ligne--erreur">✗ Condition illisible : {{ analyse.erreur }}</p>
+{% else %}
+  <p class="pt-diagnostic__ligne pt-diagnostic__ligne--ok">
+    ✓ Condition lisible
+    {% if analyse.lecture %}: <span class="pt-diagnostic__lecture">{{ analyse.lecture }}</span>{% endif %}
+  </p>
+  {% for a in analyse.avertissements %}
+    <p class="pt-diagnostic__ligne pt-diagnostic__ligne--alerte">⚠ {{ a|code_inline }}</p>
+  {% endfor %}
+{% endif %}

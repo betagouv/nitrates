@@ -539,6 +539,12 @@
   //         cannibaliser un masque interdiction anterieur (bug observe :
   //         l'interdit '20j avant destruction' efface par l'ASC du semis).
   //
+  //   Passe 3 — Périodes SURCHARGE (clé `surcharge`, posée par un
+  //     post-traitement de l'arbre, carte #703). Elles remplacent ce qu'elles
+  //     recouvrent, sans arbitrage de sévérité, y compris par du `libre` et
+  //     sur un jour qu'aucune principale ne couvre. Peintes dans l'ordre de
+  //     la liste : entre deux surcharges, la dernière a le dernier mot.
+  //
   // Le `libre` initial = pas de zone overlay (fond vert visible).
   function computeRegimePerDay(periodes, valeurs) {
     const result = new Array(TOTAL_JOURS).fill("libre");
@@ -639,13 +645,27 @@
 
     // Passe 1 : principales avec hierarchie.
     for (const p of periodesActives) {
-      if (p.masque) continue;
+      if (p.masque || p.surcharge) continue;
       poserPrincipale(p);
     }
     // Passe 2 : masques sur intersection seulement.
     for (const p of periodesActives) {
-      if (!p.masque) continue;
+      if (!p.masque || p.surcharge) continue;
       poserMasque(p);
+    }
+    // Passe 3 : surcharges des post-traitements, dans l'ordre de la liste.
+    for (const p of periodesActives) {
+      if (!p.surcharge) continue;
+      const du = parseBorne(p.du, valeurs).jour;
+      const au = parseBorne(p.au, valeurs).jour;
+      if (du === null || au === null) continue;
+      const regime = p.regime || data.type || "interdiction";
+      if (du <= au) {
+        for (let i = du; i <= au; i++) result[i] = regime;
+      } else {
+        for (let i = du; i < TOTAL_JOURS; i++) result[i] = regime;
+        for (let i = 0; i <= au; i++) result[i] = regime;
+      }
     }
 
     // CR 2026-08 : regle 100 % plafond. Si TOUTES les PC de la regle sont des
@@ -678,6 +698,69 @@
     return classes;
   }
 
+  // Textes du bloc de dates (intro + titre du mini-formulaire). On ne
+  // mentionne « la date de semis » / « la date de destruction » que si l'input
+  // correspondant est présent (détection par mot-clé dans l'id, robuste aux
+  // variantes date_semis_couvert / date_destruction_*).
+  // Les dates d'un couvert gardent leur formulation : id ou label qui parle
+  // de couvert, ou date de destruction (ex. `date_destruction_prevue`,
+  // « Date prévue de fin du couvert », ZAR Grand Est). Une date qui n'est pas
+  // celle d'un couvert (ex. `date_semis_culture`, `date_semis_colza`) reçoit
+  // une formulation neutre : on ne parle pas d'interculture à quelqu'un qui
+  // simule une culture principale (#703).
+  function textesDates(inputs) {
+    const aSemis = inputs.some((i) => i.id.includes("semis"));
+    const aDestruction = inputs.some((i) => i.id.includes("destruction"));
+    const surCouvert = inputs.some(
+      (i) =>
+        /couvert|destruction/.test(i.id) ||
+        /couvert|interculture/i.test(i.label || ""),
+    );
+    if (!surCouvert) {
+      const seule = inputs.length === 1;
+      const dates = seule && aSemis ? "de la date de semis" : "des dates saisies";
+      return {
+        intro:
+          "Pour cette culture, la réglementation définit la période " +
+          `d'épandage autorisée en fonction ${dates}.`,
+        titre: seule
+          ? "Modifier la date fait évoluer le calendrier d'épandage"
+          : "Modifier les dates fait évoluer le calendrier d'épandage",
+      };
+    }
+    let dates;
+    if (aSemis && aDestruction) {
+      dates = "des dates de semis et de fin du couvert";
+    } else if (aDestruction) {
+      dates = "de la date de fin du couvert";
+    } else if (aSemis) {
+      dates = "de la date de semis du couvert";
+    } else {
+      dates = "des dates saisies";
+    }
+    return {
+      intro:
+        "Pour ce type d'interculture, la réglementation définit la période " +
+        `d'épandage autorisée en fonction ${dates}.`,
+      titre: "Jouer avec les dates du couvert fait évoluer le calendrier d'épandage",
+    };
+  }
+
+  // Lien vers le tiroir des conditions posé HORS de la section « autorisation
+  // sous condition » (#703) : seulement si aucune période sous condition ne le
+  // porte déjà, que le tiroir a du contenu, et qu'une prescription vient d'un
+  // post-traitement (drapeau `conditions_hors_periode` calculé par le back).
+  function lienConditionsHorsPeriode(nbPeriodesAsc, aDuContenu, drapeau) {
+    if (nbPeriodesAsc || !aDuContenu || !drapeau) return "";
+    return (
+      '<p class="periodes-lien-conditions periodes-lien-conditions--hors-periode">' +
+      '<a href="#drawer-conditions" class="fr-link periodes-lien-conditions__link" data-drawer-open="drawer-conditions">' +
+      '<span class="periodes-lien-conditions__icon" aria-hidden="true">⚠️</span>' +
+      "Voir les conditions d'épandage spécifiques" +
+      "</a></p>"
+    );
+  }
+
   // ─── Export Node (tests de logique pure) ───────────────────────────────
   // Toute la suite (État, rendu DOM) depend de document/window : on s'arrete
   // ici en Node et on n'expose que les fonctions pures du moteur de calcul.
@@ -699,6 +782,8 @@
       messageBornePicker,
       messageHorsBornes,
       classesBordZone,
+      textesDates,
+      lienConditionsHorsPeriode,
       TOTAL_JOURS,
       setData: (d) => {
         data = d || {};
@@ -726,29 +811,14 @@
     return;
   }
 
-  // Texte d'intro adapté aux dates réellement demandées : on ne mentionne
-  // « la date de semis » / « la date de destruction » que si l'input
-  // correspondant est présent (détection par mot-clé dans l'id, robuste aux
-  // variantes date_semis_couvert / date_semis_colza / date_destruction_*).
-  const aSemis = inputs.some((i) => i.id.includes("semis"));
-  const aDestruction = inputs.some((i) => i.id.includes("destruction"));
+  // Textes du bloc de dates adaptés aux dates réellement demandées (cf.
+  // textesDates, fonction pure testée en Node).
+  const _textes = textesDates(inputs);
   const intro = root.querySelector(".calc-cal__intro");
   if (intro) {
-    let dates;
-    if (aSemis && aDestruction) {
-      dates = "des dates de semis et de fin du couvert";
-    } else if (aDestruction) {
-      dates = "de la date de fin du couvert";
-    } else if (aSemis) {
-      dates = "de la date de semis du couvert";
-    } else {
-      dates = "des dates saisies";
-    }
     // #337 : on ne rappelle plus « Saisissez ces dates pour voir le
     // calendrier » (le mini-form juste en dessous rend l'action evidente).
-    intro.textContent =
-      "Pour ce type d'interculture, la réglementation définit la période " +
-      `d'épandage autorisée en fonction ${dates}.`;
+    intro.textContent = _textes.intro;
   }
 
   // Valeurs initiales : placeholder par defaut, MAIS si un query param porte
@@ -793,7 +863,7 @@
       "</svg>";
     return `
       <div class="calc-cal__form calc-cal__form--highlight">
-        <p class="calc-cal__form-titre">Jouer avec les dates du couvert fait évoluer le calendrier d'épandage</p>
+        <p class="calc-cal__form-titre">${_textes.titre}</p>
         <div class="calc-cal__form-champs">
         ${inputs
           .map((inp) => {
@@ -1179,7 +1249,7 @@
     const du = parseBorne(p.du, valeurs).jour;
     const au = parseBorne(p.au, valeurs).jour;
     if (du === null || au === null) return null;
-    if (!p.masque) return { du, au };
+    if (!p.masque || p.surcharge) return { du, au };
     // Masque : intersecter [du..au] avec principalCovers.
     const covers = computePrincipalCovers();
     // Bornes des principales (debut/fin) pour ignorer les jours-frontiere :
@@ -1193,7 +1263,7 @@
     const starts = new Array(TOTAL_JOURS).fill(0);
     const ends = new Array(TOTAL_JOURS).fill(0);
     for (const pp of liste) {
-      if (pp.masque) continue;
+      if (pp.masque || pp.surcharge) continue;
       const d = parseBorne(pp.du, valeurs).jour;
       const a = parseBorne(pp.au, valeurs).jour;
       if (d === null || a === null) continue;
@@ -1256,7 +1326,7 @@
     const principalCovers = computePrincipalCovers(periodes);
     const result = new Set();
     for (const p of periodes) {
-      if (!p.masque) {
+      if (!p.masque || p.surcharge) {
         result.add(p);
         continue;
       }
@@ -1279,7 +1349,7 @@
     );
     const covers = new Array(TOTAL_JOURS).fill(false);
     for (const p of liste) {
-      if (p.masque) continue;
+      if (p.masque || p.surcharge) continue;
       const du = parseBorne(p.du, valeurs).jour;
       const au = parseBorne(p.au, valeurs).jour;
       if (du === null || au === null) continue;
@@ -1588,8 +1658,18 @@
         </div>`
     );
 
-    if (sectionsHtml.length === 0) return "";
-    return `<div class="calc-cal__recap">${sectionsHtml.join("")}</div>`;
+    // #703 : une prescription posée par un post-traitement vaut quelle que
+    // soit la période. Sans période « sous condition » pour porter le lien du
+    // tiroir, on le pose seul sous le récapitulatif (sinon la prescription
+    // n'a aucun lien pour s'ouvrir).
+    const lienHorsPeriode = lienConditionsHorsPeriode(
+      ascPuces.length,
+      aDuContenu,
+      data.conditions_hors_periode
+    );
+
+    if (sectionsHtml.length === 0 && !lienHorsPeriode) return "";
+    return `<div class="calc-cal__recap">${sectionsHtml.join("")}${lienHorsPeriode}</div>`;
   }
 
   // Construit la ligne "Periode d'autorisation : du X au Y et du Z au W" a

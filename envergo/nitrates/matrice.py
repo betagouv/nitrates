@@ -32,6 +32,7 @@ from envergo.nitrates.yaml_tree import (
     QuestionsSubsidiaires,
     RenvoiArbre,
     Resultat,
+    appliquer_post_traitements,
     parcours,
     resoudre_codes_prescription,
     select_active_trees,
@@ -180,7 +181,9 @@ def compute_regime_par_jour(
     """Tableau des 365 régimes journaliers (port de computeRegimePerDay JS) :
     passe 1 principales (le plus sévère gagne sur chevauchement), passe 2
     masques (sur intersection avec une principale uniquement, anti-artefact
-    de jour-frontière), puis règle « 100 % plafond » (ASC repeint en libre)."""
+    de jour-frontière), passe 3 surcharges des post-traitements (#703 : la
+    période posée remplace ce qu'elle recouvre, dans l'ordre de la liste),
+    puis règle « 100 % plafond » (ASC repeint en libre)."""
     result = ["libre"] * TOTAL_JOURS
     principal_covers = [False] * TOTAL_JOURS
     masque_regime: list[str | None] = [None] * TOTAL_JOURS
@@ -197,7 +200,7 @@ def compute_regime_par_jour(
             yield from range(0, au + 1)
 
     for p in actives:
-        if p.get("masque"):
+        if p.get("masque") or p.get("surcharge"):
             continue
         du = parse_borne(p.get("du"), valeurs).jour
         au = parse_borne(p.get("au"), valeurs).jour
@@ -214,7 +217,7 @@ def compute_regime_par_jour(
             principal_covers[i] = True
 
     for p in actives:
-        if not p.get("masque"):
+        if not p.get("masque") or p.get("surcharge"):
             continue
         du = parse_borne(p.get("du"), valeurs).jour
         au = parse_borne(p.get("au"), valeurs).jour
@@ -231,6 +234,17 @@ def compute_regime_par_jour(
             ) >= SEVERITE_REGIME.get(masque_regime[i], 0):
                 result[i] = regime
                 masque_regime[i] = regime
+
+    for p in actives:
+        if not p.get("surcharge"):
+            continue
+        du = parse_borne(p.get("du"), valeurs).jour
+        au = parse_borne(p.get("au"), valeurs).jour
+        if du is None or au is None:
+            continue
+        regime = p.get("regime") or regle_type or "interdiction"
+        for i in _iter_jours(du, au):
+            result[i] = regime
 
     if tous_plafonds:
         result = ["libre" if r == "autorisation_sous_condition" else r for r in result]
@@ -330,13 +344,19 @@ def _defaut_question(question) -> tuple[object, str] | None:
     return choix[0]["valeur"], _libelle(choix[0])
 
 
-def evaluer_combinaison(candidats, contexte_initial: dict) -> dict:
+def evaluer_combinaison(
+    candidats, contexte_initial: dict, variables: dict | None = None
+) -> dict:
     """Rejoue la cascade d'ArbreDecisionEvaluator.evaluate() sans géo.
 
     Les nœuds catalogue SIG irrésolus reçoivent False (« hors zone »), les
     questions complémentaires une réponse par défaut ; les deux sont tracés
     dans `hypotheses`. Retourne un dict {statut, resultat, hypotheses,
-    arbre_name, detail}."""
+    arbre_name, detail}.
+
+    `variables` : variables du moteur (`en_zar`, `region_code`) exposées aux
+    conditions des post-traitements (#703), appliqués à la feuille finale
+    comme dans le simulateur."""
     contexte = dict(contexte_initial)
     hypotheses: list[str] = []
     # Forme structurée des mêmes hypothèses, pour que la vue puisse les rendre
@@ -454,6 +474,13 @@ def evaluer_combinaison(candidats, contexte_initial: dict) -> dict:
             continue
 
         if isinstance(res, Resultat):
+            appliquer_post_traitements(
+                res,
+                candidats,
+                contexte,
+                variables=variables,
+                arbre_feuille=candidat.name,
+            )
             return {
                 "statut": "ok",
                 "resultat": res,
@@ -826,7 +853,11 @@ def construire_matrice(
             else:
                 champ_reponse = cle_reponse
             contexte[champ_reponse] = valeur_reponse
-        issue = evaluer_combinaison(candidats, contexte)
+        issue = evaluer_combinaison(
+            candidats,
+            contexte,
+            variables={"en_zar": bool(en_zar), "region_code": region_code or ""},
+        )
         cellule = Cellule(
             ligne_id=ligne["id"],
             ligne_label=ligne["label"],

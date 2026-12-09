@@ -1,0 +1,48 @@
+{% load yaml_admin_extras %}
+
+{% comment %}
+Onglet « Post-traitements » de l'arbre (#703) : règles transverses appliquées
+après la cascade, sur la feuille finale, quel que soit l'arbre qui l'a
+produite. Le tableau liste les règles dans leur ordre d'application ; chaque
+règle s'édite dans un formulaire (crayon), qui remplace le tableau le temps de
+la saisie. L'édition du bloc en YAML reste disponible, repliée.
+{% endcomment %}
+<section class="pt-panneau" aria-labelledby="pt-panneau-titre">
+  <header class="pt-panneau__entete">
+    <h2 class="pt-panneau__titre" id="pt-panneau-titre">Post-traitements</h2>
+    <p class="pt-panneau__chapo">
+      Règles appliquées à la fin, sur le résultat de la cascade, pour toutes les
+      parcelles du périmètre de cet arbre, même quand la feuille vient d'un arbre
+      moins spécifique.
+    </p>
+  </header>
+
+  <div id="pt-zone">{% include "nitrates_admin/yaml_tree/_post_traitements_liste.html" %}</div>
+
+  {% if is_editing %}
+    {% post_traitements_yaml arbre as bloc_pt_yaml %}
+    <details class="pt-avance">
+      <summary>Mode avancé : éditer toutes les règles en YAML</summary>
+      <form method="post"
+            action="{% url 'nitrates_admin_yaml_edit_post_traitements' tree_pk=tree.pk %}"
+            hx-post="{% url 'nitrates_admin_yaml_edit_post_traitements' tree_pk=tree.pk %}"
+            hx-target="#pt-avance-erreurs"
+            hx-swap="innerHTML">
+        {% csrf_token %}
+        <p class="pt-avance__aide">
+          Liste de règles : <code>id</code> (<code>pt_…</code>), <code>si</code>, <code>poids</code>, puis
+          <code>ajouter_pc</code>, <code>remplacer_pc</code>, <code>periodes</code> (<code>du</code>,
+          <code>au</code>, <code>regime</code>) et <code>inputs_requis</code>. Vide = aucun post-traitement.
+        </p>
+        <textarea name="post_traitements"
+                  class="yaml-admin__raw-textarea yaml-admin__rappels-textarea"
+                  spellcheck="false"
+                  rows="14">{{ bloc_pt_yaml }}</textarea>
+        <div id="pt-avance-erreurs"></div>
+        <div class="yaml-admin__raw-actions">
+          <button type="submit" class="yaml-admin__btn yaml-admin__btn--primary">Enregistrer le YAML</button>
+        </div>
+      </form>
+    </details>
+  {% endif %}
+</section>

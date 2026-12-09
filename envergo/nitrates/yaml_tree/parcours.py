@@ -58,6 +58,10 @@ class Resultat:
     inputs_requis: list | None = None
     parametres: dict | None = None
     a_completer: bool = False
+    # Origine de chaque periode et de chaque PC de la feuille finale (feuille
+    # de quel arbre, ou quel post-traitement, cf. post_traitements.py #703).
+    # Renseigne par `appliquer_post_traitements`, lu par le panneau de debug.
+    origines: dict | None = None
 
     @property
     def code_prescription(self) -> str | None:

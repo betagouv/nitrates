@@ -12,6 +12,8 @@ Modules :
     parcours    : descente stateless de l'arbre depuis un contexte de reponses
     prescriptions : selection des codes de prescription applicables
                   (fusions + declinaisons geographiques, #147)
+    post_traitements : regles transverses appliquees a la feuille finale,
+                  apres la cascade (#703)
 """
 
 from envergo.nitrates.yaml_tree.loader import load_arbre, load_referentiels
@@ -38,6 +40,7 @@ from envergo.nitrates.yaml_tree.parcours import (
     collecter_qc_du_chemin,
     parcours,
 )
+from envergo.nitrates.yaml_tree.post_traitements import appliquer_post_traitements
 from envergo.nitrates.yaml_tree.prescriptions import resoudre_codes_prescription
 from envergo.nitrates.yaml_tree.validator import ValidationError, validate_arbre
 
@@ -59,6 +62,7 @@ __all__ = [
     "ValidationError",
     "parcours",
     "resoudre_codes_prescription",
+    "appliquer_post_traitements",
     "Resultat",
     "QuestionsSubsidiaires",
     "QuestionFormulaire",

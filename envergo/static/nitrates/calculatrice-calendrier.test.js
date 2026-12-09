@@ -526,3 +526,166 @@ test("#186 zone interne -> aucune classe de bord (non-regression #132/#134)", ()
   // double-trait (bordure de zone + tic de borne, jamais pile alignes).
   assert.deepStrictEqual(cal.classesBordZone({ du: 1, au: TOTAL_JOURS - 2 }), []);
 });
+
+// ─── #703 : périodes `surcharge` posées par un post-traitement de l'arbre ───
+// Un post-traitement SURCHARGE : sur les jours qu'elle couvre, la période
+// posée remplace ce que le calendrier disait (principales et masques), sans
+// arbitrage de sévérité ; la période existante garde ses jours de part et
+// d'autre.
+
+test("#703 surcharge : remplace une principale plus severe sur le chevauchement", () => {
+  cal.setData({ type: "calculatrice" });
+  const r = computeRegimePerDay(
+    [
+      { du: "01/09", au: "31/01", regime: "interdiction" },
+      { du: "01/12", au: "15/02", regime: "autorisation_sous_condition", surcharge: "pt_a" },
+    ],
+    {}
+  );
+  assert.strictEqual(r[J("30/11")], "interdiction");
+  assert.strictEqual(r[J("01/12")], "autorisation_sous_condition");
+  assert.strictEqual(r[J("31/01")], "autorisation_sous_condition");
+  assert.strictEqual(r[J("15/02")], "autorisation_sous_condition");
+  assert.strictEqual(r[J("16/02")], "libre");
+});
+
+test("#703 surcharge : `libre` ouvre une fenetre dans une interdiction", () => {
+  cal.setData({ type: "calculatrice" });
+  const r = computeRegimePerDay(
+    [
+      { du: "01/09", au: "31/01", regime: "interdiction" },
+      { du: "01/10", au: "31/10", regime: "libre", surcharge: "pt_a" },
+    ],
+    {}
+  );
+  assert.strictEqual(r[J("30/09")], "interdiction");
+  assert.strictEqual(r[J("15/10")], "libre");
+  assert.strictEqual(r[J("01/11")], "interdiction");
+});
+
+test("#703 surcharge : passe apres les masques et s'applique hors principale", () => {
+  cal.setData({ type: "calculatrice" });
+  const r = computeRegimePerDay(
+    [
+      { du: "01/09", au: "31/01", regime: "autorisation_sous_condition" },
+      { du: "01/11", au: "31/12", regime: "interdiction", masque: true },
+      { du: "15/12", au: "28/02", regime: "plafonnement", surcharge: "pt_a" },
+    ],
+    {}
+  );
+  assert.strictEqual(r[J("01/12")], "interdiction"); // masque
+  assert.strictEqual(r[J("20/12")], "plafonnement"); // surcharge > masque
+  assert.strictEqual(r[J("15/02")], "plafonnement"); // hors de toute principale
+  assert.strictEqual(r[J("01/03")], "libre");
+});
+
+test("#703 surcharge : entre deux surcharges, la derniere de la liste gagne", () => {
+  cal.setData({ type: "calculatrice" });
+  const r = computeRegimePerDay(
+    [
+      { du: "01/09", au: "31/10", regime: "interdiction", surcharge: "pt_a" },
+      { du: "15/10", au: "15/11", regime: "plafonnement", surcharge: "pt_b" },
+    ],
+    {}
+  );
+  assert.strictEqual(r[J("14/10")], "interdiction");
+  assert.strictEqual(r[J("15/10")], "plafonnement");
+  assert.strictEqual(r[J("15/11")], "plafonnement");
+});
+
+test("#703 surcharge : borne sur date saisie et condition, comme une periode de calculatrice", () => {
+  cal.setData({ type: "calculatrice" });
+  const periodes = [
+    { du: "01/09", au: "27/02", regime: "interdiction" },
+    {
+      du: "date_semis_culture-15jours",
+      au: "date_semis_culture",
+      regime: "interdiction",
+      condition: "28/02 < date_semis_culture-15jours",
+      surcharge: "pt_a",
+    },
+  ];
+  const r = computeRegimePerDay(periodes, { date_semis_culture: "15/04" });
+  assert.strictEqual(r[J("15/03")], "libre");
+  assert.strictEqual(r[J("31/03")], "interdiction");
+  assert.strictEqual(r[J("15/04")], "interdiction");
+  assert.strictEqual(r[J("16/04")], "libre");
+  // Condition fausse (semis trop tot) : la surcharge ne s'applique pas.
+  const r2 = computeRegimePerDay(periodes, { date_semis_culture: "05/03" });
+  assert.strictEqual(r2[J("01/03")], "libre");
+});
+
+test("#703 textes du bloc de dates : un couvert garde sa formulation", () => {
+  const t = cal.textesDates([
+    { id: "date_semis_couvert" },
+    { id: "date_destruction_couvert" },
+  ]);
+  assert.strictEqual(
+    t.intro,
+    "Pour ce type d'interculture, la réglementation définit la période " +
+      "d'épandage autorisée en fonction des dates de semis et de fin du couvert."
+  );
+  assert.strictEqual(
+    t.titre,
+    "Jouer avec les dates du couvert fait évoluer le calendrier d'épandage"
+  );
+  assert.match(
+    cal.textesDates([{ id: "date_semis_couvert" }]).intro,
+    /de la date de semis du couvert\.$/
+  );
+});
+
+test("#703 textes du bloc de dates : une date de culture principale ne parle ni d'interculture ni de couvert", () => {
+  const t = cal.textesDates([{ id: "date_semis_culture" }]);
+  assert.strictEqual(
+    t.intro,
+    "Pour cette culture, la réglementation définit la période " +
+      "d'épandage autorisée en fonction de la date de semis."
+  );
+  assert.strictEqual(t.titre, "Modifier la date fait évoluer le calendrier d'épandage");
+  assert.doesNotMatch(t.intro + t.titre, /couvert|interculture/);
+  // Une date de culture ajoutée à une feuille de couvert : formulation du couvert.
+  const mixte = cal.textesDates([
+    { id: "date_semis_couvert" },
+    { id: "date_semis_culture" },
+  ]);
+  assert.match(mixte.intro, /^Pour ce type d'interculture/);
+});
+
+test("#703 textes du bloc de dates : une date de fin de couvert sans « couvert » dans son id reste un couvert", () => {
+  // ZAR Grand Est : feuilles CINE dont la seule date est `date_destruction_prevue`.
+  const t = cal.textesDates([
+    { id: "date_destruction_prevue", label: "Date prévue de fin du couvert" },
+  ]);
+  assert.strictEqual(
+    t.intro,
+    "Pour ce type d'interculture, la réglementation définit la période " +
+      "d'épandage autorisée en fonction de la date de fin du couvert."
+  );
+  assert.strictEqual(
+    t.titre,
+    "Jouer avec les dates du couvert fait évoluer le calendrier d'épandage"
+  );
+  // Sans label, l'id « destruction » suffit.
+  assert.match(
+    cal.textesDates([{ id: "date_destruction_prevue" }]).intro,
+    /^Pour ce type d'interculture/
+  );
+  // Une date de semis de colza (PAR Grand Est) est une date de culture.
+  assert.match(
+    cal.textesDates([{ id: "date_semis_colza", label: "Date de semis du colza" }]).intro,
+    /^Pour cette culture.*de la date de semis\.$/
+  );
+});
+
+test("#703 lien des conditions hors période : seulement pour une prescription de post-traitement sans période sous condition", () => {
+  const lien = cal.lienConditionsHorsPeriode(0, true, true);
+  assert.match(lien, /data-drawer-open="drawer-conditions"/);
+  assert.match(lien, /Voir les conditions d'épandage spécifiques<\/a>/);
+  // Une période sous condition porte déjà le lien.
+  assert.strictEqual(cal.lienConditionsHorsPeriode(1, true, true), "");
+  // Tiroir vide, ou feuille sans post-traitement : affichage inchangé.
+  assert.strictEqual(cal.lienConditionsHorsPeriode(0, false, true), "");
+  assert.strictEqual(cal.lienConditionsHorsPeriode(0, true, false), "");
+  assert.strictEqual(cal.lienConditionsHorsPeriode(0, true, undefined), "");
+});

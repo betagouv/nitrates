@@ -33,14 +33,12 @@ def rappel_input(arbre, regle, input_id):
     return rappels_pour_regle(arbre, regle["id"]).get(input_id)
 
 
-@register.simple_tag
-def rappels_dates_yaml(arbre):
-    """Bloc `rappels_dates` en YAML, pour le champ d'édition de l'éditeur."""
+def _bloc_racine_yaml(arbre, cle: str) -> str:
     from io import StringIO
 
     from ruamel.yaml import YAML
 
-    bloc = (arbre or {}).get("rappels_dates")
+    bloc = (arbre or {}).get(cle)
     if not bloc:
         return ""
     yaml = YAML()
@@ -52,9 +50,45 @@ def rappels_dates_yaml(arbre):
 
 
 @register.simple_tag
+def rappels_dates_yaml(arbre):
+    """Bloc `rappels_dates` en YAML, pour le champ d'édition de l'éditeur."""
+    return _bloc_racine_yaml(arbre, "rappels_dates")
+
+
+@register.simple_tag
+def post_traitements_yaml(arbre):
+    """Bloc `post_traitements` en YAML, pour le champ d'édition (#703)."""
+    return _bloc_racine_yaml(arbre, "post_traitements")
+
+
+@register.simple_tag
+def post_traitements_panneau(tree):
+    """Contexte du tableau des post-traitements de l'arbre (#703) : règles
+    dans leur ordre d'application, condition lue en français, effets."""
+    # Import tardif : le module de vues importe les gabarits.
+    from envergo.nitrates.views_admin_post_traitements import contexte_panneau
+
+    return contexte_panneau(tree)
+
+
+@register.simple_tag
 def rappels_dates_arbre(arbre):
     """Groupes du bloc racine `rappels_dates` avec conditions et phrases."""
     return resume_groupes(arbre)
+
+
+@register.filter(name="code_inline")
+def code_inline(texte):
+    """Rend les passages entre accents graves en <code> (messages de
+    l'analyse d'une condition), le reste échappé."""
+    import re
+
+    from django.utils.html import escape
+    from django.utils.safestring import mark_safe
+
+    return mark_safe(  # noqa: S308 (texte échappé avant insertion des balises)
+        re.sub(r"`([^`]*)`", r"<code>\1</code>", escape(texte or ""))
+    )
 
 
 @register.filter(name="split")

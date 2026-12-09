@@ -336,7 +336,10 @@
         }
         const trigger = evt.detail.elt;
         const isInlineForm = trigger && trigger.closest('.yaml-tree__inline-form');
-        if (!isInlineForm && (verb === 'post' || verb === 'delete' || verb === 'put')) {
+        // `data-no-busy-overlay` : requete en POST qui ne modifie rien (ex :
+        // verification a la frappe de la condition d'un post-traitement).
+        const isSilent = trigger && trigger.closest('[data-no-busy-overlay]');
+        if (!isInlineForm && !isSilent && (verb === 'post' || verb === 'delete' || verb === 'put')) {
           _showBusy(_busyMsgForTrigger(trigger));
         }
       });

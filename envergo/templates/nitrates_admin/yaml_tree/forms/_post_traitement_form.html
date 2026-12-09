@@ -1,0 +1,542 @@
+{% load yaml_admin_extras %}
+
+{% comment %}
+Formulaire d'une règle de post-traitement (#703). Rendu par htmx à la place du
+tableau (cible #pt-zone). À gauche la règle, à droite l'aide à la rédaction de
+la condition : paramètres disponibles et leurs valeurs, un clic insère
+l'extrait dans la condition. Les lignes répétables (PC, périodes, dates) sont
+clonées depuis des <template> par post_traitements.js.
+{% endcomment %}
+<div class="pt-fiche" data-pt-fiche>
+  <form class="pt-form"
+        hx-post="{% url 'nitrates_admin_post_traitement_form' tree_pk=tree.pk %}"
+        hx-target="#pt-zone"
+        hx-swap="innerHTML">
+    {% csrf_token %}
+    <input type="hidden" name="id_origine" value="{{ id_origine }}">
+
+    <header class="pt-form__entete">
+      <h3 class="pt-form__titre">
+        {% if id_origine %}
+          Modifier la règle <code>{{ id_origine }}</code>
+        {% else %}
+          Nouvelle règle
+        {% endif %}
+      </h3>
+      <button type="button"
+              class="yaml-admin__btn"
+              hx-get="{% url 'nitrates_admin_post_traitements_liste' tree_pk=tree.pk %}"
+              hx-target="#pt-zone"
+              hx-swap="innerHTML">← Retour à la liste</button>
+    </header>
+
+    {% if erreurs %}
+      <div class="pt-form__erreurs" role="alert">
+        <strong>La règle n'a pas été enregistrée.</strong>
+        <ul>
+          {% for e in erreurs %}<li>{{ e|code_inline }}</li>{% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <fieldset class="pt-bloc">
+      <legend class="pt-bloc__titre">
+        <span class="pt-bloc__num">1</span> La règle
+      </legend>
+      <label class="pt-champ">
+        <span class="pt-champ__libelle">Nom de la règle</span>
+        <input type="text"
+               name="libelle"
+               value="{{ regle.libelle }}"
+               placeholder="Ex. : Prescription régionale sur les digestats, toutes cultures principales"
+               data-pt-libelle>
+      </label>
+      <div class="pt-champs-ligne">
+        <label class="pt-champ">
+          <span class="pt-champ__libelle">Source juridique</span>
+          <input type="text"
+                 name="source_juridique"
+                 value="{{ regle.source_juridique }}"
+                 placeholder="Ex. : Arrêté préfectoral régional du JJ/MM/AAAA, art. …">
+        </label>
+        <label class="pt-champ pt-champ--court">
+          <span class="pt-champ__libelle">Identifiant</span>
+          <input type="text"
+                 name="id"
+                 value="{{ regle.id }}"
+                 placeholder="pt_… (déduit du nom si vide)"
+                 pattern="^pt_[a-z0-9_]+$"
+                 data-pt-id>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="pt-bloc">
+      <legend class="pt-bloc__titre">
+        <span class="pt-bloc__num">2</span> Quand s'applique-t-elle ?
+      </legend>
+      <label class="pt-champ">
+        <span class="pt-champ__libelle">Condition</span>
+        <textarea name="si"
+                  rows="3"
+                  spellcheck="false"
+                  class="pt-condition"
+                  placeholder="Ex. : occupation_sol == 'culture_principale' and sous_fertilisant == 'fraction_liquide_digestat_methanisation'"
+                  data-pt-condition
+                  hx-post="{% url 'nitrates_admin_post_traitement_condition' tree_pk=tree.pk %}"
+                  hx-trigger="input changed delay:800ms, pt-verifier"
+                  data-no-busy-overlay
+                  hx-target="#pt-diagnostic"
+                  hx-swap="innerHTML">{{ regle.si }}</textarea>
+      </label>
+      <div class="pt-operateurs" aria-label="Opérateurs">
+        <button type="button" class="pt-jeton" data-pt-inserer=" and ">et</button>
+        <button type="button" class="pt-jeton" data-pt-inserer=" or ">ou</button>
+        <button type="button" class="pt-jeton" data-pt-inserer="not ">non</button>
+        <button type="button" class="pt-jeton" data-pt-inserer="(">(</button>
+        <button type="button" class="pt-jeton" data-pt-inserer=")">)</button>
+        <button type="button"
+                class="pt-jeton"
+                data-pt-remplacer="True"
+                title="La règle s'applique à toutes les situations du périmètre de l'arbre">toujours</button>
+      </div>
+      <div id="pt-diagnostic" class="pt-diagnostic" aria-live="polite">
+        {% include "nitrates_admin/yaml_tree/forms/_post_traitement_condition.html" %}
+      </div>
+    </fieldset>
+
+    <fieldset class="pt-bloc">
+      <legend class="pt-bloc__titre">
+        <span class="pt-bloc__num">3</span> Que fait-elle ?
+      </legend>
+      <p class="pt-bloc__aide">Au moins une action. Les actions laissées vides sont ignorées.</p>
+
+      <div class="pt-action">
+        <h4 class="pt-action__titre">Ajouter des prescriptions</h4>
+        <div data-pt-lignes="ajouter">
+          {% for code in regle.ajouter_pc %}
+            <div class="pt-ligne" data-pt-ligne>
+              <select name="ajouter_pc" aria-label="Prescription à ajouter">
+                <option value="">Choisir une prescription</option>
+                {% for c in choix_pc %}
+                  <option value="{{ c.value }}" {% if c.value == code %}selected{% endif %}>
+                    {{ c.value }}
+                    {% if c.libelle and c.libelle != c.value %}: {{ c.libelle }}{% endif %}
+                  </option>
+                {% endfor %}
+              </select>
+              <button type="button"
+                      class="yaml-tree__edit-btn yaml-tree__edit-btn--danger"
+                      title="Retirer cette ligne"
+                      data-pt-retirer>🗑</button>
+            </div>
+          {% endfor %}
+        </div>
+        <template data-pt-modele="ajouter">
+          <div class="pt-ligne" data-pt-ligne>
+            <select name="ajouter_pc" aria-label="Prescription à ajouter">
+              <option value="">Choisir une prescription</option>
+              {% for c in choix_pc %}
+                <option value="{{ c.value }}">
+                  {{ c.value }}
+                  {% if c.libelle and c.libelle != c.value %}: {{ c.libelle }}{% endif %}
+                </option>
+              {% endfor %}
+            </select>
+            <button type="button"
+                    class="yaml-tree__edit-btn yaml-tree__edit-btn--danger"
+                    title="Retirer cette ligne"
+                    data-pt-retirer>🗑</button>
+          </div>
+        </template>
+        <button type="button"
+                class="yaml-admin__btn yaml-admin__btn--small"
+                data-pt-ajouter="ajouter">+ Ajouter une prescription</button>
+      </div>
+
+      <div class="pt-action">
+        <h4 class="pt-action__titre">Remplacer des prescriptions</h4>
+        <p class="pt-action__aide">
+          Si la feuille porte la première, elle est remplacée par la seconde. Sans effet si elle ne la porte pas.
+        </p>
+        <div data-pt-lignes="remplacer">
+          {% for r in regle.remplacer %}
+            <div class="pt-ligne" data-pt-ligne>
+              <select name="remplacer-{{ forloop.counter0 }}-de"
+                      aria-label="Prescription à remplacer">
+                <option value="">Prescription à remplacer</option>
+                {% for c in choix_pc %}
+                  <option value="{{ c.value }}" {% if c.value == r.de %}selected{% endif %}>
+                    {{ c.value }}
+                    {% if c.libelle and c.libelle != c.value %}: {{ c.libelle }}{% endif %}
+                  </option>
+                {% endfor %}
+              </select>
+              <span class="pt-ligne__mot">par</span>
+              <select name="remplacer-{{ forloop.counter0 }}-par"
+                      aria-label="Prescription de remplacement">
+                <option value="">Prescription de remplacement</option>
+                {% for c in choix_pc %}
+                  <option value="{{ c.value }}" {% if c.value == r.par %}selected{% endif %}>
+                    {{ c.value }}
+                    {% if c.libelle and c.libelle != c.value %}: {{ c.libelle }}{% endif %}
+                  </option>
+                {% endfor %}
+              </select>
+              <button type="button"
+                      class="yaml-tree__edit-btn yaml-tree__edit-btn--danger"
+                      title="Retirer cette ligne"
+                      data-pt-retirer>🗑</button>
+            </div>
+          {% endfor %}
+        </div>
+        <template data-pt-modele="remplacer">
+          <div class="pt-ligne" data-pt-ligne>
+            <select name="remplacer-__I__-de" aria-label="Prescription à remplacer">
+              <option value="">Prescription à remplacer</option>
+              {% for c in choix_pc %}
+                <option value="{{ c.value }}">
+                  {{ c.value }}
+                  {% if c.libelle and c.libelle != c.value %}: {{ c.libelle }}{% endif %}
+                </option>
+              {% endfor %}
+            </select>
+            <span class="pt-ligne__mot">par</span>
+            <select name="remplacer-__I__-par" aria-label="Prescription de remplacement">
+              <option value="">Prescription de remplacement</option>
+              {% for c in choix_pc %}
+                <option value="{{ c.value }}">
+                  {{ c.value }}
+                  {% if c.libelle and c.libelle != c.value %}: {{ c.libelle }}{% endif %}
+                </option>
+              {% endfor %}
+            </select>
+            <button type="button"
+                    class="yaml-tree__edit-btn yaml-tree__edit-btn--danger"
+                    title="Retirer cette ligne"
+                    data-pt-retirer>🗑</button>
+          </div>
+        </template>
+        <button type="button"
+                class="yaml-admin__btn yaml-admin__btn--small"
+                data-pt-ajouter="remplacer">+ Ajouter un remplacement</button>
+      </div>
+
+      <div class="pt-action">
+        <h4 class="pt-action__titre">Poser des périodes sur le calendrier</h4>
+        <p class="pt-action__aide">
+          Sur ses dates, la période posée remplace ce que le calendrier disait ; le reste du calendrier est conservé.
+          « Épandage libre » rouvre une fenêtre dans une interdiction.
+        </p>
+        <datalist id="pt-bornes">
+          {% for d in regle.inputs %}<option value="{{ d.id }}" label="{{ d.label|default:d.id }}"></option>{% endfor %}
+          {% for d in dates_connues %}
+            <option value="{{ d.id }}" label="{{ d.label|default:d.id }}"></option>
+            <option value="{{ d.id }}-15jours" label="15 jours avant"></option>
+          {% endfor %}
+        </datalist>
+        <div class="pt-periodes" data-pt-lignes="periodes">
+          {% for p in regle.periodes %}
+            <div class="pt-ligne pt-ligne--periode" data-pt-ligne>
+              <select name="periodes-{{ forloop.counter0 }}-regime" aria-label="Régime">
+                {% for valeur, libelle in regimes %}
+                  <option value="{{ valeur }}" {% if valeur == p.regime %}selected{% endif %}>{{ libelle }}</option>
+                {% endfor %}
+              </select>
+              <span class="pt-ligne__mot">du</span>
+              <input type="text"
+                     name="periodes-{{ forloop.counter0 }}-du"
+                     value="{{ p.du }}"
+                     placeholder="JJ/MM"
+                     list="pt-bornes"
+                     aria-label="Début de la période">
+              <span class="pt-ligne__mot">au</span>
+              <input type="text"
+                     name="periodes-{{ forloop.counter0 }}-au"
+                     value="{{ p.au }}"
+                     placeholder="JJ/MM"
+                     list="pt-bornes"
+                     aria-label="Fin de la période">
+              <input type="text"
+                     class="pt-ligne__condition"
+                     name="periodes-{{ forloop.counter0 }}-condition"
+                     value="{{ p.condition|default_if_none:'' }}"
+                     placeholder="seulement si… (facultatif)"
+                     title="Uniquement avec une date saisie. Ex. : 28/02 < date_semis_culture-15jours"
+                     aria-label="Condition de la période (facultatif)">
+              <button type="button"
+                      class="yaml-tree__edit-btn yaml-tree__edit-btn--danger"
+                      title="Retirer cette période"
+                      data-pt-retirer>🗑</button>
+            </div>
+          {% endfor %}
+        </div>
+        <template data-pt-modele="periodes">
+          <div class="pt-ligne pt-ligne--periode" data-pt-ligne>
+            <select name="periodes-__I__-regime" aria-label="Régime">
+              {% for valeur, libelle in regimes %}<option value="{{ valeur }}">{{ libelle }}</option>{% endfor %}
+            </select>
+            <span class="pt-ligne__mot">du</span>
+            <input type="text"
+                   name="periodes-__I__-du"
+                   value=""
+                   placeholder="JJ/MM"
+                   list="pt-bornes"
+                   aria-label="Début de la période">
+            <span class="pt-ligne__mot">au</span>
+            <input type="text"
+                   name="periodes-__I__-au"
+                   value=""
+                   placeholder="JJ/MM"
+                   list="pt-bornes"
+                   aria-label="Fin de la période">
+            <input type="text"
+                   class="pt-ligne__condition"
+                   name="periodes-__I__-condition"
+                   value=""
+                   placeholder="seulement si… (facultatif)"
+                   title="Uniquement avec une date saisie. Ex. : 28/02 < date_semis_culture-15jours"
+                   aria-label="Condition de la période (facultatif)">
+            <button type="button"
+                    class="yaml-tree__edit-btn yaml-tree__edit-btn--danger"
+                    title="Retirer cette période"
+                    data-pt-retirer>🗑</button>
+          </div>
+        </template>
+        <button type="button"
+                class="yaml-admin__btn yaml-admin__btn--small"
+                data-pt-ajouter="periodes">+ Ajouter une période</button>
+
+        <details class="pt-dates" {% if regle.inputs %}open{% endif %}>
+          <summary>Période qui dépend d'une date saisie par l'utilisateur (semis, récolte…)</summary>
+          <p class="pt-action__aide">
+            Déclarez ici la date à demander, puis utilisez son identifiant comme borne d'une période :
+            <code>date_semis_culture</code>, ou décalée : <code>date_semis_culture-15jours</code>,
+            <code>date_semis_culture+4semaines</code> (unités : jours, semaines, mois).
+            Le calendrier devient alors dynamique : il se recalcule quand l'utilisateur saisit la date.
+          </p>
+          {% if dates_connues %}
+            <label class="pt-champ pt-champ--ligne">
+              <span class="pt-champ__libelle">Reprendre une date déjà demandée ailleurs</span>
+              <select data-pt-date-connue>
+                <option value="">Choisir</option>
+                {% for d in dates_connues %}
+                  <option value="{{ d.id }}"
+                          data-label="{{ d.label|default_if_none:'' }}"
+                          data-label-court="{{ d.label_court|default_if_none:'' }}"
+                          data-placeholder="{{ d.placeholder|default_if_none:'' }}"
+                          data-min="{{ d.min|default_if_none:'' }}"
+                          data-max="{{ d.max|default_if_none:'' }}">
+                    {{ d.label|default:d.id }} ({{ d.id }}, {{ d.arbre }})
+                  </option>
+                {% endfor %}
+              </select>
+            </label>
+          {% endif %}
+          <div data-pt-lignes="inputs">
+            {% for d in regle.inputs %}
+              <div class="pt-ligne pt-ligne--date" data-pt-ligne>
+                <input type="text"
+                       name="inputs-{{ forloop.counter0 }}-id"
+                       value="{{ d.id|default_if_none:'' }}"
+                       placeholder="identifiant (date_…)"
+                       aria-label="Identifiant de la date">
+                <input type="text"
+                       class="pt-ligne__large"
+                       name="inputs-{{ forloop.counter0 }}-label"
+                       value="{{ d.label|default_if_none:'' }}"
+                       placeholder="Question posée (Date de semis prévue de la culture)"
+                       aria-label="Question posée à l'utilisateur">
+                <input type="text"
+                       name="inputs-{{ forloop.counter0 }}-label_court"
+                       value="{{ d.label_court|default_if_none:'' }}"
+                       placeholder="étiquette (semis)"
+                       aria-label="Étiquette courte sur le calendrier">
+                <input type="text"
+                       class="pt-ligne__date"
+                       name="inputs-{{ forloop.counter0 }}-placeholder"
+                       value="{{ d.placeholder|default_if_none:'' }}"
+                       placeholder="ex. 15/04"
+                       aria-label="Exemple de date">
+                <input type="text"
+                       class="pt-ligne__date"
+                       name="inputs-{{ forloop.counter0 }}-min"
+                       value="{{ d.min|default_if_none:'' }}"
+                       placeholder="min"
+                       aria-label="Date minimale acceptée">
+                <input type="text"
+                       class="pt-ligne__date"
+                       name="inputs-{{ forloop.counter0 }}-max"
+                       value="{{ d.max|default_if_none:'' }}"
+                       placeholder="max"
+                       aria-label="Date maximale acceptée">
+                <button type="button"
+                        class="yaml-tree__edit-btn yaml-tree__edit-btn--danger"
+                        title="Retirer cette date"
+                        data-pt-retirer>🗑</button>
+              </div>
+            {% endfor %}
+          </div>
+          <template data-pt-modele="inputs">
+            <div class="pt-ligne pt-ligne--date" data-pt-ligne>
+              <input type="text"
+                     name="inputs-__I__-id"
+                     value=""
+                     placeholder="identifiant (date_…)"
+                     aria-label="Identifiant de la date">
+              <input type="text"
+                     class="pt-ligne__large"
+                     name="inputs-__I__-label"
+                     value=""
+                     placeholder="Question posée (Date de semis prévue de la culture)"
+                     aria-label="Question posée à l'utilisateur">
+              <input type="text"
+                     name="inputs-__I__-label_court"
+                     value=""
+                     placeholder="étiquette (semis)"
+                     aria-label="Étiquette courte sur le calendrier">
+              <input type="text"
+                     class="pt-ligne__date"
+                     name="inputs-__I__-placeholder"
+                     value=""
+                     placeholder="ex. 15/04"
+                     aria-label="Exemple de date">
+              <input type="text"
+                     class="pt-ligne__date"
+                     name="inputs-__I__-min"
+                     value=""
+                     placeholder="min"
+                     aria-label="Date minimale acceptée">
+              <input type="text"
+                     class="pt-ligne__date"
+                     name="inputs-__I__-max"
+                     value=""
+                     placeholder="max"
+                     aria-label="Date maximale acceptée">
+              <button type="button"
+                      class="yaml-tree__edit-btn yaml-tree__edit-btn--danger"
+                      title="Retirer cette date"
+                      data-pt-retirer>🗑</button>
+            </div>
+          </template>
+          <button type="button"
+                  class="yaml-admin__btn yaml-admin__btn--small"
+                  data-pt-ajouter="inputs">+ Demander une nouvelle date</button>
+        </details>
+      </div>
+    </fieldset>
+
+    <details class="pt-bloc pt-bloc--replie"
+             {% if regle.poids != poids_defaut %}open{% endif %}>
+      <summary class="pt-bloc__titre">Réglage avancé : ordre entre les règles</summary>
+      <label class="pt-champ pt-champ--ligne">
+        <span class="pt-champ__libelle">Poids</span>
+        <input type="number"
+               name="poids"
+               value="{{ regle.poids }}"
+               min="0"
+               step="1"
+               class="pt-champ__nombre">
+      </label>
+      <p class="pt-bloc__aide">
+        {{ poids_defaut }} par défaut. Les règles s'appliquent par poids croissant, puis dans l'ordre de la liste :
+        donner un poids plus grand à une règle la fait passer après les autres, elle a alors le dernier mot.
+      </p>
+    </details>
+
+    <div class="pt-form__actions">
+      <button type="submit" class="yaml-admin__btn yaml-admin__btn--primary">Enregistrer la règle</button>
+      <button type="button"
+              class="yaml-admin__btn"
+              hx-get="{% url 'nitrates_admin_post_traitements_liste' tree_pk=tree.pk %}"
+              hx-target="#pt-zone"
+              hx-swap="innerHTML">Annuler</button>
+    </div>
+  </form>
+
+  <aside class="pt-aide" aria-labelledby="pt-aide-titre">
+    <h3 class="pt-aide__titre" id="pt-aide-titre">Écrire la condition</h3>
+    <table class="pt-aide__grammaire">
+      <tbody>
+        <tr>
+          <td>
+            <code>parametre == 'valeur'</code>
+          </td>
+          <td>est égal à</td>
+        </tr>
+        <tr>
+          <td>
+            <code>parametre != 'valeur'</code>
+          </td>
+          <td>est différent de</td>
+        </tr>
+        <tr>
+          <td>
+            <code>parametre in ('a', 'b')</code>
+          </td>
+          <td>est l'une de ces valeurs</td>
+        </tr>
+        <tr>
+          <td>
+            <code>… and …</code>, <code>… or …</code>, <code>not …</code>
+          </td>
+          <td>et, ou, non (parenthèses pour grouper)</td>
+        </tr>
+        <tr>
+          <td>
+            <code>parametre == True</code>
+          </td>
+          <td>réponse Oui à une question (False = Non)</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="pt-aide__mode">
+      Cliquez sur une valeur ci-dessous pour l'ajouter à la condition. Un paramètre non renseigné
+      (question non posée) ne vérifie aucune égalité.
+    </p>
+    <input type="search"
+           class="pt-aide__recherche"
+           placeholder="Chercher un paramètre ou une valeur (digestat, colza, ICPE…)"
+           aria-label="Chercher un paramètre ou une valeur"
+           data-pt-recherche>
+    <p class="pt-aide__vide" data-pt-aucun hidden>Aucun paramètre ne correspond.</p>
+    {% for groupe in catalogue %}
+      <details class="pt-aide__groupe"
+               data-pt-groupe
+               {% if forloop.first %}open{% endif %}>
+        <summary>
+          {{ groupe.titre }}
+          <span class="pt-aide__compte">{{ groupe.variables|length }} paramètre{{ groupe.variables|length|pluralize }}</span>
+        </summary>
+        {% for v in groupe.variables %}
+          <div class="pt-variable"
+               data-pt-variable
+               data-pt-texte="{{ v.nom }} {{ v.libelle }}">
+            <p class="pt-variable__entete">
+              <button type="button"
+                      class="pt-variable__nom"
+                      title="Insérer le nom du paramètre"
+                      data-pt-inserer="{{ v.nom }}">{{ v.nom }}</button>
+              <span class="pt-variable__libelle">{{ v.libelle }}</span>
+            </p>
+            {% if v.aide %}<p class="pt-variable__aide">{{ v.aide }}</p>{% endif %}
+            {% if v.valeurs %}
+              <div class="pt-variable__valeurs">
+                {% for val in v.valeurs %}
+                  <button type="button"
+                          class="pt-valeur"
+                          title="{{ val.extrait }}"
+                          data-pt-extrait="{{ val.extrait }}"
+                          data-pt-texte="{{ val.valeur }} {{ val.libelle }}">
+                    {{ val.libelle }}
+                    {% if v.nature == "choix" %}<code>{{ val.valeur }}</code>{% endif %}
+                  </button>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </details>
+    {% endfor %}
+  </aside>
+</div>

@@ -21,6 +21,7 @@ from jsonschema import Draft202012Validator
 from envergo.nitrates.yaml_tree.condition import validate_condition
 from envergo.nitrates.yaml_tree.expression import valider_expression
 from envergo.nitrates.yaml_tree.parcours import normaliser_codes_prescription
+from envergo.nitrates.yaml_tree.post_traitements import valider_post_traitements
 from envergo.nitrates.yaml_tree.rappels_dates import valider_rappels_dates
 from envergo.nitrates.yaml_tree.schema import ARBRE_SCHEMA
 
@@ -91,6 +92,7 @@ def validate_arbre(
     errors.extend(
         valider_rappels_dates(arbre, _sous_cultures_connues(referentiels or {}))
     )
+    errors.extend(valider_post_traitements(arbre, referentiels))
     # Exhaustivite booleenne : seulement pour le PAN (couvrant). Les PAR/ZAR
     # sont des overrides partiels -> les trous sont legitimes (fallback cascade).
     if scope == "national":

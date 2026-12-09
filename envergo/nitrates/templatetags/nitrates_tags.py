@@ -560,7 +560,39 @@ def calculatrice_data_json(regle, referentiel=None) -> dict:
     plafonds = [cp for cp in codes if _est_plafond(cp, referentiel)]
     base["codes_prescription_plafond"] = plafonds
     base["tous_plafonds"] = bool(codes) and len(plafonds) == len(codes)
+    base["conditions_hors_periode"] = _pc_post_traitement_hors_plafond(
+        regle, referentiel
+    )
     return base
+
+
+def _pc_post_traitement_hors_plafond(regle, referentiel=None) -> bool:
+    """True si la feuille porte une prescription hors plafond ajoutée par un
+    post-traitement (#703), d'après la trace `origines` du résultat."""
+    origines = (getattr(regle, "origines", None) or {}).get("codes_prescription")
+    return any(
+        o.get("source") == "post_traitement"
+        and not _est_plafond(o.get("code"), referentiel)
+        for o in origines or []
+    )
+
+
+@register.simple_tag
+def lien_conditions_hors_periode(regle, referentiel=None) -> bool:
+    """True si le lien vers le tiroir « conditions » doit être posé hors de la
+    section « autorisation sous condition » (#703).
+
+    Le lien du tiroir est rattaché aux périodes sous condition (#271). Une
+    prescription ajoutée par un post-traitement vaut quelle que soit la
+    période : sur une feuille sans période sous condition, elle n'aurait aucun
+    lien pour s'ouvrir. On pose alors le lien seul, sous le récapitulatif.
+    Les feuilles sans post-traitement gardent leur affichage."""
+    if regle is None:
+        return False
+    return (
+        _pc_post_traitement_hors_plafond(regle, referentiel)
+        and nb_periodes_sous_condition(regle) == 0
+    )
 
 
 @register.simple_tag
