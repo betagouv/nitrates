@@ -47,18 +47,28 @@ class ContenuRichEditorWidget(forms.Textarea):
             default.update(attrs)
         super().__init__(default)
 
-    class Media:
-        js = (
-            "nitrates_admin/vendor/editorjs/editorjs.umd.min.js",
-            "nitrates_admin/vendor/editorjs/header.umd.min.js",
-            "nitrates_admin/vendor/editorjs/list-2.0.9.umd.js",
-            "nitrates_admin/vendor/editorjs/quote.umd.min.js",
-            "nitrates_admin/vendor/editorjs/table.umd.min.js",
-            "nitrates_admin/foldable_tool.js",
-            "nitrates_admin/indent_tune.js",
-            "nitrates_admin/contenu_rich_editor.js",
+    JS = (
+        "nitrates_admin/vendor/editorjs/editorjs.umd.min.js",
+        "nitrates_admin/vendor/editorjs/header.umd.min.js",
+        "nitrates_admin/vendor/editorjs/list-2.0.9.umd.js",
+        "nitrates_admin/vendor/editorjs/quote.umd.min.js",
+        "nitrates_admin/vendor/editorjs/table.umd.min.js",
+        "nitrates_admin/foldable_tool.js",
+        "nitrates_admin/indent_tune.js",
+        "nitrates_admin/contenu_rich_editor.js",
+    )
+    CSS = ("nitrates_admin/contenu_rich_editor.css",)
+
+    @property
+    def media(self):
+        # URLs versionnees (static_v) : sans ca le navigateur garde l'ancien
+        # editeur en cache en dev (vu sur la comparaison de PC, #714).
+        from envergo.nitrates.templatetags.nitrates_tags import static_v
+
+        return forms.Media(
+            js=[static_v(p) for p in self.JS],
+            css={"all": [static_v(p) for p in self.CSS]},
         )
-        css = {"all": ("nitrates_admin/contenu_rich_editor.css",)}
 
 
 def _clean_blocs_json(valeur):
