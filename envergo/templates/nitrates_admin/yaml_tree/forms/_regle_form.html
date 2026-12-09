@@ -890,7 +890,12 @@
             let cible = cibles.get(sel);
             if (cible && !rows.includes(cible)) cible = null;
             cibles.set(sel, cible);
-            const options = ['<option value="">s\'applique à toutes les périodes sous condition</option>'];
+            // Options construites par le DOM (new Option), jamais par du HTML :
+            // les dates viennent de champs de saisie et ne doivent pas etre
+            // interpretees comme du balisage.
+            sel.replaceChildren(
+              new Option("s'applique à toutes les périodes sous condition", '', !cible, !cible)
+            );
             rows.forEach((row, idx) => {
               const du = valeur(row, 'du');
               const au = valeur(row, 'au');
@@ -898,14 +903,18 @@
               const sousCondition = (valeur(row, 'regime') || type) === ASC;
               if (!sousCondition && row !== cible) return;
               const alerte = sousCondition ? '' : ' (pas sous condition)';
-              options.push(
-                `<option value="${idx}"${row === cible ? ' selected' : ''}>` +
-                `seulement période #${idx + 1} : ${du} → ${au}${alerte}</option>`
+              const choisie = row === cible;
+              sel.add(
+                new Option(
+                  `seulement période #${idx + 1} : ${du} → ${au}${alerte}`,
+                  String(idx),
+                  choisie,
+                  choisie
+                )
               );
             });
-            sel.innerHTML = options.join('');
             // Rien a choisir tant que la regle n'a pas de periode sous condition.
-            sel.hidden = options.length < 2;
+            sel.hidden = sel.options.length < 2;
           });
         }
         group.addEventListener('change', (e) => {

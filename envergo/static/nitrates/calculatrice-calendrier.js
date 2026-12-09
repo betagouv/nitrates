@@ -845,7 +845,7 @@
     return (
       '<li class="periodes-lien-conditions periodes-lien-conditions--periode">' +
       '<a href="#drawer-conditions" class="fr-link periodes-lien-conditions__link" data-drawer-open="drawer-conditions"' +
-      ` data-drawer-periode="${cle}" data-drawer-codes="${codes}">` +
+      ` data-drawer-periode="${escapeHtml(cle)}" data-drawer-codes="${escapeHtml(codes)}">` +
       '<span class="periodes-lien-conditions__icon" aria-hidden="true">⚠️</span>' +
       "Voir les conditions d'épandage spécifiques pour cette période" +
       "</a></li>"
@@ -1909,7 +1909,7 @@
     // lien de sa periode (#729).
     const badge = (seg) =>
       '<p class="fr-badge fr-badge--sm fr-badge--yellow-tournesol drawer-conditions__date-badge"' +
-      ` data-drawer-periode-badge="${seg.cle}">` +
+      ` data-drawer-periode-badge="${escapeHtml(seg.cle)}">` +
       "du " +
       escapeHtml(jourAgricoleToLisible(seg.du)) +
       " au " +

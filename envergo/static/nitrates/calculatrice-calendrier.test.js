@@ -796,3 +796,9 @@ test("#729 : le lien d'une période porte sa clé et ses prescriptions", () => {
   assert.match(html, /data-drawer-codes="pc_a,pc_b"/);
   assert.match(html, /pour cette période/);
 });
+
+test("#729 : le lien d'une période échappe ses attributs", () => {
+  const html = cal.lienConditionsPeriode("asc-1", 'pc_a"><img src=x>');
+  assert.doesNotMatch(html, /<img/);
+  assert.match(html, /data-drawer-codes="pc_a&quot;&gt;&lt;img src=x&gt;"/);
+});
