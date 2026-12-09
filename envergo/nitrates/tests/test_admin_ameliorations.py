@@ -370,3 +370,80 @@ def test_suppression_en_lot_retire_aussi(client, staff):
     t = arbres[DecisionTree.STATUS_ACTIVE]
     t.refresh_from_db()
     assert "pcx" not in str(t.contenu)
+
+
+# ─── #721 Données géographiques ──────────────────────────────────────────────
+
+
+@pytest.mark.urls("config.urls_nitrates")
+def test_page_geo_et_onglets(client, staff):
+    for onglet in ("communes", "cartes", "departements"):
+        r = client.get(f"/admin/nitrates/geo/?onglet={onglet}")
+        assert r.status_code == 200
+        assert "nitrates_admin/geo.js" in r.content.decode()
+    html = client.get("/admin/nitrates/geo/").content.decode()
+    assert "zone_mais_bretagne" in html
+    assert "zone_vulnerable_nitrates" not in html.split('id="geo-config"')[0]
+
+
+@pytest.mark.urls("config.urls_nitrates")
+def test_geo_reserve_au_staff(client):
+    assert client.get("/admin/nitrates/geo/").status_code == 302
+    r = client.post("/admin/nitrates/geo/communes/", {"reference": "zone_note_5"})
+    assert r.status_code == 302
+
+
+@pytest.mark.urls("config.urls_nitrates")
+def test_geo_valeurs_communes_par_le_resolveur(client, staff):
+    from envergo.nitrates.zonage_zones_mais_bretagne import zone_mais_bretagne
+
+    zone_2 = "22001"
+    r = client.post(
+        "/admin/nitrates/geo/communes/",
+        {
+            "reference": "zone_mais_bretagne",
+            "codes": f"{zone_2},75056",
+            "departements": "22",
+        },
+    )
+    data = r.json()
+    assert data["valeurs"][zone_2] == str(zone_mais_bretagne(zone_2))
+    assert data["valeurs"]["75056"] == "aucune"
+    # Codes du CSV du departement 22 absents de la liste envoyee.
+    assert data["source_hors_carte"]
+    assert all(c.startswith("22") for c in data["source_hors_carte"])
+    assert (
+        client.post(
+            "/admin/nitrates/geo/communes/", {"reference": "inconnue"}
+        ).status_code
+        == 404
+    )
+
+
+@pytest.mark.urls("config.urls_nitrates")
+def test_geo_carte_geojson_et_zones(client, staff):
+    from django.contrib.gis.geos import MultiPolygon, Polygon
+
+    from envergo.geodata.models import Map, Zone
+
+    carte = Map.objects.create(
+        name="ZAR test", map_type="zone_action_renforcee", description="x"
+    )
+    poly = MultiPolygon(Polygon(((2, 48), (2.1, 48), (2.1, 48.1), (2, 48.1), (2, 48))))
+    zone = Zone.objects.create(map=carte, geometry=poly, attributes={"nom": "Z1"})
+    data = client.get(f"/admin/nitrates/geo/carte/{carte.pk}/geojson/?zoom=8").json()
+    assert data["features"][0]["properties"]["attributs"] == {"nom": "Z1"}
+    vide = client.get(
+        f"/admin/nitrates/geo/carte/{carte.pk}/geojson/?bbox=10,40,11,41&zoom=8"
+    ).json()
+    assert vide["features"] == []
+    zones = client.get(f"/admin/nitrates/geo/carte/{carte.pk}/zones/").json()
+    assert zones["total"] == 1 and zones["zones"][0]["id"] == zone.pk
+    assert zones["emprise"][0] == pytest.approx(2)
+    assert client.get("/admin/nitrates/geo/carte/999999/zones/").status_code == 404
+
+
+@pytest.mark.urls("config.urls_nitrates")
+def test_geo_departements(client, staff):
+    data = client.get("/admin/nitrates/geo/departements/").json()
+    assert data["type"] == "FeatureCollection"

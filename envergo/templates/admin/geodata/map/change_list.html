@@ -1,0 +1,12 @@
+{% extends "admin/change_list.html" %}
+
+{% comment %}Lien vers la vue carte + tableau des donnees geo (#721).{% endcomment %}
+{% block object-tools-items %}
+  {% url 'nitrates_admin_geo' as url_geo %}
+  {% if url_geo %}
+    <li>
+      <a href="{{ url_geo }}?onglet=cartes">🗺️ Voir sur la carte</a>
+    </li>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

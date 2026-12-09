@@ -3,6 +3,12 @@
 {% load i18n %}
 
 {% block object-tools-items %}
+  {% url 'nitrates_admin_geo' as url_geo %}
+  {% if original.pk and url_geo %}
+    <li>
+      <a href="{{ url_geo }}?onglet=cartes&carte={{ original.pk }}">🗺️ Carte et tableau des zones</a>
+    </li>
+  {% endif %}
   {% if original.geometry %}
     <li>
       <a href="{% url 'admin:geodata_map_preview' original.id %}">Voir la carte</a>
