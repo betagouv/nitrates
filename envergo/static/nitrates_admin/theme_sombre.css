@@ -461,11 +461,306 @@
   color: #f4c97b;
 }
 
-.theme-sombre .yaml-admin__rappels {
-  background: #2f2614;
+.theme-sombre .yaml-admin__onglets {
+  border-bottom: 2px solid #404957;
+}
+
+.theme-sombre .yaml-admin__onglet {
+  color: #aaaaaa;
+}
+
+.theme-sombre .yaml-admin__onglet:hover {
+  background: #19202e;
+  color: #8bade5;
+}
+
+.theme-sombre .yaml-admin__onglet[aria-selected="true"] {
+  border-bottom-color: #2f6cd0;
+  background: #141d2e;
+  color: #8bade5;
+}
+
+.theme-sombre .yaml-admin__onglet:focus-visible {
+  outline: 2px solid #2f6cd0;
+}
+
+.theme-sombre .yaml-admin__onglet-compte {
+  background: #222a38;
+  color: #bbbbbb;
+}
+
+.theme-sombre .pt-panneau__chapo {
+  color: #aaaaaa;
+}
+
+.theme-sombre .pt-avance {
+  border: 1px dashed #464e5d;
+  color: #aaaaaa;
 }
 
 .theme-sombre .yaml-admin__rappels-compte {
+  color: #9e9e9e;
+}
+
+.theme-sombre .yaml-admin__rappels-groupe {
+  border: 1px solid #404957;
+  background: #1c1c1c;
+}
+
+.theme-sombre .pt-liste__ordre,
+.theme-sombre .pt-liste__note {
+  color: #9e9e9e;
+}
+
+.theme-sombre .pt-table {
+  border: 1px solid #404957;
+  background: #1c1c1c;
+}
+
+.theme-sombre .pt-table th {
+  border-bottom: 1px solid #404957;
+  background: #171f2e;
+  color: #bbbbbb;
+}
+
+.theme-sombre .pt-table td {
+  border-bottom: 1px solid #364153;
+}
+
+.theme-sombre .pt-table tbody tr:hover {
+  background: #121b2b;
+}
+
+.theme-sombre .pt-table__col-rang {
+  color: #9e9e9e;
+}
+
+.theme-sombre .pt-table__fantome {
+  background: #182539;
+}
+
+.theme-sombre .pt-poignee {
+  color: #b8b8b8;
+}
+
+.theme-sombre .pt-poignee:hover {
+  color: #8bade5;
+}
+
+.theme-sombre .pt-regle__id,
+.theme-sombre .pt-regle__si {
+  color: #9e9e9e;
+}
+
+.theme-sombre .pt-regle__source {
+  color: #9e9e9e;
+}
+
+.theme-sombre .pt-regle__alerte {
+  color: #f4bd7b;
+}
+
+.theme-sombre .pt-effets__detail {
+  color: #aaaaaa;
+}
+
+.theme-sombre .pt-effets code,
+.theme-sombre .pt-diagnostic code,
+.theme-sombre .pt-regle__alerte code,
+.theme-sombre .pt-aide code,
+.theme-sombre .pt-action__aide code,
+.theme-sombre .pt-avance code {
+  background: #1e242d;
+}
+
+.theme-sombre .pt-pastille {
+  background: #292929;
+  color: #bbbbbb;
+}
+
+.theme-sombre .pt-pastille--pc {
+  background: #182539;
+  color: #8bade5;
+}
+
+.theme-sombre .pt-pastille--interdiction {
+  background: #381a18;
+  color: #ef8080;
+}
+
+.theme-sombre .pt-pastille--autorisation_sous_condition {
+  background: #42311c;
+  color: #f4bd7b;
+}
+
+.theme-sombre .pt-pastille--plafonnement {
+  background: #463e1e;
+  color: #f4d87b;
+}
+
+.theme-sombre .pt-pastille--libre {
+  background: #1b3e20;
+  color: #90df96;
+}
+
+.theme-sombre .pt-pastille--date {
+  background: #241839;
+  color: #ae93dc;
+}
+
+.theme-sombre .pt-form__erreurs {
+  border: 1px solid #753b38;
+  border-left: 4px solid #d42b2b;
+  background: #2d1613;
+  color: #ee8381;
+}
+
+.theme-sombre .pt-bloc {
+  border: 1px solid #404957;
+  background: #1c1c1c;
+}
+
+.theme-sombre .pt-bloc__titre {
+  color: #8bade5;
+}
+
+.theme-sombre .pt-bloc--replie {
+  background: #171f27;
+}
+
+.theme-sombre .pt-bloc--replie > summary {
+  color: #aaaaaa;
+}
+
+.theme-sombre .pt-bloc__aide,
+.theme-sombre .pt-action__aide {
+  color: #9e9e9e;
+}
+
+.theme-sombre .pt-champ__libelle {
+  color: #cccccc;
+}
+
+.theme-sombre .pt-champ input[type="text"],
+.theme-sombre .pt-champ textarea,
+.theme-sombre .pt-champ select,
+.theme-sombre .pt-ligne input[type="text"],
+.theme-sombre .pt-ligne select {
+  border: 1px solid #4b5361;
+  background: #1c1c1c;
+}
+
+.theme-sombre .pt-champ input:focus,
+.theme-sombre .pt-champ textarea:focus,
+.theme-sombre .pt-champ select:focus,
+.theme-sombre .pt-ligne input:focus,
+.theme-sombre .pt-ligne select:focus,
+.theme-sombre .pt-aide__recherche:focus {
+  border-color: #2f6cd0;
+  outline: 2px solid #314465;
+}
+
+.theme-sombre .pt-champ__nombre {
+  border: 1px solid #4b5361;
+}
+
+.theme-sombre .pt-jeton,
+.theme-sombre .pt-valeur,
+.theme-sombre .pt-variable__nom {
+  border: 1px solid #464e5d;
+  background: #1c1c1c;
+  color: #8bade5;
+}
+
+.theme-sombre .pt-jeton:hover,
+.theme-sombre .pt-valeur:hover,
+.theme-sombre .pt-variable__nom:hover {
+  border-color: #2f6cd0;
+  background: #151f32;
+}
+
+.theme-sombre .pt-diagnostic__ligne--attente {
+  color: #9e9e9e;
+}
+
+.theme-sombre .pt-diagnostic__ligne--ok {
+  background: #18381f;
+  color: #90df96;
+}
+
+.theme-sombre .pt-diagnostic__lecture {
+  color: #e2e2e2;
+}
+
+.theme-sombre .pt-diagnostic__ligne--erreur {
+  background: #331916;
+  color: #ec8883;
+}
+
+.theme-sombre .pt-diagnostic__ligne--alerte {
+  background: #382c18;
+  color: #f4c07b;
+}
+
+.theme-sombre .pt-action {
+  border-top: 1px solid #364153;
+}
+
+.theme-sombre .pt-ligne__mot {
+  color: #aaaaaa;
+}
+
+.theme-sombre .pt-dates {
+  border: 1px dashed #464e5d;
+}
+
+.theme-sombre .pt-dates > summary {
+  color: #bbbbbb;
+}
+
+.theme-sombre .pt-aide {
+  border: 1px solid #404957;
+  background: #131e2d;
+}
+
+.theme-sombre .pt-aide__titre {
+  color: #8bade5;
+}
+
+.theme-sombre .pt-aide__grammaire td:last-child {
+  color: #aaaaaa;
+}
+
+.theme-sombre .pt-aide__mode,
+.theme-sombre .pt-aide__vide {
+  color: #aaaaaa;
+}
+
+.theme-sombre .pt-aide__recherche {
+  border: 1px solid #4b5361;
+}
+
+.theme-sombre .pt-aide__groupe {
+  border-top: 1px solid #3b4557;
+}
+
+.theme-sombre .pt-aide__compte {
+  color: #9e9e9e;
+}
+
+.theme-sombre .pt-variable__libelle {
+  color: #cccccc;
+}
+
+.theme-sombre .pt-variable__aide {
+  color: #9e9e9e;
+}
+
+.theme-sombre .pt-valeur {
+  color: #e2e2e2;
+}
+
+.theme-sombre .pt-valeur code {
   color: #9e9e9e;
 }
 
