@@ -75,6 +75,7 @@
   --button-hover-bg: #2a2a5a;
   --default-button-bg: #1a1a3a;
   --default-button-hover-bg: #2a2a5a;
+
   /* Fil d'Ariane : Django le met en --primary (devenu bleu pale). */
   --breadcrumbs-bg: #1a1a3a;
   --breadcrumbs-fg: #c8ddff;

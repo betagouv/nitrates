@@ -160,7 +160,7 @@
   font-size: 0.85rem;
 }
 
-@media (max-width: 1000px) {
+@media (width <= 1000px) {
   .geo {
     height: auto;
   }
