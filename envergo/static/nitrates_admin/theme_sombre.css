@@ -1,0 +1,1758 @@
+/* FICHIER GENERE par envergo/nitrates/scripts/generer_theme_sombre.py
+   (dark mode de l'admin, #720). Ne pas modifier a la main : changer
+   les CSS sources (ou les regles manuelles de theme_sombre_manuel.css)
+   puis relancer le script. */
+
+/* ── static/nitrates_admin/yaml_tree.css ── */
+
+.theme-sombre .yaml-admin {
+  --tag-bg-catalogue: #182a37;
+  --tag-fg-catalogue: #7baaf4;
+  --tag-bg-form-culture: #18381b;
+  --tag-fg-form-culture: #90df96;
+  --tag-bg-form-sous: #283617;
+  --tag-fg-form-sous: #a6df90;
+  --tag-bg-form-fert: #382b18;
+  --tag-fg-form-fert: #f4a67b;
+  --tag-bg-form-comp: #371822;
+  --tag-fg-form-comp: #f27ebb;
+  --tag-bg-interdiction: #32151a;
+  --tag-fg-interdiction: #ec8383;
+  --tag-bg-autorisation: #382b18;
+  --tag-fg-autorisation: #f4a67b;
+  --tag-bg-mixte: #251839;
+  --tag-fg-mixte: #9986e9;
+  --tag-bg-plafonnement: #36193a;
+  --tag-fg-plafonnement: #b282ed;
+  --tag-bg-libre: #1b3e3c;
+  --tag-fg-libre: #b8f9ee;
+  --tag-bg-na: #292929;
+  --tag-fg-na: #bdbdbd;
+  --tag-bg-calc: #251839;
+  --tag-fg-calc: #9986e9;
+  --tag-bg-renvoi: #242424;
+  --tag-fg-renvoi: #9e9e9e;
+  --tag-bg-warn: #373018;
+  --tag-fg-warn: #f4b47b;
+}
+
+.theme-sombre .yaml-admin__header {
+  border-bottom: 1px solid #4b4b4b;
+}
+
+.theme-sombre .yaml-admin__status-banner {
+  border: 1px solid #4b4b4b;
+}
+
+.theme-sombre .yaml-admin__status-banner--active {
+  background: #18381b;
+  border-color: #326834;
+}
+
+.theme-sombre .yaml-admin__status-banner--draft {
+  background: #382b18;
+  border-color: #675232;
+}
+
+.theme-sombre .yaml-admin__status-banner--archive {
+  background: #242424;
+  border-color: #4a4a4a;
+}
+
+.theme-sombre .yaml-admin__status-tag--draft {
+  background: #d64b00;
+}
+
+.theme-sombre .yaml-admin__status-tag--archive {
+  background: #737373;
+}
+
+.theme-sombre .yaml-admin__rename-input {
+  border: 1px solid #525252;
+  background: rgb(28 28 28 / 0.8);
+}
+
+.theme-sombre .yaml-admin__rename-input:focus {
+  background: #1c1c1c;
+  border-color: #2f6cd0;
+  outline: 2px solid #314367;
+}
+
+.theme-sombre .yaml-admin__edit-banner {
+  border: 2px solid #ff5a00;
+  background: #373018;
+}
+
+.theme-sombre .yaml-admin__lock-warning {
+  border: 1px solid #dd2222;
+  background: #32151a;
+  color: #ec8383;
+}
+
+.theme-sombre .yaml-tree__edit-actions {
+  border-left: 1px solid var(--tree-border, #4a4a4a);
+}
+
+.theme-sombre .yaml-tree__edit-btn--preview {
+  color: #f4c47b;
+}
+
+.theme-sombre .yaml-tree__edit-btn--preview:hover {
+  background: #382b18;
+}
+
+.theme-sombre .yaml-tree__edit-btn--edit {
+  color: #7eb4f1;
+}
+
+.theme-sombre .yaml-tree__edit-btn--edit:hover {
+  background: #182a37;
+}
+
+.theme-sombre .yaml-tree__edit-btn--add {
+  color: #97d99a;
+}
+
+.theme-sombre .yaml-tree__edit-btn--add:hover {
+  background: #18381b;
+}
+
+.theme-sombre .yaml-tree__edit-btn--danger {
+  color: #e78888;
+}
+
+.theme-sombre .yaml-tree__edit-btn--danger:hover {
+  background: #32151a;
+}
+
+.theme-sombre .yaml-tree__edit-btn--insert {
+  color: #c486ea;
+}
+
+.theme-sombre .yaml-tree__edit-btn--insert:hover {
+  background: #36193a;
+}
+
+.theme-sombre .yaml-tree__edit-btn--change {
+  color: #7bf4e6;
+}
+
+.theme-sombre .yaml-tree__edit-btn--change:hover {
+  background: #1b3e3c;
+}
+
+.theme-sombre .yaml-tree__edit-btn--convert {
+  color: #949edb;
+}
+
+.theme-sombre .yaml-tree__edit-btn--convert:hover {
+  background: #181d38;
+}
+
+.theme-sombre .yaml-tree__deeplink-highlight {
+  background: #554e24 !important;
+}
+
+.theme-sombre .yaml-tree__inline-form.htmx-request::after {
+  background: rgb(28 28 28 / 0.7);
+}
+
+.theme-sombre .yaml-tree__row--editing,
+.theme-sombre .yaml-tree__regle--editing,
+.theme-sombre .yaml-tree__branche-header--editing {
+  background: #343116;
+}
+
+.theme-sombre .yaml-tree__form-fieldset {
+  border: 1px solid #4a4a4a;
+}
+
+.theme-sombre .yaml-tree__form-fieldset legend {
+  color: #aaaaaa;
+}
+
+.theme-sombre .yaml-tree__form-label {
+  color: #bbbbbb;
+}
+
+.theme-sombre .yaml-tree__form-label > span {
+  color: #aaaaaa;
+}
+
+.theme-sombre .yaml-tree__form-label input,
+.theme-sombre .yaml-tree__form-label select {
+  border: 1px solid #525252;
+  background: #1c1c1c;
+}
+
+.theme-sombre .yaml-tree__form-label input:focus,
+.theme-sombre .yaml-tree__form-label select:focus {
+  border-color: #2f6cd0;
+  outline: 2px solid #314367;
+}
+
+.theme-sombre .yaml-tree__form-field-error {
+  color: #ec8383;
+}
+
+.theme-sombre .yaml-tree__form-errors {
+  background: #32151a;
+  border: 1px solid #602e33;
+}
+
+.theme-sombre .yaml-tree__form-error-global {
+  color: #ec8383;
+}
+
+.theme-sombre .yaml-tree__add-form {
+  background: #18381b;
+  border: 1px solid #479f4b;
+}
+
+.theme-sombre .yaml-admin__history > summary {
+  color: #aaaaaa;
+}
+
+.theme-sombre .yaml-admin__history-item {
+  border-bottom: 1px dashed #444444;
+}
+
+.theme-sombre .yaml-admin__history-when {
+  color: #b8b8b8;
+}
+
+.theme-sombre .yaml-admin__history-action {
+  background: #222a2f;
+  color: #9bb0ba;
+}
+
+.theme-sombre .yaml-tree__form-hint {
+  background: #343116;
+  color: #f4d07b;
+}
+
+.theme-sombre .yaml-tree__form-advanced > summary {
+  color: #b8b8b8;
+}
+
+.theme-sombre .yaml-admin__validation-header--ok {
+  background: #18381b;
+  color: #90df96;
+}
+
+.theme-sombre .yaml-admin__validation-header--ko {
+  background: #32151a;
+  color: #ec8383;
+}
+
+.theme-sombre .yaml-admin__validation-header--warn {
+  background: #352817;
+  color: #f4d07b;
+}
+
+.theme-sombre .yaml-admin__validation-errors--warn li {
+  border-bottom-color: #665331;
+}
+
+.theme-sombre .yaml-admin__validation-kind--qc_redondante,
+.theme-sombre .yaml-admin__validation-kind--qc_valeurs {
+  background: #503d22;
+  color: #f4d07b;
+}
+
+.theme-sombre .yaml-admin__validation-errors {
+  background: #1c1c1c;
+}
+
+.theme-sombre .yaml-admin__validation-errors li {
+  border-bottom: 1px dashed #622f2f;
+}
+
+.theme-sombre .yaml-admin__validation-breadcrumb-crumb {
+  background: #242424;
+  border: 1px solid #4a4a4a;
+  color: #cccccc;
+}
+
+.theme-sombre .yaml-admin__validation-breadcrumb-sep {
+  color: #b8b8b8;
+}
+
+.theme-sombre .yaml-admin__validation-kind--structure {
+  background: #503d22;
+  color: #f4d07b;
+}
+
+.theme-sombre .yaml-admin__validation-kind--semantique {
+  background: #421c20;
+  color: #ec8383;
+}
+
+.theme-sombre .yaml-admin__validation-msg {
+  color: #bbbbbb;
+}
+
+.theme-sombre .yaml-tree__add-form-title {
+  color: #90df96;
+}
+
+.theme-sombre .yaml-tree__add-ok {
+  background: #245026;
+  border: 1px solid #479f4b;
+  color: #90df96;
+}
+
+.theme-sombre .yaml-admin__status-meta {
+  color: #aaaaaa;
+}
+
+.theme-sombre .yaml-admin__btn--primary {
+  border-color: #2f6cd0;
+}
+
+.theme-sombre .yaml-admin__btn--primary:hover {
+  border-color: #336dcc;
+}
+
+.theme-sombre .yaml-admin__meta,
+.theme-sombre .yaml-admin__stats {
+  color: #aaaaaa;
+}
+
+.theme-sombre .yaml-admin__label {
+  color: #aaaaaa;
+}
+
+.theme-sombre .yaml-admin__btn {
+  border: 1px solid #525252;
+  background: #1c1c1c;
+  color: #cccccc;
+}
+
+.theme-sombre .yaml-admin__btn:hover {
+  background: #242424;
+}
+
+.theme-sombre .yaml-admin__btn.is-active {
+  border-color: #2f6cd0;
+}
+
+.theme-sombre .yaml-admin__raw .yaml-raw .linenos {
+  color: #a9a594;
+}
+
+.theme-sombre .yaml-admin__raw-hint {
+  background: #382b18;
+  color: #f4d07b;
+}
+
+.theme-sombre .yaml-admin__raw-textarea {
+  border: 1px solid #c9cac4;
+}
+
+.theme-sombre .yaml-tree__branches,
+.theme-sombre .yaml-tree__children {
+  border-left: 2px solid #434343;
+}
+
+.theme-sombre details > summary.yaml-tree__row::before {
+  color: #b8b8b8;
+}
+
+.theme-sombre .yaml-tree__deep-btn {
+  color: #b8b8b8;
+}
+
+.theme-sombre .yaml-tree__deep-btn:hover {
+  color: #8bade5;
+  background: #151b30;
+  border-color: #314367;
+}
+
+.theme-sombre .yaml-tree__id {
+  color: #8bade5;
+  background: #141d2f;
+}
+
+.theme-sombre .yaml-admin__toggle {
+  color: #aaaaaa;
+}
+
+.theme-sombre .yaml-tree__renvoi-target {
+  color: #8bade5;
+  background: #141d2f;
+}
+
+.theme-sombre .yaml-tree__libelle {
+  color: #dddddd;
+}
+
+.theme-sombre .yaml-tree__meta {
+  color: #9e9e9e;
+}
+
+.theme-sombre .yaml-tree__aide-inline {
+  color: #9e9e9e;
+}
+
+.theme-sombre .yaml-tree__branche-header {
+  color: #aaaaaa;
+}
+
+.theme-sombre .yaml-tree__valeur {
+  background: #202020;
+  border: 1px solid #4a4a4a;
+}
+
+.theme-sombre .yaml-tree__regle {
+  background: #1e1e1e;
+  border-left: 3px solid #4b4b4b;
+}
+
+.theme-sombre .yaml-tree__pc code {
+  background: #151530;
+}
+
+.theme-sombre .yaml-tree__pc-lien:hover,
+.theme-sombre .yaml-tree__pc-lien:focus {
+  color: #8bade5;
+}
+
+.theme-sombre .pc-apercu {
+  background: #1c1c1c;
+  border: 1px solid #36496f;
+}
+
+.theme-sombre .pc-apercu__cadre {
+  background: #1c1c1c;
+}
+
+.theme-sombre .yaml-tree__note {
+  color: #aaaaaa;
+}
+
+.theme-sombre .yaml-tree__periode-flag {
+  color: #c8aba2;
+  background: #382b18;
+}
+
+.theme-sombre .yaml-tree__periode-flag--condition {
+  background: #18381b;
+  border-color: #3f8442;
+  color: #97d99a;
+}
+
+.theme-sombre .yaml-tree__input-borne {
+  color: #8fb8e0;
+  background: #172636;
+  border: 1px solid #3b5d7a;
+}
+
+.theme-sombre .yaml-tree__input-borne-tag {
+  color: #95bada;
+}
+
+.theme-sombre .yaml-tree__input-rappel {
+  color: #f4c97b;
+  background: #382c18;
+}
+
+.theme-sombre .yaml-tree__input-rappel-note {
+  color: #f4c97b;
+}
+
+.theme-sombre .yaml-admin__rappels {
+  background: #2f2614;
+}
+
+.theme-sombre .yaml-admin__rappels-compte {
+  color: #9e9e9e;
+}
+
+.theme-sombre .yaml-tree__plafond,
+.theme-sombre .yaml-tree__assoc,
+.theme-sombre .yaml-tree__calc {
+  color: #aaaaaa;
+}
+
+.theme-sombre .yaml-tree__plafond,
+.theme-sombre .yaml-tree__assoc,
+.theme-sombre .yaml-tree__calc,
+.theme-sombre .yaml-tree__calc-inputs,
+.theme-sombre .yaml-tree__message,
+.theme-sombre .yaml-tree__texte,
+.theme-sombre .yaml-tree__condition,
+.theme-sombre .yaml-tree__source,
+.theme-sombre .yaml-tree__todo {
+  color: #bbbbbb;
+}
+
+.theme-sombre .yaml-tree__source {
+  color: #9e9e9e;
+}
+
+.theme-sombre .yaml-tree__condition-tag {
+  color: #97d99a;
+  background: #18381b;
+  border: 1px solid #3f8442;
+}
+
+.theme-sombre .yaml-tree__aide {
+  color: #9e9e9e;
+}
+
+.theme-sombre .yaml-tag {
+  background: #292929;
+  color: #cccccc;
+}
+
+.theme-sombre .tag-texte-condition {
+  background: #18381b;
+  color: #97d99a;
+}
+
+.theme-sombre .tag-source-sig,
+.theme-sombre .tag-source-mapping_referentiel,
+.theme-sombre .tag-source-calcul {
+  background: #222a2f;
+  color: #9bb0ba;
+}
+
+.theme-sombre .yaml-tree__empty {
+  color: #b8b8b8;
+}
+
+.theme-sombre .yaml-tree__regle .yaml-tree__plafond,
+.theme-sombre .yaml-tree__regle .yaml-tree__assoc,
+.theme-sombre .yaml-tree__regle .yaml-tree__calc,
+.theme-sombre .yaml-tree__regle .yaml-tree__calc-inputs,
+.theme-sombre .yaml-tree__regle .yaml-tree__message,
+.theme-sombre .yaml-tree__regle .yaml-tree__texte,
+.theme-sombre .yaml-tree__regle .yaml-tree__condition,
+.theme-sombre .yaml-tree__regle .yaml-tree__source,
+.theme-sombre .yaml-tree__regle .yaml-tree__todo {
+  color: #aaaaaa;
+}
+
+.theme-sombre .yaml-tree__form-sublegend {
+  color: #aaaaaa;
+}
+
+.theme-sombre .yaml-tree__calculatrice-input {
+  border: 1px solid #424a59;
+  background: #121b2b;
+}
+
+.theme-sombre .yaml-tree__calculatrice-input--legacy {
+  background: #373018;
+  border-color: #7c663c;
+}
+
+.theme-sombre .yaml-tree__calculatrice-input-remove:hover {
+  background: #331916;
+}
+
+.theme-sombre .yaml-tree__calculatrice-aide {
+  background: #152132;
+  border-left: 3px solid #2f6cd0;
+}
+
+.theme-sombre .yaml-tree__calculatrice-aide code {
+  background: #182439;
+}
+
+.theme-sombre .yaml-tree__periode-masque {
+  color: var(--text-default-#b8b8b8);
+}
+
+.theme-sombre .yaml-qc-volet__panel {
+  background: #1c1c1c;
+  border: 1px solid #324568;
+  border-left: 4px solid #2f6cd0;
+  color: #e9e9e9;
+}
+
+.theme-sombre .yaml-qc-volet__titre {
+  color: #8bade5;
+}
+
+.theme-sombre .yaml-qc-volet__fermer {
+  color: #aaaaaa;
+}
+
+.theme-sombre .yaml-qc-volet__fermer:hover {
+  color: #e9e9e9;
+}
+
+.theme-sombre .yaml-qc-volet__hint {
+  color: #aaaaaa;
+}
+
+.theme-sombre .yaml-qc-suggestion {
+  border: 1px solid #4a4a4a;
+  background: #121b2b;
+}
+
+.theme-sombre .yaml-qc-suggestion--identique {
+  border-color: #2f6cd0;
+  background: #161e32;
+}
+
+.theme-sombre .yaml-qc-suggestion__badge--info {
+  background: #181837;
+  color: #8bade5;
+}
+
+.theme-sombre .yaml-qc-suggestion__aide {
+  color: #aaaaaa;
+}
+
+.theme-sombre .yaml-qc-suggestion__label {
+  color: #aaaaaa;
+}
+
+.theme-sombre .yaml-qc-suggestion__reponse {
+  border: 1px solid #324568;
+  background: #1c1c1c;
+}
+
+.theme-sombre .yaml-qc-suggestion__meta {
+  color: #9e9e9e;
+}
+
+.theme-sombre .yaml-qc-suggestion__doublons {
+  background: #352817;
+  color: #f4d07b;
+}
+
+.theme-sombre .yaml-qc-volet__nouvelle {
+  color: #aaaaaa;
+}
+
+.theme-sombre .yaml-qc-reprise {
+  border-left: 3px solid #2bd46d;
+  background: #193a23;
+  color: #89e7ad;
+}
+
+/* ── static/nitrates_admin/contenu_rich_editor.css ── */
+
+.theme-sombre .cr-editor-holder {
+  border: 1px solid #525252;
+  background: #1c1c1c;
+}
+
+.theme-sombre .cr-editor-holder .cdx-list--unordered .cdx-list__item::before,
+.theme-sombre .cr-editor-holder ul li::before {
+  color: #e9e9e9;
+}
+
+.theme-sombre .cr-editor-holder .cdx-list--ordered .cdx-list__item::before {
+  color: #e9e9e9;
+}
+
+.theme-sombre .cr-editor-holder .ce-header {
+  color: #e9e9e9 !important;
+}
+
+.theme-sombre .cr-editor-holder .ce-paragraph,
+.theme-sombre .cr-editor-holder .cdx-list__item {
+  color: #e9e9e9;
+}
+
+.theme-sombre .cr-editor-hint {
+  color: #aaaaaa;
+}
+
+.theme-sombre .cr-foldable {
+  border: 1px solid #505050;
+  background: #202020;
+}
+
+.theme-sombre .cr-foldable__titre {
+  background: #1a2331;
+  border-bottom: 1px solid #505050;
+}
+
+.theme-sombre .cr-foldable__titre::before {
+  color: #9e9e9e;
+}
+
+.theme-sombre .cr-foldable__titre:empty::after {
+  color: #b8b8b8;
+}
+
+.theme-sombre .cr-foldable__corps {
+  background: #1c1c1c;
+}
+
+/* ── templates/nitrates_admin/aplsh/index.html ── */
+
+.theme-sombre .aplsh-intro {
+  color: #aaaaaa;
+}
+
+.theme-sombre .aplsh-saisie {
+  background: #151e2f;
+  border: 1px solid #31415b;
+}
+
+.theme-sombre .aplsh-drawer summary {
+  color: #8bade5;
+}
+
+.theme-sombre .aplsh-drawer table {
+  background: #1c1c1c;
+}
+
+.theme-sombre .aplsh-drawer th,
+.theme-sombre .aplsh-drawer td {
+  border: 1px solid #374259;
+}
+
+.theme-sombre .aplsh-drawer th {
+  background: #14192e;
+  color: #9e9e9e;
+}
+
+.theme-sombre .aplsh-widget {
+  background: #1c1c1c;
+  border: 1px solid #4b4b4b;
+  border-left: 4px solid #2f6cd0;
+}
+
+.theme-sombre .aplsh-widget .volet-note {
+  color: #9e9e9e;
+}
+
+.theme-sombre .aplsh-champ select,
+.theme-sombre .aplsh-champ input {
+  border: 1px solid #444e5f;
+  background: #1c1c1c;
+}
+
+.theme-sombre .aplsh-fiche {
+  background: #14192e;
+  border: 1px solid #374259;
+}
+
+.theme-sombre .aplsh-info {
+  background: #152031;
+  border: 1px solid #304463;
+  color: #8bade5;
+}
+
+.theme-sombre .aplsh-erreur {
+  background: #311515;
+  border: 1px solid #663131;
+  color: #e58a8a;
+}
+
+.theme-sombre .aplsh-resultat {
+  border-left-color: var(--cal-vert-ink, #60b481);
+}
+
+.theme-sombre .aplsh-resultat.depasse {
+  border-left-color: var(--cal-rouge-ink, #813e3f);
+}
+
+.theme-sombre .aplsh-detail {
+  color: #bbbbbb;
+}
+
+.theme-sombre .aplsh-feu {
+  background: #67707e;
+}
+
+.theme-sombre .aplsh-feu .lampe {
+  background: #69707d;
+}
+
+.theme-sombre .aplsh-verdict.ko .lampe.rouge {
+  background: #ad0000;
+}
+
+.theme-sombre .aplsh-verdict.ok .lampe.verte {
+  background: #26b13d;
+}
+
+.theme-sombre .aplsh-saison-badge {
+  background: #1c222e;
+  border: 1px solid #444e5f;
+  color: #bbbbbb;
+}
+
+.theme-sombre .aplsh-verdict.ko strong {
+  color: #dc9395;
+}
+
+.theme-sombre .aplsh-astuce {
+  background: #152031;
+  border: 1px solid #304463;
+}
+
+.theme-sombre .aplsh-formule {
+  color: #9e9e9e;
+}
+
+.theme-sombre .aplsh-zone-dose {
+  color: #93dcb0;
+}
+
+.theme-sombre .aplsh-apport-label {
+  color: #8bade5;
+  background: #1c1c1c;
+}
+
+.theme-sombre .aplsh-frise .calendrier-epandage__period-date {
+  color: #cccccc !important;
+}
+
+/* ── templates/nitrates_admin/kpi/index.html ── */
+
+.theme-sombre .kpi {
+  --bg: #181c2d;
+}
+
+@media print {
+.theme-sombre body {
+  background: #1c1c1c !important;
+}
+
+.theme-sombre .kpi {
+  --bg: #1c1c1c;
+}
+}
+
+/* ── templates/nitrates_admin/matrice/index.html ── */
+
+.theme-sombre .matrice-form {
+  background: #14192e;
+  border: 1px solid #374259;
+}
+
+.theme-sombre .matrice-form select,
+.theme-sombre .matrice-form input[type="text"],
+.theme-sombre .matrice-toggle button {
+  background: #1c1c1c;
+}
+
+.theme-sombre .matrice-form select,
+.theme-sombre .matrice-form input[type="text"] {
+  border: 1px solid #485164;
+}
+
+.theme-sombre .matrice-qc {
+  border-top: 1px solid #3b4354;
+}
+
+.theme-sombre .matrice-qc-aide {
+  color: #9e9e9e;
+}
+
+.theme-sombre .matrice-qc-item {
+  border-top: 1px solid #363f51;
+}
+
+.theme-sombre .matrice-qc-item--defaut label {
+  color: #9e9e9e;
+}
+
+.theme-sombre .matrice-qc-portee {
+  background: #1a2331;
+  color: #aaaaaa;
+}
+
+.theme-sombre .matrice-dates-note {
+  color: #9e9e9e;
+}
+
+.theme-sombre .matrice-toggle {
+  border: 1px solid #485164;
+}
+
+.theme-sombre .matrice-mois span {
+  color: #9e9e9e;
+  border-left: 1px solid #4a4a4a;
+}
+
+.theme-sombre .matrice-ligne-label small {
+  color: #b8b8b8;
+}
+
+.theme-sombre .matrice-barre {
+  background: #375024;
+  outline: 1px solid #444d60;
+}
+
+.theme-sombre .matrice-barre--grise {
+  background: #323232;
+}
+
+.theme-sombre .matrice-zone--vert {
+  background: #64a235;
+}
+
+.theme-sombre .matrice-zone--orange {
+  background: #cd8309;
+}
+
+.theme-sombre .matrice-zone--rouge {
+  background: #bc1a3f;
+}
+
+.theme-sombre .matrice-zone--gris {
+  background: #454545;
+}
+
+.theme-sombre tr.matrice-tr:hover .matrice-barre {
+  outline: 2px solid #2f6cd0;
+}
+
+.theme-sombre tr.matrice-tr.ouverte .matrice-barre {
+  outline: 2px solid #2f6cd0;
+}
+
+.theme-sombre .matrice-detail td {
+  background: #14192e;
+  border: 1px solid #374259;
+}
+
+.theme-sombre .matrice-detail .matrice-pc-texte {
+  color: #cccccc;
+}
+
+.theme-sombre .matrice-badge {
+  background: #2d2d2d;
+  color: #bbbbbb;
+}
+
+.theme-sombre .matrice-legende {
+  color: #bbbbbb;
+}
+
+.theme-sombre .matrice-legende .lg-vert::before {
+  background: #64a235;
+}
+
+.theme-sombre .matrice-legende .lg-orange::before {
+  background: #cd8309;
+}
+
+.theme-sombre .matrice-legende .lg-rouge::before {
+  background: #bc1a3f;
+}
+
+.theme-sombre .matrice-legende .lg-gris::before {
+  background: #454545;
+}
+
+.theme-sombre .matrice-erreur {
+  color: #f47b91;
+}
+
+/* ── templates/nitrates_admin/meteo/index.html ── */
+
+.theme-sombre .meteo-intro {
+  color: #aaaaaa;
+}
+
+.theme-sombre .meteo-widget {
+  background: #1c1c1c;
+  border: 1px solid #4b4b4b;
+  border-left: 4px solid #2f6cd0;
+}
+
+.theme-sombre .meteo-widget .volet-note {
+  color: #9e9e9e;
+}
+
+.theme-sombre .meteo-champ select {
+  border: 1px solid #444e5f;
+  background: #1c1c1c;
+}
+
+.theme-sombre .meteo-carte-accordeon summary {
+  color: #8bade5;
+}
+
+.theme-sombre #meteo-carte {
+  border: 1px solid #444e5f;
+}
+
+.theme-sombre .meteo-courbe .valeurs span {
+  color: #f4b67b;
+}
+
+.theme-sombre .meteo-table th,
+.theme-sombre .meteo-table td {
+  border: 1px solid #31415b;
+}
+
+.theme-sombre .meteo-table th.ligne {
+  background: #1c1c1c;
+}
+
+.theme-sombre .meteo-table .jour th {
+  background: #161f32;
+}
+
+.theme-sombre .meteo-table .jour .soleil {
+  color: #9e9e9e;
+}
+
+.theme-sombre .meteo-table .tranches th {
+  background: #13202d;
+  color: #aaaaaa;
+}
+
+.theme-sombre .meteo-table td.gel {
+  outline: 2px solid #3c5f7e;
+}
+
+.theme-sombre .meteo-table tr.separateur td {
+  background: #1c1c1c;
+}
+
+.theme-sombre .meteo-table td.s8 {
+  background: #1f492d;
+}
+
+.theme-sombre .meteo-table td.s6 {
+  background: #3c4b20;
+}
+
+.theme-sombre .meteo-table td.s4 {
+  background: #463e1e;
+}
+
+.theme-sombre .meteo-table td.s2 {
+  background: #47331f;
+}
+
+.theme-sombre .meteo-table td.s0 {
+  background: #3a1919;
+}
+
+.theme-sombre .meteo-table tr.total td {
+  border-top: 2px solid #737373;
+}
+
+.theme-sombre .meteo-table td.meilleur {
+  outline: 2px solid #2f6cd0;
+}
+
+.theme-sombre .meteo-form-modele select {
+  border: 1px solid #444e5f;
+  background: #1c1c1c;
+}
+
+.theme-sombre .meteo-verdict {
+  background: #152031;
+  border: 1px solid #304463;
+  color: #8bade5;
+}
+
+.theme-sombre .meteo-legende {
+  color: #aaaaaa;
+}
+
+.theme-sombre .meteo-legende .puce {
+  border: 1px solid #525252;
+}
+
+.theme-sombre .meteo-sol {
+  background: #262b16;
+  border: 1px solid #45533d;
+}
+
+.theme-sombre .meteo-sol .tri-label {
+  fill: #9e9e9e;
+}
+
+.theme-sombre .meteo-sol-legende {
+  color: #9e9e9e;
+}
+
+.theme-sombre .meteo-sol-legende .active {
+  color: #e2e2e2;
+}
+
+.theme-sombre .meteo-sol-legende .puce {
+  border: 1px solid #525252;
+}
+
+.theme-sombre .meteo-sol-infos .valeurs {
+  color: #bbbbbb;
+}
+
+.theme-sombre .meteo-sol-infos .conseil {
+  background: #152031;
+  border: 1px solid #304463;
+}
+
+.theme-sombre .meteo-sol-infos .source {
+  color: #b8b8b8;
+}
+
+.theme-sombre .meteo-erreur {
+  background: #311515;
+  border: 1px solid #663131;
+  color: #e58a8a;
+}
+
+/* ── templates/nitrates_admin/ouverture/index.html ── */
+
+.theme-sombre .ouverture__col {
+  border: 1px solid #525252;
+  background: #202020;
+}
+
+.theme-sombre .ouverture__col-title {
+  border-bottom: 1px solid #4b4b4b;
+}
+
+.theme-sombre .ouverture__col--ouvert .ouverture__col-title {
+  background: #193b19;
+  color: #89e7ad;
+}
+
+.theme-sombre .ouverture__col--ferme .ouverture__col-title {
+  background: #3b1919;
+  color: #f47e7b;
+}
+
+.theme-sombre .ouverture__dropzone {
+  color: #9e9e9e;
+  border: 2px dashed #565656;
+}
+
+.theme-sombre .ouverture__col--ouvert .ouverture__dropzone--active {
+  border-color: #2bd46d;
+  background: #193b19;
+  color: #89e7ad;
+}
+
+.theme-sombre .ouverture__col--ferme .ouverture__dropzone--active {
+  border-color: #ff0600;
+  background: #3b1919;
+  color: #f47e7b;
+}
+
+.theme-sombre .ouverture__entete {
+  color: #aaaaaa;
+  border-top: 1px dashed #494949;
+}
+
+.theme-sombre .ouverture__region-toggle {
+  background: #1c1c1c;
+  border: 1px solid #585858;
+  color: #cccccc;
+}
+
+.theme-sombre .ouverture__region-toggle:hover {
+  background: #272727;
+}
+
+.theme-sombre .ouverture__dept {
+  background: #1c1c1c;
+  border: 1px solid #535353;
+}
+
+.theme-sombre .ouverture__dept:hover {
+  border-color: #2f6cd0;
+}
+
+/* ── templates/nitrates_admin/validation/_lightbox.html ── */
+
+.theme-sombre .vc-cmp__pane--top {
+  border-bottom: 1px solid rgb(61 61 61 / 0.25);
+}
+
+.theme-sombre .vc-cmp__thumb {
+  background: rgb(28 28 28 / 0.08);
+}
+
+.theme-sombre .vc-cmp__thumb:hover {
+  border-color: rgb(61 61 61 / 0.6);
+}
+
+.theme-sombre .vc-cmp__thumb.is-current {
+  border-color: #3d527f;
+}
+
+.theme-sombre .vc-cmp__close {
+  background: rgb(28 28 28 / 0.92);
+  color: #ffffff;
+}
+
+.theme-sombre .vc-cmp__quit {
+  background: rgb(28 28 28 / 0.92);
+  color: #ffffff;
+}
+
+/* ── templates/nitrates_admin/validation/create.html ── */
+
+.theme-sombre .vc-req {
+  color: #f47e7b;
+}
+
+.theme-sombre .vc-field input {
+  border: 1px solid #525252;
+}
+
+.theme-sombre .vc-field__hint {
+  color: #9e9e9e;
+}
+
+.theme-sombre .vc-btn--ghost {
+  background: #1c1c1c;
+  color: #8bade5 !important;
+  border: 1px solid #2f6cd0;
+}
+
+/* ── templates/nitrates_admin/validation/detail.html ── */
+
+.theme-sombre .vd-flag {
+  background: #301414;
+  border-left: 4px solid #ff0600;
+}
+
+.theme-sombre .vd-flag__title {
+  color: #f47e7b;
+}
+
+.theme-sombre .vd-flag__note {
+  color: #d4a4a4;
+}
+
+.theme-sombre .vd-meta {
+  background: #18202d;
+  border-left: 3px solid #2f6cd0;
+}
+
+.theme-sombre .vd-col {
+  background: #202020;
+  border: 1px solid #494949;
+}
+
+.theme-sombre .vd-img {
+  border: 1px solid #4b4b4b;
+}
+
+.theme-sombre .vd-resultat {
+  background: #2e2414;
+  border-left: 3px solid #ff9933;
+}
+
+.theme-sombre .vc-pc {
+  background: #14142e;
+  border: 1px solid #2f2f61;
+  color: #7b7bf4;
+}
+
+.theme-sombre .vd-pre {
+  background: #1c1c1c;
+  border: 1px solid #494949;
+}
+
+.theme-sombre .vd-form--edit {
+  background: #1c1c1c;
+  border: 1px dashed #585858;
+}
+
+.theme-sombre .vd-edit-label {
+  color: #aaaaaa;
+}
+
+.theme-sombre .vd-edit-input {
+  border: 1px solid #525252;
+}
+
+.theme-sombre .vd-edit-textarea-yaml {
+  border: 1px solid #525252;
+}
+
+.theme-sombre .vd-validation {
+  border-top: 2px solid #2f6cd0;
+}
+
+.theme-sombre .vd-actions__item {
+  background: #18202d;
+  border-left: 3px solid #525252;
+}
+
+.theme-sombre .vd-actions__item--valide {
+  background: #1c3617;
+  border-left-color: #2bd46d;
+}
+
+.theme-sombre .vd-actions__item--a_corriger {
+  background: #382b18;
+  border-left-color: #ff7f00;
+}
+
+.theme-sombre .vd-actions__item--non_valide {
+  background: #2c2c2c;
+  border-left-color: #999999;
+}
+
+.theme-sombre .vd-actions__who {
+  color: #aaaaaa;
+}
+
+.theme-sombre .vd-actions__commentaire {
+  color: #bbbbbb;
+  border-left: 2px solid rgb(255 255 255 / 0.1);
+}
+
+/* ── templates/nitrates_admin/validation/index.html ── */
+
+.theme-sombre .vc-filtres__lbl {
+  color: #9e9e9e;
+}
+
+.theme-sombre .vc-filtre {
+  border: 1px solid #525252;
+  background: #1c1c1c;
+  color: #8bade5 !important;
+}
+
+.theme-sombre .vc-filtre:hover {
+  border-color: #2f6cd0;
+}
+
+.theme-sombre .vc-filtre--on {
+  border-color: #2f6cd0;
+}
+
+.theme-sombre .vc-filtre--on .vc-filtre__n {
+  background: rgb(28 28 28 / 0.25);
+}
+
+.theme-sombre .vc-pill--ok {
+  background: #214d2c;
+  color: #89e7ad;
+}
+
+.theme-sombre .vc-pill--warn {
+  background: #503d22;
+  color: #f4b77b;
+}
+
+.theme-sombre .vc-pill--neutre {
+  background: #2c2c2c;
+  color: #9e9e9e;
+}
+
+.theme-sombre .vc-pc {
+  background: #14142e;
+  border: 1px solid #2f2f61;
+  color: #7b7bf4;
+}
+
+.theme-sombre .vc-col-ordre {
+  color: #b8b8b8;
+}
+
+.theme-sombre .vc-tag--scope-national {
+  background: #182337;
+  color: #8bade5;
+}
+
+.theme-sombre .vc-tag--scope-par_grand_est {
+  background: #1c3727;
+  color: #89e7ad;
+}
+
+.theme-sombre .vc-tag--scope-zar_grand_est {
+  background: #341616;
+  color: #e88a87;
+}
+
+.theme-sombre .vc-tag--nature-culture_principale {
+  background: #382b18;
+  color: #f4b77b;
+}
+
+.theme-sombre .vc-tag--nature-couvert {
+  background: #251634;
+  color: #b78ee1;
+}
+
+.theme-sombre .vc-table th,
+.theme-sombre .vc-table td {
+  border-bottom: 1px solid #444444;
+}
+
+.theme-sombre .vc-table th {
+  background: #18202d;
+}
+
+.theme-sombre .vc-regle-id {
+  color: #aaaaaa;
+}
+
+.theme-sombre .vc-flag {
+  background: #301414;
+  color: #f47e7b;
+}
+
+.theme-sombre .vc-row__resultat {
+  color: #bbbbbb;
+}
+
+.theme-sombre .vc-thumb {
+  border: 1px solid #4b4b4b;
+}
+
+.theme-sombre .vc-miro-link {
+  color: #8bade5 !important;
+  background: #182337;
+}
+
+.theme-sombre .vc-miro-link:hover {
+  background: #1d2b45;
+}
+
+.theme-sombre .vc-row--valide {
+  background: #202d13;
+}
+
+.theme-sombre .vc-row--a_corriger {
+  background: #2e2414;
+}
+
+.theme-sombre .vc-validators__pill {
+  background: #182337;
+  color: #8bade5;
+}
+
+/* ── templates/nitrates_admin/yaml_tree/_codemirror_assets.html ── */
+
+.theme-sombre .yaml-cm-toolbar {
+  background: var(--background-alt-#737373, #232323);
+  border: 1px solid var(--border-default-#7f7f7f, #525252);
+}
+
+.theme-sombre .yaml-cm-toolbar select,
+.theme-sombre .yaml-cm-toolbar button {
+  border: 1px solid var(--border-default-#7f7f7f, #525252);
+  background: #1c1c1c;
+}
+
+.theme-sombre .yaml-cm-toolbar button:hover {
+  background: var(--background-alt-blue-france, #181837);
+}
+
+.theme-sombre .yaml-cm-editor {
+  border: 1px solid var(--border-default-#7f7f7f, #525252);
+}
+
+.theme-sombre .CodeMirror-foldmarker {
+  color: #f47bbd;
+}
+
+/* ── templates/nitrates_admin/yaml_tree/tree.html ── */
+
+.theme-sombre .yaml-tree__drag-handle {
+  color: var(--text-mention-#b8b8b8, #bbbbbb);
+}
+
+.theme-sombre .yaml-tree__drag-handle:hover {
+  color: var(--text-title-blue-france, #7b7bf4);
+}
+
+.theme-sombre .yaml-tree__item--sortable-ghost {
+  background: var(--background-alt-blue-france, #181837);
+}
+
+.theme-sombre .yaml-tree__item--sortable-chosen {
+  background: var(--background-alt-#737373, #232323);
+}
+
+/* ── templates/admin/nitrates/app_index.html ── */
+
+.theme-sombre .nitrates-admin-diagram .mermaid {
+  background: #1c1c1c;
+  border: 1px solid #494949;
+}
+
+.theme-sombre .nitrates-admin-models td.nitrates-model-role {
+  color: #bbbbbb;
+}
+
+.theme-sombre .nitrates-admin-models td.nitrates-model-role code {
+  background: #272727;
+}
+
+/* ── templates/admin/nitrates/historique_contenu.html ── */
+
+.theme-sombre .hist-versions {
+  border: 1px solid var(--hairline-color, #4b4b4b);
+}
+
+.theme-sombre .hist-version {
+  border-top: 1px solid var(--hairline-color, #444444);
+}
+
+.theme-sombre .hist-version:hover {
+  background: rgb(0 99 203 / 0.08);
+}
+
+.theme-sombre .hist-version.selectionnee {
+  background: rgb(0 99 203 / 0.16);
+}
+
+.theme-sombre .hist-quand {
+  color: #7bb6f4;
+}
+
+.theme-sombre .hist-badge {
+  background: #181837;
+  color: #7b7bf4;
+}
+
+.theme-sombre .hist-badge.constat {
+  background: #341a16;
+  color: #f4a67b;
+}
+
+.theme-sombre .hist-badge.actuelle {
+  background: #214d2c;
+  color: #89e7ad;
+}
+
+.theme-sombre .hist-qui,
+.theme-sombre .hist-motif {
+  color: var(--body-quiet-color, #9e9e9e);
+}
+
+.theme-sombre .hist-resume.perte {
+  color: #ef8083;
+}
+
+.theme-sombre .hist-entete {
+  border: 1px solid var(--hairline-color, #4b4b4b);
+}
+
+.theme-sombre .hist-diff {
+  border: 1px solid var(--hairline-color, #4b4b4b);
+}
+
+.theme-sombre .hist-l .signe {
+  color: #b8b8b8;
+}
+
+.theme-sombre .hist-l.ajout {
+  background: rgb(26 127 55 / 0.16);
+}
+
+.theme-sombre .hist-l.retrait {
+  background: rgb(191 24 28 / 0.13);
+}
+
+.theme-sombre .hist-l.modif {
+  background: rgb(214 160 0 / 0.16);
+}
+
+.theme-sombre .hist-l del {
+  background: rgb(191 24 28 / 0.3);
+}
+
+.theme-sombre .hist-l ins {
+  background: rgb(26 127 55 / 0.35);
+}
+
+.theme-sombre .hist-l.a-annuler {
+  outline: 2px solid #007cff;
+  background: rgb(0 99 203 / 0.14);
+}
+
+.theme-sombre .hist-marque {
+  color: #7bb6f4;
+}
+
+.theme-sombre .hist-annuler {
+  border: 1px solid #007cff;
+  color: #7bb6f4;
+}
+
+.theme-sombre .hist-conflit {
+  color: var(--body-quiet-color, #b8b8b8);
+}
+
+.theme-sombre .hist-pli>button {
+  background: rgb(0 99 203 / 0.06);
+  color: #7bb6f4;
+}
+
+.theme-sombre .hist-meta tr.a-annuler td {
+  background: rgb(0 99 203 / 0.14);
+}
+
+.theme-sombre .hist-rendus figure {
+  border: 1px solid var(--hairline-color, #4b4b4b);
+}
+
+.theme-sombre .hist-rendus figcaption {
+  background: var(--darkened-bg, #212121);
+}
+
+.theme-sombre .hist-rendus iframe {
+  background: #1c1c1c;
+}
+
+.theme-sombre .hist-panneau .enregistrer {
+  background: #1c1c1c;
+  color: #7b7bf4;
+}
+
+.theme-sombre .hist-panneau .vider {
+  border: 1px solid #3d3d3d;
+}
+
+/* ── templates/admin/nitrates/referentielaplsh/change_form.html ── */
+
+.theme-sombre .aplsh-editeur th {
+  color: #9e9e9e;
+}
+
+.theme-sombre .aplsh-editeur input,
+.theme-sombre .aplsh-editeur select {
+  border: 1px solid #444e5f;
+}
+
+.theme-sombre .aplsh-editeur td.suppr button {
+  color: #e78888;
+}
+
+.theme-sombre .aplsh-editeur .barre button {
+  border: 1px solid #2f6cd0;
+  background: #1c1c1c;
+  color: #8bade5;
+}
+
+.theme-sombre .aplsh-editeur .barre .toggle-brut {
+  border-color: #737373;
+  color: #aaaaaa;
+}
+
+/* ── Styles en ligne des gabarits (attribut style exact) ── */
+
+.theme-sombre [style="color:#777;font-size:0.85rem;max-width:70ch;"] {
+  color: #9e9e9e !important;
+}
+
+.theme-sombre [style="margin:0.4rem 0 0;color:#888;"] {
+  color: #b8b8b8 !important;
+}
+
+.theme-sombre [style="width: 3.2rem;\a                                   height: 1.6rem;\a                                   border: 1px solid #c3c9d4;\a                                   border-radius: 4px;\a                                   padding: 0 0.3rem;\a                                   font-size: 0.78rem"] {
+  border: 1px solid #444e5f !important;
+}
+
+.theme-sombre [style="background: #f6f7fb; border: 1px solid #dde1ea; border-radius: 5px; padding: 0.5rem 0.7rem; overflow-x: auto; line-height: 1.7; margin: 0 0 0.6rem;"] {
+  background: #14192e !important;
+  border: 1px solid #374259 !important;
+}
+
+.theme-sombre [style="background: #f6f7fb; border: 1px solid #dde1ea; border-radius: 5px; padding: 0.5rem 0.7rem; overflow-x: auto; line-height: 1.7; margin: 0;"] {
+  background: #14192e !important;
+  border: 1px solid #374259 !important;
+}
+
+.theme-sombre [style="font-size: 0.83rem;\a                       color: #444;\a                       max-width: 62rem;\a                       margin-top: 0.5rem"] {
+  color: #bbbbbb !important;
+}
+
+.theme-sombre [style="cursor: pointer; color: #1f4789; font-size: 0.8rem;"] {
+  color: #8bade5 !important;
+}
+
+.theme-sombre [style="font-size: 0.72rem; background: #f6f7fb; border: 1px solid #dde1ea; border-radius: 5px; padding: 0.6rem 0.8rem; overflow-x: auto; line-height: 1.6;"] {
+  background: #14192e !important;
+  border: 1px solid #374259 !important;
+}
+
+.theme-sombre [style="margin: 0; font-size: 0.78rem; color: #666;"] {
+  color: #9e9e9e !important;
+}
+
+.theme-sombre [style="background: #c3fad5;"] {
+  background: #1f492d !important;
+}
+
+.theme-sombre [style="background: #e4f6c4;"] {
+  background: #3c4b20 !important;
+}
+
+.theme-sombre [style="background: #fff3c4;"] {
+  background: #463e1e !important;
+}
+
+.theme-sombre [style="background: #ffe0c2;"] {
+  background: #47331f !important;
+}
+
+.theme-sombre [style="background: #fddede;"] {
+  background: #3a1919 !important;
+}
+
+.theme-sombre [style="background: #fff; border: 2px solid #1f4789;"] {
+  background: #1c1c1c !important;
+  border: 2px solid #2f6cd0 !important;
+}
+
+.theme-sombre [style="color:#999"] {
+  color: #b8b8b8 !important;
+}
+
+.theme-sombre [style="font-size:0.75rem; color:#666;"] {
+  color: #9e9e9e !important;
+}
+
+.theme-sombre [style="color:#666; max-width:80ch;"] {
+  color: #9e9e9e !important;
+}
+
+.theme-sombre [style="font-size:0.9rem; color:#666; margin:0 0 0.5rem;"] {
+  color: #9e9e9e !important;
+}
+
+.theme-sombre [style="color:#999; font-size:0.9rem;"] {
+  color: #b8b8b8 !important;
+}
+
+.theme-sombre [style="color: #666; max-width: 80ch;"] {
+  color: #9e9e9e !important;
+}
+
+.theme-sombre [style="background:#eafbe7; color:#18753c"] {
+  background: #1c3617 !important;
+  color: #89e7ad !important;
+}
+
+.theme-sombre [style="background:#fff3e0; color:#b35900"] {
+  background: #382b18 !important;
+  color: #f4b77b !important;
+}
+
+.theme-sombre [style="background:#eaeaea; color:#666"] {
+  background: #2c2c2c !important;
+  color: #9e9e9e !important;
+}
+
+.theme-sombre [style="background:#e1ecff; color:#1f4789"] {
+  background: #182337 !important;
+  color: #8bade5 !important;
+}
+
+.theme-sombre [style="background:#fef0f0;\a                      color:#ce0500"] {
+  background: #301414 !important;
+  color: #f47e7b !important;
+}
+
+.theme-sombre [style="font-weight: normal; color: #555;"] {
+  color: #aaaaaa !important;
+}

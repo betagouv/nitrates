@@ -1,4 +1,4 @@
-{% load static i18n onglet_tags admin_nav_tags %}
+{% load static i18n onglet_tags admin_nav_tags nitrates_tags %}
 
 <!DOCTYPE html>
 <html lang="fr">
@@ -8,6 +8,10 @@
     <meta name="description" content="Outils d'administration nitrates">
     <meta name="keywords" content="admin,nitrates">
     <meta name="robots" content="noindex,nofollow">
+    {% comment %}Dark mode (#720) : en premier, avant tout rendu.{% endcomment %}
+    <script src="{% static_v 'nitrates_admin/theme.js' %}"></script>
+    <link rel="stylesheet"
+          href="{% static_v 'nitrates_admin/theme_sombre.css' %}">
     <title>
       {% block title %}{% endblock %}
     — Admin nitrates</title>
@@ -60,6 +64,52 @@
         position: relative;
       }
 
+      .theme-sombre .admin-topbar__nav a,
+      .theme-sombre .admin-topbar__menu summary {
+        color: #fff;
+      }
+
+      .admin-topbar__theme {
+        white-space: nowrap;
+        padding: 0.1rem 0.45rem;
+        border: 1px solid rgb(255 255 255 / 50%);
+        border-radius: 4px;
+        background: transparent;
+        color: #fff;
+        font-size: 0.85rem;
+        line-height: 1.2;
+        cursor: pointer;
+      }
+
+      .admin-topbar__theme[data-theme-actuel="dark"] span::after {
+        content: " sombre";
+        font-size: 0.75rem;
+      }
+
+      .admin-topbar__theme[data-theme-actuel="light"] span::after {
+        content: " clair";
+        font-size: 0.75rem;
+      }
+
+      .admin-topbar__theme[data-theme-actuel="auto"] span::after {
+        content: " auto";
+        font-size: 0.75rem;
+      }
+
+      .theme-sombre .admin-topbar__menu ul {
+        background: #1f2430;
+        border-color: #3a4256;
+      }
+
+      .theme-sombre .admin-topbar__menu li a {
+        color: #c8ddff;
+      }
+
+      .theme-sombre .admin-topbar__menu li a:hover,
+      .theme-sombre .admin-topbar__menu li a:focus {
+        background: #2a3246;
+      }
+
       .admin-topbar__menu summary {
         cursor: pointer;
         list-style: none;
@@ -110,22 +160,20 @@
          prefers-color-scheme. Sans override, nos liens bleu DSFR (#1f4789)
          deviennent illisibles sur fond sombre. On bascule sur un bleu
          clair contraste suffisant (#99c4ff ~ AA sur fond #222). */
-      @media (prefers-color-scheme: dark) {
-        body {
-          background: #1e1e1e;
-          color: #e8e8e8;
-        }
+      .theme-sombre body {
+        background: #1e1e1e;
+        color: #e8e8e8;
+      }
 
-        a {
-          color: #99c4ff;
-        }
+      .theme-sombre a {
+        color: #99c4ff;
+      }
 
-        code {
-          background: #2a2a2a;
-          color: #f0d090;
-          padding: 0.1em 0.3em;
-          border-radius: 3px;
-        }
+      .theme-sombre code {
+        background: #2a2a2a;
+        color: #f0d090;
+        padding: 0.1em 0.3em;
+        border-radius: 3px;
       }
     </style>
     {% block extra_css %}{% endblock %}
@@ -177,6 +225,12 @@
       <span style="margin-left:auto;color:#cdd6e4;">
         {% if user.is_authenticated %}{{ user.email }}{% endif %}
       </span>
+      <button type="button"
+              class="admin-topbar__theme"
+              data-theme-bascule
+              aria-label="Changer de thème (clair, sombre, automatique)">
+        <span aria-hidden="true">◐</span>
+      </button>
     </header>
 
     <div id="yaml-admin-toast-zone"

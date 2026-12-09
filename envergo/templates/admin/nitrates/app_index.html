@@ -321,12 +321,11 @@ classDiagram
       margin: 0 auto;
     }
 
-    @media (prefers-color-scheme: dark) {
-      .nitrates-admin-diagram .mermaid {
-        background: #1e1e1e;
-        border-color: #333;
-      }
+    .theme-sombre .nitrates-admin-diagram .mermaid {
+      background: #1e1e1e;
+      border-color: #333;
     }
+
 
     /* Table des modeles : colonne Role en position 2. */
     .nitrates-admin-models {
@@ -368,15 +367,13 @@ classDiagram
       font-size: 0.9em;
     }
 
-    @media (prefers-color-scheme: dark) {
-      .nitrates-admin-models td.nitrates-model-role {
-        color: #ccc;
-      }
+    .theme-sombre .nitrates-admin-models td.nitrates-model-role {
+      color: #ccc;
+    }
 
-      .nitrates-admin-models td.nitrates-model-role code {
-        background: #2a2a2a;
-        color: #f0d090;
-      }
+    .theme-sombre .nitrates-admin-models td.nitrates-model-role code {
+      background: #2a2a2a;
+      color: #f0d090;
     }
   </style>
 {% endblock %}

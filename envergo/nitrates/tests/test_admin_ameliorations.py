@@ -447,3 +447,56 @@ def test_geo_carte_geojson_et_zones(client, staff):
 def test_geo_departements(client, staff):
     data = client.get("/admin/nitrates/geo/departements/").json()
     assert data["type"] == "FeatureCollection"
+
+
+# ─── #720 Dark mode ──────────────────────────────────────────────────────────
+
+
+def _generateur():
+    import importlib.util
+    from pathlib import Path
+
+    chemin = Path(__file__).resolve().parents[1] / "scripts" / "generer_theme_sombre.py"
+    spec = importlib.util.spec_from_file_location("generer_theme_sombre", chemin)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_theme_sombre_a_jour():
+    """La feuille sombre est generee depuis les CSS de l'admin : la relancer
+    apres toute modification (python envergo/nitrates/scripts/generer_theme_sombre.py).
+    """
+    g = _generateur()
+    assert g.SORTIE.read_text(encoding="utf-8") == g.generer()
+
+
+def test_theme_sombre_conversions():
+    import colorsys
+
+    g = _generateur()
+
+    def clarte(c):
+        r, gg, b, _ = g._lire(c)
+        return colorsys.rgb_to_hls(r, gg, b)[1]
+
+    assert clarte(g.convertir_declaration("background", "#fff")) < 0.2
+    assert clarte(g.convertir_declaration("background-color", "#e8f5e9")) < 0.25
+    assert clarte(g.convertir_declaration("color", "#333")) > 0.6
+    assert clarte(g.convertir_declaration("color", "#6a6af4")) >= 0.69
+    assert g.convertir_declaration("color", "#fff") == "#fff"
+    assert g.convertir_declaration("--tag-bg-x", "#e3f2fd") != "#e3f2fd"
+    assert g.convertir_declaration("margin", "0 auto") is None
+    assert g.convertir_declaration("box-shadow", "0 1px 2px #000") is None
+    css = g._regles(".a { color: #222; margin: 0 } .theme-sombre .b { color: red }")
+    assert css[0] == [".theme-sombre .a {\n  color: #dddddd;\n}"]
+
+
+def test_theme_charge_partout(client, staff, pan_zar):
+    pan, _ = pan_zar
+    for url in ("/admin/", f"/admin/nitrates/arbre-decision/?tree_id={pan.pk}"):
+        html = client.get(url).content.decode()
+        assert "nitrates_admin/theme.js" in html
+        assert "nitrates_admin/theme_sombre.css" in html
+    html = client.get(f"/admin/nitrates/arbre-decision/?tree_id={pan.pk}").content
+    assert b"data-theme-bascule" in html

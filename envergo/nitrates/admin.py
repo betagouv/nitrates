@@ -452,7 +452,11 @@ class DecisionTreeAdmin(admin.ModelAdmin):
         from django.utils import timezone
 
         quand = timezone.localtime(obj.updated_at).strftime("%d/%m/%y %H:%M")
-        auteur = obj.created_by and (obj.created_by.name or obj.created_by.email)
+        # Nom, ou debut de l'email : un email entier elargit la colonne et
+        # repousse les actions hors de l'ecran.
+        auteur = obj.created_by and (
+            obj.created_by.name or (obj.created_by.email or "").split("@")[0]
+        )
         if auteur:
             return format_html(
                 '{}<br><small class="nitrates-arbre-couche">par {}</small>',

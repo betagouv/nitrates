@@ -2597,26 +2597,24 @@ details[open] > summary.yaml-tree__row::before {
   font-size: 0.9em;
 }
 
-@media (prefers-color-scheme: dark) {
-  .yaml-tree__calculatrice-input {
-    background: #2a2f38;
-    border-color: #444a55;
-  }
+.theme-sombre .yaml-tree__calculatrice-input {
+  background: #2a2f38;
+  border-color: #444a55;
+}
 
-  .yaml-tree__calculatrice-input--legacy {
-    background: #3a3220;
-    border-color: #76601e;
-  }
+.theme-sombre .yaml-tree__calculatrice-input--legacy {
+  background: #3a3220;
+  border-color: #76601e;
+}
 
-  .yaml-tree__calculatrice-aide {
-    background: #2a3344;
-    border-left-color: #99c4ff;
-  }
+.theme-sombre .yaml-tree__calculatrice-aide {
+  background: #2a3344;
+  border-left-color: #99c4ff;
+}
 
-  .yaml-tree__calculatrice-aide code {
-    background: #1e2530;
-    color: #f0d090;
-  }
+.theme-sombre .yaml-tree__calculatrice-aide code {
+  background: #1e2530;
+  color: #f0d090;
 }
 
 /* Spec form admin calculatrice : ordre des sections demande par l'editeur :
