@@ -413,6 +413,10 @@
   background: #151530;
 }
 
+.theme-sombre .yaml-tree__periode-pc code {
+  background: #151530;
+}
+
 .theme-sombre .yaml-tree__pc-lien:hover,
 .theme-sombre .yaml-tree__pc-lien:focus {
   color: #8bade5;
