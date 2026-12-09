@@ -54,3 +54,54 @@ def test_liste_arbres_boutons_groupes(client, staff):
     html = client.get(LISTE_ARBRES).content.decode()
     assert 'class="nitrates-actions-ligne"' in html
     assert "ZAR GE" in html
+
+
+# ─── #717 Accès rapide de l'éditeur d'arbre ──────────────────────────────────
+
+
+ARBRE_MINI = """\
+metadata:
+  version: "0.0.1-test"
+arbre:
+  noeud:
+    type_noeud: "catalogue"
+    id: "n_root"
+    champ: "en_zv"
+    source: "sig"
+    branches:
+      - valeur: true
+        regle:
+          id: "r_ok"
+          type: "interdiction"
+          code_prescription: ["pc11"]
+"""
+
+
+@pytest.fixture
+def pan_zar(make_active_tree):
+    pan = make_active_tree(ARBRE_MINI, name="PAN test")
+    pan.scope = "national"
+    pan.save()
+    zar = DecisionTree.objects.create(
+        name="ZAR Grand Est",
+        status=DecisionTree.STATUS_ACTIVE,
+        scope="zar",
+        region_code="44",
+        contenu=pan.contenu,
+        contenu_yaml_brut=pan.contenu_yaml_brut,
+    )
+    return pan, zar
+
+
+def test_barre_editeur_menu_arbres_actifs_et_pc(client, staff, pan_zar):
+    pan, zar = pan_zar
+    html = client.get(f"/admin/nitrates/arbre-decision/?tree_id={zar.pk}").content
+    html = html.decode()
+    assert "Arbres actifs ▾" in html
+    assert f'href="/admin/nitrates/arbre-decision/?tree_id={pan.pk}"' in html
+    assert (
+        f'href="/admin/nitrates/arbre-decision/?tree_id={zar.pk}"\n'
+        '                   aria-current="page"'
+    ) in html
+    assert 'href="/admin/nitrates/codeprescription/"' in html
+    assert ">KPI<" not in html

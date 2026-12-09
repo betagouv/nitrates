@@ -1,4 +1,4 @@
-{% load static i18n onglet_tags %}
+{% load static i18n onglet_tags admin_nav_tags %}
 
 <!DOCTYPE html>
 <html lang="fr">
@@ -44,6 +44,68 @@
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       }
 
+      .admin-topbar__nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem 1rem;
+      }
+
+      .admin-topbar__nav a,
+      .admin-topbar__menu summary {
+        color: #fff;
+      }
+
+      .admin-topbar__menu {
+        position: relative;
+      }
+
+      .admin-topbar__menu summary {
+        cursor: pointer;
+        list-style: none;
+        text-decoration: underline;
+      }
+
+      .admin-topbar__menu summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .admin-topbar__menu ul {
+        position: absolute;
+        z-index: 1000;
+        top: calc(100% + 0.5rem);
+        left: 0;
+        min-width: 16rem;
+        margin: 0;
+        padding: 0.35rem 0;
+        list-style: none;
+        background: #fff;
+        border: 1px solid #cfd6e4;
+        border-radius: 4px;
+        box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+      }
+
+      .admin-topbar__menu li a {
+        display: block;
+        padding: 0.35rem 0.9rem;
+        color: #1f4789;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .admin-topbar__menu li a:hover,
+      .admin-topbar__menu li a:focus {
+        background: #eef2fb;
+      }
+
+      .admin-topbar__menu li a[aria-current="page"] {
+        font-weight: 700;
+      }
+
+      .admin-topbar__menu li a[aria-current="page"]::before {
+        content: "● ";
+      }
+
       /* Dark mode : Django admin auto-applique son theme sombre via
          prefers-color-scheme. Sans override, nos liens bleu DSFR (#1f4789)
          deviennent illisibles sur fond sombre. On bascule sur un bleu
@@ -80,19 +142,35 @@
                    align-items:center;
                    gap:1rem;
                    font-size:0.9rem">
-      <strong>Admin nitrates</strong>
-      <nav style="display:flex;gap:1rem;">
-        <a href="{% url 'admin:app_list' app_label='nitrates' %}"
-           style="color:#fff">← Django admin</a>
-        <a href="{% url 'admin:nitrates_decisiontree_changelist' %}"
-           style="color:#fff">Arbres (liste)</a>
-        <a href="{% url 'nitrates_admin_yaml_tree' %}" style="color:#fff;">Arbre actif</a>
-        <a href="{% url 'nitrates_admin_validation_index' %}" style="color:#fff">Validation des feuilles</a>
-        <a href="{% url 'nitrates_admin_ouverture_index' %}" style="color:#fff;">Ouverture géographique</a>
-        <a href="{% url 'nitrates_admin_kpi_index' %}" style="color:#fff;">KPI</a>
-        <a href="{% url 'nitrates_admin_matrice_index' %}" style="color:#fff;">Matrice calendriers</a>
+      <strong style="white-space:nowrap">Admin nitrates</strong>
+      <nav class="admin-topbar__nav">
+        <a href="{% url 'admin:app_list' app_label='nitrates' %}">← Django admin</a>
+        <a href="{% url 'admin:nitrates_decisiontree_changelist' %}">Arbres (liste)</a>
+        {% comment %}
+          Arbres actifs (#717) : menu deroulant, de vrais liens (ctrl-clic ou
+          clic molette = nouvel onglet). L'arbre ouvert est marque.
+        {% endcomment %}
+        {% arbres_actifs as actifs %}
+        <details class="admin-topbar__menu">
+          <summary>Arbres actifs ▾</summary>
+          <ul>
+            {% for a in actifs %}
+              <li>
+                <a href="{{ a.url }}"
+                   {% if request.GET.tree_id == a.pk|stringformat:"s" %}aria-current="page"{% endif %}>{{ a.titre }}</a>
+              </li>
+            {% empty %}
+              <li>Aucun arbre actif</li>
+            {% endfor %}
+          </ul>
+        </details>
+        <a href="{% url 'admin:nitrates_codeprescription_changelist' %}"
+           title="Prescriptions conditionnées">PC</a>
+        <a href="{% url 'nitrates_admin_validation_index' %}">Validation des feuilles</a>
+        <a href="{% url 'nitrates_admin_ouverture_index' %}">Ouverture géographique</a>
+        <a href="{% url 'nitrates_admin_matrice_index' %}">Matrice calendriers</a>
         {% if debug %}
-          <a href="{% url 'nitrates_admin_nuclei_index' %}" style="color:#fff;">Rapports Nuclei</a>
+          <a href="{% url 'nitrates_admin_nuclei_index' %}">Rapports Nuclei</a>
         {% endif %}
       </nav>
       <span style="margin-left:auto;color:#cdd6e4;">
@@ -145,6 +223,16 @@
         les scripts qu'il recree. Lu sur la balise courante (propriete .nonce),
         jamais expose dans un attribut du DOM.
 {% endcomment %}
+      // Menu des arbres actifs (#717) : se referme au clic ailleurs ou sur Echap.
+      document.addEventListener('click', (e) => {
+        document.querySelectorAll('.admin-topbar__menu[open]').forEach((d) => {
+          if (!d.contains(e.target)) d.open = false;
+        });
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        document.querySelectorAll('.admin-topbar__menu[open]').forEach((d) => { d.open = false; });
+      });
       const _cspNonce = document.currentScript ? document.currentScript.nonce : '';
       function _appliquerNonceHtmx() {
         if (window.htmx && _cspNonce) htmx.config.inlineScriptNonce = _cspNonce;
@@ -440,6 +528,7 @@
         });
       })();
 </script>
-{% block extra_js %}{% endblock %}
+{% block extra_js %}
+{% endblock %}
 </body>
 </html>
