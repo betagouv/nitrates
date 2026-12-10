@@ -995,16 +995,82 @@ def test_lot_sans_appel_d_outil_ne_consomme_rien(client, limite_2, executions):
 def test_corps_tres_imbrique_traite_comme_json_invalide(client, mcp_actif, executions):
     """json.loads lève RecursionError sur ce corps (Python 3.12) : réponse
     JSON-RPC « JSON invalide », pas d'erreur 500, aucun outil exécuté."""
-    from envergo.nitrates.mcp.protocole import traiter_corps
-
     corps = "[" * 100_000
     with pytest.raises(RecursionError):
         json.loads(corps)
     reponse = client.post("/mcp/", data=corps, content_type="application/json")
     assert reponse.status_code == 200
+    assert reponse["Access-Control-Allow-Origin"] == "*"
     assert reponse.json()["error"]["code"] == -32700
     assert executions == []
-    assert traiter_corps(corps.encode(), "")["error"]["code"] == -32700
+
+
+@pytest.mark.parametrize(
+    "corps",
+    [
+        b"",
+        b"{pas du json",
+        # Octets UTF-8 invalides : json.loads lève UnicodeDecodeError.
+        b'{"jsonrpc": "2.0", "id": 1, "method": "\xff\xfe"}',
+    ],
+    ids=["vide", "syntaxe", "utf8_invalide"],
+)
+def test_corps_illisible_erreur_parse(client, mcp_actif, executions, corps):
+    """Corps vide, mal formé ou mal encodé : réponse JSON-RPC « JSON
+    invalide » (id nul), pas d'erreur 500, aucun outil exécuté."""
+    reponse = client.post("/mcp/", data=corps, content_type="application/json")
+    assert reponse.status_code == 200
+    assert reponse.json() == {
+        "jsonrpc": "2.0",
+        "id": None,
+        "error": {"code": -32700, "message": "JSON invalide"},
+    }
+    assert executions == []
+
+
+def test_erreur_parse():
+    from envergo.nitrates.mcp.protocole import erreur_parse
+
+    assert erreur_parse() == {
+        "jsonrpc": "2.0",
+        "id": None,
+        "error": {"code": -32700, "message": "JSON invalide"},
+    }
+
+
+def test_traiter_donnees_message_unique():
+    """Message déjà décodé : réponse JSON-RPC, None pour une notification."""
+    from envergo.nitrates.mcp.protocole import traiter_donnees
+
+    reponse = traiter_donnees(
+        {"jsonrpc": "2.0", "id": 3, "method": "tools/list"}, "https://exemple.test"
+    )
+    assert reponse["id"] == 3
+    assert "lister_cultures" in [o["name"] for o in reponse["result"]["tools"]]
+    notification = {"jsonrpc": "2.0", "method": "notifications/initialized"}
+    assert traiter_donnees(notification, "") is None
+    # Ni message ni lot (JSON valide mais pas un objet) : requête invalide.
+    assert traiter_donnees(42, "")["error"]["code"] == -32600
+
+
+def test_traiter_donnees_lot():
+    """Lot : une réponse par requête, rien pour les notifications ; None si
+    le lot n'appelle aucune réponse."""
+    from envergo.nitrates.mcp.protocole import traiter_donnees
+
+    lot = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        {"jsonrpc": "2.0", "id": 2, "method": "ping"},
+        "pas un message",
+    ]
+    reponses = traiter_donnees(lot, "https://exemple.test")
+    assert [r["id"] for r in reponses] == [1, 2, None]
+    assert reponses[0]["result"]["serverInfo"]["name"] == "nitrates"
+    assert reponses[1]["result"] == {}
+    assert reponses[2]["error"]["code"] == -32600
+    assert traiter_donnees([lot[1]], "") is None
+    assert traiter_donnees([], "") is None
 
 
 def test_appel_isole_inchange(client, limite_2, executions):

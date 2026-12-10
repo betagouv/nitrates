@@ -278,13 +278,3 @@ def traiter_donnees(message, base_url: str):
         reponses = [r for r in (traiter_message(m, base_url) for m in message) if r]
         return reponses or None
     return traiter_message(message, base_url)
-
-
-def traiter_corps(corps: bytes, base_url: str):
-    """Corps HTTP -> réponse JSON (dict ou liste) ou None (rien à renvoyer)."""
-    try:
-        message = json.loads(corps or b"")
-    except (ValueError, UnicodeDecodeError, RecursionError):
-        # RecursionError : corps très imbriqué, traité comme un JSON invalide.
-        return erreur_parse()
-    return traiter_donnees(message, base_url)
