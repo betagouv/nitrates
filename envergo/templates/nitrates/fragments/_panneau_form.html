@@ -175,16 +175,19 @@ dans l'URL d'une simulation.
     Carte #57 — bornage géographique. Masqué par défaut ; révélé par
     simulator.js (afficherMessageFerme) quand la parcelle cliquée est dans
     un département où le simulateur n'est pas encore ouvert.
+    refs #705 : rendu visible par le serveur quand la page est demandée avec un
+    point d'un département fermé (departement_ferme, libellé calculé par la
+    vue avec la même règle que afficherMessageFerme).
       {% endcomment %}
       <section id="form-region-fermee"
                class="form-region-fermee"
                role="status"
-               hidden
-               data-region-code="">
+               {% if not departement_ferme %}hidden{% endif %}
+               data-region-code="{{ departement_ferme.region_code|default:'' }}">
         <p class="form-region-fermee__titre">
           <span class="form-region-fermee__cadenas" aria-hidden="true">🔒</span>
           Le simulateur n'est pas encore ouvert dans
-          <strong id="form-region-fermee-lieu">votre secteur</strong>.
+          <strong id="form-region-fermee-lieu">{{ departement_ferme.lieu|default:"votre secteur" }}</strong>.
         </p>
         <p class="form-region-fermee__texte">Revenez bientôt&nbsp;: votre secteur sera prochainement pris en charge.</p>
 
@@ -262,7 +265,7 @@ dans l'URL d'une simulation.
       {# /#zone-recap #}
 
       <div id="form-after-localisation"
-           {% if not data.lat or not data.lng %}hidden{% endif %}
+           {% if not data.lat or not data.lng or departement_ferme %}hidden{% endif %}
            {% if afficher_resultat and not qc_en_attente %}data-recap-actif="1"{% endif %}>
 
         {% comment %}

@@ -39,6 +39,12 @@
             Le verrou sera automatiquement libéré après 15 min sans activité.
           </div>
         {% endif %}
+        {% if edition_refusee %}
+          <div class="yaml-admin__lock-warning">
+            <strong>🔒 Édition impossible :</strong>
+            vous ne pouvez modifier que vos propres brouillons. Clonez cet arbre pour créer le vôtre.
+          </div>
+        {% endif %}
 
         {% if is_editing %}
           {% include "nitrates_admin/yaml_tree/_edit_banner.html" %}

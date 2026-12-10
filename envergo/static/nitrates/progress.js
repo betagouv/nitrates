@@ -73,6 +73,10 @@
   function localisationFaite() {
     var lat = document.getElementById("id_lat");
     var lng = document.getElementById("id_lng");
+    // refs #705 : point d'un departement ferme (message rendu par le serveur
+    // ou par simulator.js) -> la localisation ne compte pas, comme au clic.
+    var fermee = document.getElementById("form-region-fermee");
+    if (fermee && !fermee.hidden) return false;
     return !!(lat && lng && lat.value && lng.value);
   }
 

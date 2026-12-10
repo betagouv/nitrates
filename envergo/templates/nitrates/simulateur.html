@@ -232,7 +232,7 @@
     {% endcomment %}
     <p class="fr-text--sm fr-text-mention--grey fr-mt-4w"
        id="mention-champs-obligatoires"
-       {% if not data.lat or not data.lng or afficher_resultat and not qc_en_attente %}hidden{% endif %}>
+       {% if not data.lat or not data.lng or departement_ferme or afficher_resultat and not qc_en_attente %}hidden{% endif %}>
       *Champs obligatoires
     </p>
   </div>

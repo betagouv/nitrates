@@ -15,6 +15,8 @@ explicitement `est_ouvert=True` laissent passer vers le formulaire.
 Le seed initial (migration data) ouvre uniquement le Grand Est (R44).
 """
 
+import math
+
 from django.db import models
 
 
@@ -64,3 +66,34 @@ def departement_est_ouvert(code: str | None) -> bool:
     if not code:
         return False
     return DepartementOuverture.objects.filter(code=code, est_ouvert=True).exists()
+
+
+def departement_du_point(lng, lat) -> str | None:
+    """Code du département qui contient le point (lng, lat), ou None.
+
+    Reçoit les valeurs brutes de la requête et ne lève jamais : une valeur
+    absente, non numérique, non finie (nan, inf, 1e400) ou hors bornes
+    (longitude hors [-180, 180], latitude hors [-90, 90]) donne None, comme un
+    point situé hors de tout département. refs #705
+    """
+    try:
+        lng = float(lng)
+        lat = float(lat)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not (math.isfinite(lng) and math.isfinite(lat)):
+        return None
+    if not (-180 <= lng <= 180 and -90 <= lat <= 90):
+        return None
+
+    # Imports différés : ce module est importé par envergo/nitrates/models.py.
+    from django.contrib.gis.geos import Point
+
+    from envergo.geodata.models import Department
+
+    department = (
+        Department.objects.filter(geometry__intersects=Point(lng, lat, srid=4326))
+        .only("department")
+        .first()
+    )
+    return department.department if department else None

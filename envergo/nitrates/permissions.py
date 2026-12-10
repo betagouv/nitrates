@@ -106,6 +106,37 @@ def can_preview_tree(user, tree) -> bool:
     return True
 
 
+def can_manage_validation(user) -> bool:
+    """True si l'utilisateur peut gerer les lignes de validation des branches
+    (creation, suppression, edition des champs, televersement des captures).
+
+    Un observateur externe consulte le tableau et depose une action de
+    validation (statut + commentaire), mais ne touche pas aux lignes
+    `BrancheValidation` elles-memes (cf. migration 0039, refs #705).
+    """
+    if not user or not user.is_authenticated:
+        return False
+    if not user.is_active or not user.is_staff:
+        return False
+    if user.is_superuser:
+        return True
+    return not is_external_observator(user)
+
+
+def can_access_closed_departments(user) -> bool:
+    """True si l'utilisateur passe outre l'ouverture du simulateur par
+    departement (cf. models_ouverture.departement_est_ouvert).
+
+    Reserve aux comptes connectes, actifs et staff : intras, superusers et
+    observateurs externes, qui ont deja acces a `/simulateur/` (tous les
+    departements). Un anonyme ou un compte sans droit staff reste soumis a
+    l'ouverture (refs #705).
+    """
+    if not user or not user.is_authenticated:
+        return False
+    return bool(user.is_active and user.is_staff)
+
+
 def can_edit_active(user) -> bool:
     """True si l'utilisateur peut declencher l'edition de l'arbre actif
     (= creation d'un draft a partir de l'actif, qui sera ensuite active).

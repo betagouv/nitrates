@@ -864,9 +864,9 @@ def _check_catalogue_parametre(arbre: dict) -> list[str]:
          `valeur`/`valeurs` seules (le routage se fait par expression). Une
          `valeur` complementaire de tracabilite reste toleree (gere par le
          schema), mais l'`expression` est obligatoire.
-      3. Chaque `expression` est valide : compilable en mode 'eval' et sans
-         attribut dunder (cf. expression.valider_expression). On ne l'execute
-         jamais ici.
+      3. Chaque `expression` respecte la grammaire fermee de
+         expression.valider_expression (constructions autorisees, motifs
+         regex constants et compilables). On ne l'execute jamais ici.
       4. Cible de branche valide (noeud / regle / renvoi_vers) -- deja garanti
          par le schema branche, on ne re-verifie pas.
 

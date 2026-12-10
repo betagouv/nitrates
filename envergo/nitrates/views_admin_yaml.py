@@ -8,6 +8,7 @@ via `?tree_id=<pk>` (defaut : tree actif). SSR pur, pas de JS.
 Source de verite : la table `DecisionTree`.
 """
 
+from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseForbidden, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -21,7 +22,11 @@ from pygments.lexers import YamlLexer
 from envergo.decorators.csp import csp_update
 from envergo.nitrates.connexion import staff_member_required
 from envergo.nitrates.models import DecisionTree
-from envergo.nitrates.permissions import can_activate_tree, can_edit_active
+from envergo.nitrates.permissions import (
+    can_activate_tree,
+    can_change_tree,
+    can_edit_active,
+)
 from envergo.nitrates.yaml_admin.flatten import iter_entries
 from envergo.nitrates.yaml_admin.fold import compute_open_paths
 from envergo.nitrates.yaml_admin.tags import (
@@ -91,6 +96,13 @@ class YamlTreeView(TemplateView):
             mode = "lecture"
         if mode == "edition" and tree.status != DecisionTree.STATUS_DRAFT:
             mode = "lecture"
+        # Sans droit d'edition sur cet arbre (observateur externe sur le
+        # brouillon d'un autre), on reste en lecture et on ne prend PAS le
+        # verrou : sinon il bloquerait l'edition du proprietaire (refs #705).
+        edition_refusee = False
+        if mode == "edition" and not can_change_tree(self.request.user, tree):
+            mode = "lecture"
+            edition_refusee = True
 
         # Lock : si on entre en mode edition, on tente d'acquerir le lock.
         # Si refuse (autre admin en train d'editer), on retombe en lecture
@@ -148,6 +160,7 @@ class YamlTreeView(TemplateView):
                 "mode": mode,
                 "is_editing": mode == "edition",
                 "lock_blocked_by": lock_blocked_by,
+                "edition_refusee": edition_refusee,
                 "edited_origin_name": _edited_origin_name(tree, self.request.user),
                 "can_activate_this_tree": can_activate_tree(self.request.user, tree),
                 "recent_revisions": (
@@ -237,11 +250,14 @@ class RenameTreeView(View):
     Body : `name=<nouveau_nom>`
 
     Refuse si le nouveau nom est vide ou entre en collision avec un autre
-    tree.
+    tree. Meme droit que l'edition (`can_change_tree`) : un observateur
+    externe ne renomme que ses propres brouillons (refs #705).
     """
 
     def post(self, request, pk, *args, **kwargs):
         tree = get_object_or_404(DecisionTree, pk=pk)
+        if not can_change_tree(request.user, tree):
+            raise PermissionDenied("Vous ne pouvez pas renommer cet arbre.")
         new_name = (request.POST.get("name") or "").strip()
         if not new_name:
             return HttpResponseRedirect(

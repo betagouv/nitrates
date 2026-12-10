@@ -19,7 +19,9 @@ suppression — le déclenche et il peut rester collé en haut de page).
   <div class="fr-container-fluid fr-py-3w">
     <div class="vc-header">
       <h1>Validation manuelle des feuilles culture_principale</h1>
-      <a href="{% url 'nitrates_admin_validation_create' %}" class="vc-btn">+ Ajouter une ligne</a>
+      {% if not lecture_seule %}
+        <a href="{% url 'nitrates_admin_validation_create' %}" class="vc-btn">+ Ajouter une ligne</a>
+      {% endif %}
     </div>
 
     <p style="color: #666; max-width: 80ch;">
@@ -180,13 +182,15 @@ suppression — le déclenche et il peut rester collé en haut de page).
               {% endcomment %}
               <a href="{% url 'nitrates_admin_validation_detail' pk=branche.pk %}?scope={{ scope_actif }}&nature={{ nature_actif }}"
                  class="vc-btn">Voir</a>
-              <form method="post"
-                    action="{% url 'nitrates_admin_validation_delete' pk=branche.pk %}"
-                    onsubmit="return confirm('Supprimer cette ligne de validation ? (un re-seed recrée les lignes issues de l\'arbre)');"
-                    style="display:inline">
-                {% csrf_token %}
-                <button type="submit" class="vc-btn vc-btn--danger" title="Supprimer">🗑</button>
-              </form>
+              {% if not lecture_seule %}
+                <form method="post"
+                      action="{% url 'nitrates_admin_validation_delete' pk=branche.pk %}"
+                      onsubmit="return confirm('Supprimer cette ligne de validation ? (un re-seed recrée les lignes issues de l\'arbre)');"
+                      style="display:inline">
+                  {% csrf_token %}
+                  <button type="submit" class="vc-btn vc-btn--danger" title="Supprimer">🗑</button>
+                </form>
+              {% endif %}
             </td>
           </tr>
         {% endfor %}

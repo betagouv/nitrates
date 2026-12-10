@@ -59,56 +59,60 @@ Plus de bouton « Enregistrer » / « Upload » : on garde un <noscript> fallbac
     inputs change (blur+modif pour les textes). hx-post/target/swap sur le form
     -> la réponse re-rend #vd-col-miro.
   {% endcomment %}
-  <form class="vd-form vd-form--edit vd-autosave"
-        hx-post="{% url 'nitrates_admin_validation_edit_meta' pk=branche.pk %}"
-        hx-target="#vd-col-miro"
-        hx-swap="outerHTML"
-        hx-trigger="change">
-    {% csrf_token %}
-    {% include "nitrates_admin/validation/_hidden_filtres.html" %}
-    <input type="hidden" name="col" value="miro">
-    <label class="vd-edit-label">
-      Résultat attendu (texte juriste)
-      <textarea name="resultat_miro" rows="2" class="vd-edit-input">{{ branche.resultat_miro }}</textarea>
-    </label>
-    <label class="vd-edit-label">
-      Code PC
-      <input type="text"
-             name="code_pc_miro"
-             value="{{ branche.code_pc_miro }}"
-             class="vd-edit-input"
-             maxlength="20">
-    </label>
-    <label class="vd-edit-label">
-      Id widget Miro (moveToWidget)
-      <input type="text"
-             name="miro_widget_id"
-             value="{{ branche.miro_widget_id }}"
-             class="vd-edit-input"
-             placeholder="3458764674736757749"
-             maxlength="40">
-    </label>
-    <noscript>
-      <button type="submit" class="vc-btn">Enregistrer texte Miro</button>
-    </noscript>
-  </form>
+  {% if not lecture_seule %}
+    <form class="vd-form vd-form--edit vd-autosave"
+          hx-post="{% url 'nitrates_admin_validation_edit_meta' pk=branche.pk %}"
+          hx-target="#vd-col-miro"
+          hx-swap="outerHTML"
+          hx-trigger="change">
+      {% csrf_token %}
+      {% include "nitrates_admin/validation/_hidden_filtres.html" %}
+      <input type="hidden" name="col" value="miro">
+      <label class="vd-edit-label">
+        Résultat attendu (texte juriste)
+        <textarea name="resultat_miro" rows="2" class="vd-edit-input">{{ branche.resultat_miro }}</textarea>
+      </label>
+      <label class="vd-edit-label">
+        Code PC
+        <input type="text"
+               name="code_pc_miro"
+               value="{{ branche.code_pc_miro }}"
+               class="vd-edit-input"
+               maxlength="20">
+      </label>
+      <label class="vd-edit-label">
+        Id widget Miro (moveToWidget)
+        <input type="text"
+               name="miro_widget_id"
+               value="{{ branche.miro_widget_id }}"
+               class="vd-edit-input"
+               placeholder="3458764674736757749"
+               maxlength="40">
+      </label>
+      <noscript>
+        <button type="submit" class="vc-btn">Enregistrer texte Miro</button>
+      </noscript>
+    </form>
+  {% endif %}
 
   {% comment %}
     Upload auto-save : hx-trigger="change" sur le form -> dès qu'on choisit un
     fichier, le form part en multipart et la colonne (image incluse) se re-rend.
   {% endcomment %}
-  <form hx-post="{% url 'nitrates_admin_validation_upload_miro' pk=branche.pk %}"
-        hx-target="#vd-col-miro"
-        hx-swap="outerHTML"
-        hx-encoding="multipart/form-data"
-        hx-trigger="change"
-        class="vd-form vd-autosave">
-    {% csrf_token %}
-    {% include "nitrates_admin/validation/_hidden_filtres.html" %}
-    <input type="hidden" name="col" value="miro">
-    <input type="file" name="screenshot_miro" accept="image/*">
-    <noscript>
-      <button type="submit" class="vc-btn">Override Miro</button>
-    </noscript>
-  </form>
+  {% if not lecture_seule %}
+    <form hx-post="{% url 'nitrates_admin_validation_upload_miro' pk=branche.pk %}"
+          hx-target="#vd-col-miro"
+          hx-swap="outerHTML"
+          hx-encoding="multipart/form-data"
+          hx-trigger="change"
+          class="vd-form vd-autosave">
+      {% csrf_token %}
+      {% include "nitrates_admin/validation/_hidden_filtres.html" %}
+      <input type="hidden" name="col" value="miro">
+      <input type="file" name="screenshot_miro" accept="image/*">
+      <noscript>
+        <button type="submit" class="vc-btn">Override Miro</button>
+      </noscript>
+    </form>
+  {% endif %}
 </div>

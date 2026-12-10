@@ -1,16 +1,17 @@
 import json
 import logging
+from functools import wraps
 
 from django.conf import settings
 from django.contrib.gis.geos import Point
-from django.http import JsonResponse
+from django.http import HttpResponsePermanentRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_page
 from django.views.decorators.gzip import gzip_page
 from django.views.generic import View
 
-from envergo.geodata.models import MAP_TYPES, Department, Zone
+from envergo.geodata.models import MAP_TYPES, Zone
 from envergo.nitrates import usage
 from envergo.nitrates.bassins import (
     bassin_code_from_attributes,
@@ -19,9 +20,13 @@ from envergo.nitrates.bassins import (
 from envergo.nitrates.contenu_rich.compilateur import resume_texte
 from envergo.nitrates.form_backfill import backfill_form_fields
 from envergo.nitrates.models import CodePrescription, DecisionTree, MoulinetteNitrates
-from envergo.nitrates.models_ouverture import departement_est_ouvert
+from envergo.nitrates.models_ouverture import (
+    departement_du_point,
+    departement_est_ouvert,
+)
 from envergo.nitrates.models_usage import MesureUsage
 from envergo.nitrates.onglet import onglet_simulation
+from envergo.nitrates.permissions import can_access_closed_departments
 from envergo.nitrates.regions import region_for_department
 from envergo.nitrates.yaml_tree import load_active_tree, load_referentiels
 from envergo.nitrates.zonage_zones_est import est_zone_grand_est_1, est_zone_grand_est_2
@@ -42,6 +47,25 @@ def _cache_in_prod(seconds):
 
         return _noop
     return cache_page(seconds)
+
+
+def _sans_query_string(view):
+    """Redirige (301) vers l'adresse nue toute requête qui porte une query
+    string, avant le cache et tout calcul.
+
+    Pour les couches GeoJSON : la réponse ne dépend d'aucun paramètre, et
+    cache_page met la query string dans sa clé. On garde une seule entrée de
+    cache par couche (le calcul à l'import est suivi par la carte #206).
+    refs #705
+    """
+
+    @wraps(view)
+    def _vue(request, *args, **kwargs):
+        if request.META.get("QUERY_STRING"):
+            return HttpResponsePermanentRedirect(request.path)
+        return view(request, *args, **kwargs)
+
+    return _vue
 
 
 # Mapping pour le recap des QC repondues (rendu dans le panneau gauche apres
@@ -207,6 +231,8 @@ class PrescriptionDetailView(View):
         )
 
 
+# Le plus externe : la redirection court-circuite cache_page.
+@method_decorator(_sans_query_string, name="dispatch")
 @method_decorator(_cache_in_prod(60 * 60 * 24), name="dispatch")
 @method_decorator(gzip_page, name="dispatch")
 class ZoneVulnerableGeoJSONView(View):
@@ -264,6 +290,8 @@ class ZoneVulnerableGeoJSONView(View):
         return JsonResponse({"type": "FeatureCollection", "features": features})
 
 
+# Le plus externe : la redirection court-circuite cache_page.
+@method_decorator(_sans_query_string, name="dispatch")
 @method_decorator(_cache_in_prod(60 * 60 * 24), name="dispatch")
 @method_decorator(gzip_page, name="dispatch")
 class ZoneActionRenforceeGeoJSONView(View):
@@ -322,6 +350,26 @@ class ZoneActionRenforceeGeoJSONView(View):
         return JsonResponse({"type": "FeatureCollection", "features": features})
 
 
+def _ouverture_imposee(request, page_publique: bool) -> bool:
+    """True si l'ouverture par departement s'impose a l'appelant (refs #705).
+
+    `page_publique` : la requete vient de la racine `/` (HomeView, ou
+    `geo=1` envoye par sa page a /simulateur/debug/).
+
+    Un compte connecte, actif et staff passe outre (can_access_closed_departments).
+    Pour les autres, l'ouverture s'impose sur la page publique, et partout
+    quand le site est ferme derriere la connexion (LOCKDOWN_BEHIND_LOGIN) :
+    le parametre `geo` n'est alors qu'une indication de contexte.
+
+    `/simulateur/` n'est protege que par le lockdown (seuls les comptes staff
+    y accedent). Le jour ou le lockdown sera retire, il faudra lui donner son
+    propre controle d'acces.
+    """
+    if can_access_closed_departments(getattr(request, "user", None)):
+        return False
+    return page_publique or bool(getattr(settings, "LOCKDOWN_BEHIND_LOGIN", False))
+
+
 class DebugView(View):
     """Renvoie les infos géographiques pour un point (lng, lat) cliqué.
 
@@ -346,12 +394,7 @@ class DebugView(View):
 
         point = Point(lng, lat, srid=4326)
 
-        department = (
-            Department.objects.filter(geometry__intersects=point)
-            .only("department")
-            .first()
-        )
-        department_code = department.department if department else None
+        department_code = departement_du_point(lng, lat)
         region_code, region_label = region_for_department(department_code or "")
 
         zv_zone = (
@@ -394,8 +437,13 @@ class DebugView(View):
         # Le flag vient du contexte serveur de la page (window.NITRATES_GEO_
         # APPLIQUEE), cf. MoulinetteView.geo_appliquee / HomeView.
         geo_appliquee = request.GET.get("geo") == "1"
+        # refs #705 : sans `geo`, l'ouverture s'impose aussi quand le site est
+        # ferme derriere la connexion, sauf compte staff (cf. _ouverture_imposee).
+        ouverture_imposee = _ouverture_imposee(request, geo_appliquee)
         simulateur_ouvert = (
-            departement_est_ouvert(department_code) if geo_appliquee else True
+            departement_est_ouvert(department_code)
+            if geo_appliquee or ouverture_imposee
+            else True
         )
         if geo_appliquee:
             # #640 : compte les points places, dont ceux en departement ferme
@@ -438,8 +486,11 @@ class DebugView(View):
                 "simulateur_ouvert": simulateur_ouvert,
                 # #407 : rappels reglementaires sous les dates du couvert
                 # (formulaire de gauche), selon les arbres actifs du point.
-                "rappels_dates_couvert": _rappels_dates_couvert(
-                    region_code, zar_zone_id
+                # refs #705 : rien pour un departement ferme a cet appelant.
+                "rappels_dates_couvert": (
+                    {}
+                    if ouverture_imposee and not simulateur_ouvert
+                    else _rappels_dates_couvert(region_code, zar_zone_id)
                 ),
             }
         )
@@ -671,6 +722,35 @@ class MoulinetteView(View):
                     source=usage.source_visite(request),
                 )
             return render(request, "nitrates/simulateur.html", ctx)
+
+        # refs #705 : ouverture par departement appliquee cote serveur. Point
+        # dans un departement ferme (ou hors departement, ou coordonnees
+        # invalides) : message « pas encore ouvert », sans moulinette.
+        if _ouverture_imposee(request, self.geo_appliquee):
+            department_code = departement_du_point(
+                request.GET.get("lng"), request.GET.get("lat")
+            )
+            if not departement_est_ouvert(department_code):
+                region_code, region_label = region_for_department(department_code or "")
+                ctx["departement_ferme"] = {
+                    "department_code": department_code or "",
+                    "region_code": region_code or "",
+                    "region_label": region_label or "",
+                    # Meme regle que afficherMessageFerme (simulator.js).
+                    "lieu": region_label
+                    or (
+                        f"votre département ({department_code})"
+                        if department_code
+                        else "votre secteur"
+                    ),
+                }
+                if self.geo_appliquee and not request.headers.get("HX-Request"):
+                    usage.enregistrer(
+                        request,
+                        MesureUsage.Evenement.VISITE,
+                        source=usage.source_visite(request),
+                    )
+                return render(request, "nitrates/simulateur.html", ctx)
 
         # Avec lat/lng -> moulinette + resultat dans la 2e colonne.
         moulinette = MoulinetteNitrates(form_kwargs={"data": request.GET.dict()})

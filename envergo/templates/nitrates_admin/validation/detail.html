@@ -30,24 +30,26 @@ Page de lecture/validation : pas de mutation htmx globale -> on vide l'overlay
       <div class="vd-flag">
         <p class="vd-flag__title">⚑ Cas spécial à vérifier (signalé au seed)</p>
         {% if branche.note_verif %}<p class="vd-flag__note">{{ branche.note_verif }}</p>{% endif %}
-        <form method="post"
-              action="{% url 'nitrates_admin_validation_edit_meta' pk=branche.pk %}"
-              class="vd-form vd-form--edit">
-          {% csrf_token %}
-          {% include "nitrates_admin/validation/_hidden_filtres.html" %}
-          <label class="vd-edit-label">
-            Note de vérification (éditable — vidée = flag levé)
-            <textarea name="note_verif" rows="2" class="vd-edit-input">{{ branche.note_verif }}</textarea>
-          </label>
-          <label class="vd-flag__check">
-            <input type="checkbox"
-                   name="flag_verif"
-                   value="1"
-                   {% if branche.flag_verif %}checked{% endif %}>
-            Garder le flag « à vérifier »
-          </label>
-          <button type="submit" class="vc-btn">Enregistrer</button>
-        </form>
+        {% if not lecture_seule %}
+          <form method="post"
+                action="{% url 'nitrates_admin_validation_edit_meta' pk=branche.pk %}"
+                class="vd-form vd-form--edit">
+            {% csrf_token %}
+            {% include "nitrates_admin/validation/_hidden_filtres.html" %}
+            <label class="vd-edit-label">
+              Note de vérification (éditable — vidée = flag levé)
+              <textarea name="note_verif" rows="2" class="vd-edit-input">{{ branche.note_verif }}</textarea>
+            </label>
+            <label class="vd-flag__check">
+              <input type="checkbox"
+                     name="flag_verif"
+                     value="1"
+                     {% if branche.flag_verif %}checked{% endif %}>
+              Garder le flag « à vérifier »
+            </label>
+            <button type="submit" class="vc-btn">Enregistrer</button>
+          </form>
+        {% endif %}
       </div>
     {% endif %}
 

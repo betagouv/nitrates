@@ -189,6 +189,10 @@
     ) {
       return null;
     }
+    // refs #705 : departement ferme (message rendu par le serveur) -> pas de
+    // remplacement partiel, la soumission classique affiche la page complete.
+    const fermee = doc.getElementById("form-region-fermee");
+    if (fermee && !fermee.hasAttribute("hidden")) return null;
 
     const resultat = nouveauForm.hasAttribute("data-resultat-affiche");
     const qcEnAttente = !!doc.querySelector("#qc-bloc[data-qc-en-attente]");

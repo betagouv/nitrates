@@ -161,3 +161,103 @@ def test_no_match_returns_empty_queryset(backend):
     """Aucun user en DB => queryset vide (mozilla-django-oidc declenche create_user)."""
     claims = {"sub": "unknown", "email": "noone@example.com"}
     assert backend.filter_users_by_claims(claims).count() == 0
+
+
+# ---------------------------------------------------------------------------
+# Compte revoque ou non staff : connexion refusee, rien d'ecrit (refs #705)
+# ---------------------------------------------------------------------------
+
+
+def _requete_callback():
+    from django.contrib.sessions.backends.db import SessionStore
+    from django.test import RequestFactory
+
+    request = RequestFactory().get(
+        "/oidc/callback/", {"code": "code-test", "state": "state-test"}
+    )
+    request.session = SessionStore()
+    return request
+
+
+def _simuler_proconnect(backend, monkeypatch, settings, claims):
+    """Court-circuite les appels reseau : jeton, verification, userinfo.
+
+    Les routes OIDC ne sont pas montees en test (ProConnect off) : l'URL de
+    callback, seulement reversee pour la requete de jeton, pointe ailleurs.
+    """
+    settings.OIDC_AUTHENTICATION_CALLBACK_URL = "admin:index"
+    monkeypatch.setattr(
+        backend, "get_token", lambda payload: {"id_token": "i", "access_token": "a"}
+    )
+    monkeypatch.setattr(backend, "verify_token", lambda token, **kw: claims)
+    monkeypatch.setattr(backend, "get_userinfo", lambda a, i, p: claims)
+
+
+COMPTES_REFUSES = [
+    pytest.param({"is_staff": False, "is_active": False}, id="revoque"),
+    pytest.param({"is_staff": True, "is_active": False}, id="inactif"),
+    pytest.param({"is_staff": False, "is_active": True}, id="non-staff"),
+]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("etat", COMPTES_REFUSES)
+def test_update_user_refuse_sans_rien_ecrire(backend, etat):
+    user = User.objects.create(email="known@example.com", name="", **etat)
+    claims = {
+        "sub": "pc-sub",
+        "email": "known@example.com",
+        "given_name": "Marie",
+        "usual_name": "Curie",
+    }
+    with pytest.raises(SuspiciousOperation):
+        backend.update_user(user, claims)
+    user.refresh_from_db()
+    assert user.proconnect_sub in (None, "")
+    assert user.name == ""
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("etat", COMPTES_REFUSES)
+@pytest.mark.parametrize("par", ["sub", "email"])
+def test_authenticate_refuse_compte_revoque_ou_non_staff(
+    backend, monkeypatch, settings, etat, par
+):
+    user = User.objects.create(
+        email="known@example.com",
+        name="",
+        proconnect_sub="pc-sub" if par == "sub" else None,
+        **etat,
+    )
+    claims = {
+        "sub": "pc-sub" if par == "sub" else "pc-sub-nouveau",
+        "email": "known@example.com" if par == "email" else "autre@example.com",
+        "given_name": "Marie",
+        "usual_name": "Curie",
+    }
+    _simuler_proconnect(backend, monkeypatch, settings, claims)
+    assert backend.authenticate(_requete_callback(), nonce="n") is None
+    user.refresh_from_db()
+    assert user.name == ""
+    if par == "email":
+        assert user.proconnect_sub in (None, "")
+
+
+@pytest.mark.django_db
+def test_authenticate_staff_actif_toujours_connecte(backend, monkeypatch, settings):
+    user = User.objects.create(
+        email="known@example.com", name="", is_staff=True, is_active=True
+    )
+    claims = {"sub": "pc-sub", "email": "known@example.com"}
+    _simuler_proconnect(backend, monkeypatch, settings, claims)
+    assert backend.authenticate(_requete_callback(), nonce="n") == user
+    user.refresh_from_db()
+    assert user.proconnect_sub == "pc-sub"
+
+
+@pytest.mark.django_db
+def test_get_user_ignore_un_compte_desactive(backend):
+    actif = User.objects.create(email="a@example.com", is_staff=True, is_active=True)
+    inactif = User.objects.create(email="b@example.com", is_active=False)
+    assert backend.get_user(actif.pk) == actif
+    assert backend.get_user(inactif.pk) is None

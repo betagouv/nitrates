@@ -43,7 +43,7 @@
     {% if parent_type_noeud == "catalogue_parametre" %}
       <div class="yaml-tree__form-row">
         <label class="yaml-tree__form-label"
-               title="Expression Python évaluée en sandbox sur le contexte (sous_fertilisant, type_fertilisant, zone_note_5…). Première vraie l'emporte.">
+               title="Expression évaluée sur le contexte de parcours (sous_fertilisant, type_fertilisant, zone_note_5…), limitée aux comparaisons, in / not in, and / or / not, re.match / search / fullmatch avec un motif constant et startswith / endswith. Variable absente = None. Première vraie l'emporte.">
           <span>expression (routage)</span>
           <input type="text"
                  name="expression"

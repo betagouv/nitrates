@@ -266,12 +266,13 @@ def traiter_message(message, base_url: str):
     return None if est_notification else _ok(id_, resultat)
 
 
-def traiter_corps(corps: bytes, base_url: str):
-    """Corps HTTP -> réponse JSON (dict ou liste) ou None (rien à renvoyer)."""
-    try:
-        message = json.loads(corps or b"")
-    except (ValueError, UnicodeDecodeError):
-        return _erreur(None, ERREUR_PARSE, "JSON invalide")
+def erreur_parse() -> dict:
+    return _erreur(None, ERREUR_PARSE, "JSON invalide")
+
+
+def traiter_donnees(message, base_url: str):
+    """Message ou lot JSON-RPC déjà décodé -> réponse JSON (dict ou liste) ou
+    None (rien à renvoyer)."""
     if isinstance(message, list):
         # Lots JSON-RPC (autorises par la revision 2025-03-26 du protocole).
         reponses = [r for r in (traiter_message(m, base_url) for m in message) if r]

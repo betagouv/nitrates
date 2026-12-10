@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.exceptions import PermissionDenied
 
 from envergo.contrib.sites_from_settings import build_site_from_settings
 
@@ -74,6 +75,13 @@ class RequireLoginEverywhere:
     Active si `settings.LOCKDOWN_BEHIND_LOGIN` est truthy. Sinon
     no-op : utile pour les tests et le dev local qui veulent acceder
     librement aux pages.
+
+    Hors chemins exemptes, seul un compte actif ET staff passe (refs #705) :
+      - anonyme : redirige vers la connexion ;
+      - connecte sans droit staff (compte revoque par exemple) : 403. Pas
+        de redirection vers la connexion, la session ProConnect le
+        reconnecterait aussitot et bouclerait (cf.
+        envergo.nitrates.connexion.staff_member_required).
 
     Exempts (servis sans auth) :
       - tout chemin sous /{DJANGO_ADMIN_URL}/ (Django admin a sa
@@ -187,8 +195,13 @@ class RequireLoginEverywhere:
     def __call__(self, request):
         if not getattr(settings, "LOCKDOWN_BEHIND_LOGIN", False):
             return self.get_response(request)
-        if request.user.is_authenticated or self._is_exempt(request.path):
+        if self._is_exempt(request.path):
             return self.get_response(request)
+        user = request.user
+        if user.is_authenticated:
+            if user.is_active and user.is_staff:
+                return self.get_response(request)
+            raise PermissionDenied
         # Directement vers ProConnect, jamais vers le login admin dont l'URL
         # porte le prefixe secret (#577).
         from envergo.nitrates.connexion import rediriger_vers_connexion

@@ -3,6 +3,8 @@
 import pytest
 from django.contrib.gis.geos import MultiPolygon, Polygon
 from django.core.cache import cache
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from envergo.geodata.models import MAP_TYPES, Map, Zone
@@ -93,3 +95,65 @@ def test_zv_geojson_only_returns_zv_type(client, zv_map):
     data = resp.json()
     # Toujours 2 features ZV, jamais la parcelle RPG.
     assert len(data["features"]) == 2
+
+
+# ─── Query string (refs #705) ────────────────────────────────────────────────
+# Les couches ne lisent aucun paramètre : toute query string est redirigée vers
+# l'adresse nue avant cache_page, sans calcul PostGIS.
+
+COUCHES = ["/geojson/zv/", "/geojson/zar/"]
+
+
+def _requetes_de_simplification(contexte):
+    return [
+        q["sql"]
+        for q in contexte.captured_queries
+        if "ST_SimplifyPreserveTopology" in q["sql"]
+    ]
+
+
+@pytest.mark.parametrize("adresse", COUCHES)
+def test_query_string_redirigee_sans_calcul(client, zv_map, adresse):
+    with CaptureQueriesContext(connection) as contexte:
+        resp = client.get(adresse + "?x=1")
+    assert resp.status_code == 301
+    assert resp["Location"] == adresse
+    assert _requetes_de_simplification(contexte) == []
+
+
+@pytest.mark.parametrize("adresse", COUCHES)
+def test_query_strings_differentes_aucun_calcul(client, zv_map, adresse):
+    with CaptureQueriesContext(connection) as contexte:
+        r1 = client.get(adresse, {"a": "1"})
+        r2 = client.get(adresse, {"b": "2"})
+    assert (r1.status_code, r2.status_code) == (301, 301)
+    assert _requetes_de_simplification(contexte) == []
+
+
+@pytest.mark.parametrize("adresse", COUCHES)
+def test_adresse_nue_calcule_et_sert_le_geojson(client, zv_map, adresse):
+    with CaptureQueriesContext(connection) as contexte:
+        resp = client.get(adresse)
+    assert resp.status_code == 200
+    assert resp.json()["type"] == "FeatureCollection"
+    # Garde-fou des tests ci-dessus : le calcul est bien détecté quand il a lieu.
+    assert len(_requetes_de_simplification(contexte)) == 1
+
+
+@pytest.mark.parametrize("adresse", COUCHES)
+def test_query_string_vide_servie_normalement(client, zv_map, adresse):
+    with CaptureQueriesContext(connection) as contexte:
+        resp = client.get(adresse + "?")
+    assert resp.status_code == 200
+    assert resp.json()["type"] == "FeatureCollection"
+    assert len(_requetes_de_simplification(contexte)) == 1
+
+
+def test_redirection_ne_remplit_pas_le_cache(client, zv_map):
+    """La requête avec query string ne laisse rien en cache : l'adresse nue
+    qui suit fait le calcul, puis la suivante est servie par le cache."""
+    assert client.get("/geojson/zv/?v=2").status_code == 301
+    with CaptureQueriesContext(connection) as contexte:
+        assert client.get("/geojson/zv/").status_code == 200
+        assert client.get("/geojson/zv/").status_code == 200
+    assert len(_requetes_de_simplification(contexte)) == 1

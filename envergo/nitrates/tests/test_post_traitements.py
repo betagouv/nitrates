@@ -731,7 +731,7 @@ def test_bloc_absent_ou_valide_sans_erreur():
         ({"id": "pt_a", "si": "sous_culture ==", "ajouter_pc": "pc1"}, "syntaxe"),
         (
             {"id": "pt_a", "si": "().__class__", "ajouter_pc": "pc1"},
-            "attribut '__class__' interdit",
+            "accès à un attribut",
         ),
         ({"id": "pt_a", "si": "True"}, "au moins une action"),
         ({"id": "pt_a", "si": "True", "ajouter_pc": "pc1", "poids": -1}, "`poids`"),

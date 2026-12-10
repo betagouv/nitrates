@@ -938,12 +938,19 @@ class DepartementOuvertureAdmin(admin.ModelAdmin):
     ordering = ("region_label", "ordre_affichage", "code")
     actions = ("ouvrir_selection", "fermer_selection")
 
-    @admin.action(description="Ouvrir le simulateur pour les départements sélectionnés")
+    # Actions réservées aux comptes qui peuvent modifier (refs #705).
+    @admin.action(
+        permissions=["change"],
+        description="Ouvrir le simulateur pour les départements sélectionnés",
+    )
     def ouvrir_selection(self, request, queryset):
         n = queryset.update(est_ouvert=True)
         self.message_user(request, f"{n} département(s) ouvert(s).")
 
-    @admin.action(description="Fermer le simulateur pour les départements sélectionnés")
+    @admin.action(
+        permissions=["change"],
+        description="Fermer le simulateur pour les départements sélectionnés",
+    )
     def fermer_selection(self, request, queryset):
         n = queryset.update(est_ouvert=False)
         self.message_user(request, f"{n} département(s) fermé(s).")
