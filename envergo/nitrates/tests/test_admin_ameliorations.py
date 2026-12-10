@@ -28,7 +28,7 @@ def _arbre(nom, statut, **kw):
 
 def test_entete_cite_les_deux_ministeres(client, staff):
     html = client.get("/admin/").content.decode()
-    assert "Administration · MTE · MASA" in html
+    assert "Administration · MTE · MAASA" in html
     assert "Min. Agriculture" not in html
 
 
