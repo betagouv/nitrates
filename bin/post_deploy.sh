@@ -16,14 +16,15 @@ if [ "$IS_REVIEW_APP" == "True" ]
 then
   python manage.py deploy_environment $APP.$REGION_NAME.scalingo.io
 else
-  # Import idempotent des zones vulnerables nitrates depuis Sandre.
-  # Bloquant : si Sandre est down, le deploy echoue. C'est intentionnel
-  # — on ne tourne pas l'app sans ZV. Pour debloquer ponctuellement,
-  # set SKIP_NITRATES_ZV_IMPORT=1 et lancer l'import en manuel.
+  # Import idempotent des zones vulnerables nitrates (millesime courant,
+  # archive DREAL sur le bucket SIG). Bloquant si le telechargement echoue.
+  # Coupe sur dev, staging et prod (SKIP_NITRATES_ZV_IMPORT=1 dans l'IaC) :
+  # un changement de millesime se joue a la main, avec controle avant
+  # bascule (cf. runbook nitrates-iac, section ZV).
   if [ "$SKIP_NITRATES_ZV_IMPORT" == "1" ]; then
     echo ">>> SKIP_NITRATES_ZV_IMPORT=1, ZV import skipped (manual run required)"
   else
-    echo ">>> Importing nitrates ZV from Sandre"
+    echo ">>> Importing nitrates ZV (current vintage)"
     python manage.py import_nitrates_zv
   fi
 

@@ -100,7 +100,7 @@ test.describe('Nitrates map — fonds, overlays, contrôles', () => {
     await expect(page.locator('.nitrates-commune-courante')).toHaveCount(0);
   });
 
-  test('ZV overlay covers every metropolitan bassin with distinct colors', async ({
+  test('ZV overlay covers every metropolitan bassin in a single color', async ({
     page,
   }) => {
     await page.goto('/');
@@ -155,9 +155,9 @@ test.describe('Nitrates map — fonds, overlays, contrôles', () => {
     expect([...couverts].filter((c) => !METROPOLE.includes(c))).toEqual([]);
     expect(METROPOLE.filter((c) => !couverts.has(c))).toEqual([]);
 
-    // Au moins 6 couleurs : Escaut (FRA) et Sambre (FRB2) partagent celle
-    // d'Artois-Picardie, comme Rhin (FRC) et Meuse (FRB1) celle de Rhin-Meuse.
-    expect((await rendu()).colorCount).toBeGreaterThanOrEqual(6);
+    // #707 : toutes les ZV sont du même orange (migration 0047), le bassin
+    // ne se lit plus que dans l'info-bulle.
+    expect((await rendu()).colorCount).toBe(1);
   });
 
   test('clicking on a parcel fills the debug cartouche', async ({

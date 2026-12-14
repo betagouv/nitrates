@@ -12,6 +12,7 @@ import zipfile
 
 import fiona
 import pytest
+from django.contrib.gis.geos import GEOSGeometry
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from fiona.crs import CRS
@@ -50,8 +51,24 @@ def _write(path, driver, features, fields, layer=None, crs_epsg=2154):
             dst.write({"geometry": _poly(wkt), "properties": props})
 
 
-def build_dossier_2026(root, rhin_meuse_ok=True, loire_bretagne_ok=True):
-    """Construit l'arborescence complète attendue par `BASSINS_2026`."""
+def build_dossier_2026(root, rhin_meuse_ok=True, loire_bretagne_ok=True, cvl=False):
+    """Construit l'arborescence complète attendue par `BASSINS_2026`.
+
+    `cvl=True` ajoute la couche régionale Centre-Val de Loire du millésime
+    2026.2 (`BASSINS_2026_2`)."""
+    if cvl:
+        _write(
+            root
+            / "ZV_CentreValDeLoire_2026/dataset/ZoneVuln_delimitation_2026_R24.shp",
+            "ESRI Shapefile",
+            [
+                # Partie Loire-Bretagne de la région : ne doit PAS finir dans FRH.
+                (_CARRE_1, {"CdEuBassin": "FRG"}),
+                # Partie Seine-Normandie : complète la zone FRH.
+                (_CARRE_3, {"CdEuBassin": "FRH"}),
+            ],
+            {"CdEuBassin": "str"},
+        )
     _write(
         root / "ZV_AdourGaronne_2026/zonevuln_délimitation_EU.gpkg",
         "GPKG",
@@ -149,15 +166,24 @@ def test_import_2026_cree_une_zone_par_bassin(tmp_path):
     assert bassins == sorted(b["bassin"] for b in import_nitrates_zv.BASSINS_2026)
 
 
-def test_import_2026_filtre_where_loire_bretagne(tmp_path):
-    """Seule la feature `FRG_ZV_2026_2` (désignation) doit être retenue."""
+def test_import_2026_loire_bretagne_designation_et_delimitation(tmp_path):
+    """#707 : la ZV Loire-Bretagne est l'union de la désignation (communes
+    classées en totalité) et de la délimitation (sections des communes
+    classées en partie). Les deux features sont disjointes : n'en garder
+    qu'une laissait des communes en ZV « hors ZV »."""
     build_dossier_2026(tmp_path)
     call_command(
         "import_nitrates_zv", "--dossier", str(tmp_path), "--millesime", "2026"
     )
     m = Map.objects.get(name=import_nitrates_zv.MAP_NAME, version="2026")
     frg = m.zones.get(attributes__CdEuBassin="FRG")
-    assert frg.attributes["nb_features_source"] == 1
+    assert frg.attributes["nb_features_source"] == 2
+    assert frg.attributes["fusionne"] is True
+    # Les deux carrés (délimitation = carré 1, désignation = carré 2).
+    for wkt in (_CARRE_1, _CARRE_2):
+        centre = GEOSGeometry(wkt, srid=2154).centroid
+        centre.transform(4326)
+        assert frg.geometry.intersects(centre)
 
 
 def test_import_2026_fusionne_les_mailles_rhone_mediterranee(tmp_path):
@@ -202,6 +228,77 @@ def test_import_2026_bascule_desactive_ancien_millesime(tmp_path, capsys):
     nouvelle = Map.objects.get(name=import_nitrates_zv.MAP_NAME, version="2026")
     assert nouvelle.is_active is True
     assert "ACTIF" in capsys.readouterr().out
+
+
+# ─── Millésime 2026.2 (arrêté modificatif Loire-Bretagne, #707) ────────────
+
+
+def test_import_2026_2_complete_seine_normandie_par_la_couche_cvl(tmp_path):
+    build_dossier_2026(tmp_path, cvl=True)
+    call_command(
+        "import_nitrates_zv", "--dossier", str(tmp_path), "--millesime", "2026.2"
+    )
+    m = Map.objects.get(name=import_nitrates_zv.MAP_NAME, version="2026.2")
+    assert m.is_active is True
+    assert m.zones.count() == 7
+
+    frh = m.zones.get(attributes__CdEuBassin="FRH")
+    # 2 communes de la couche du bassin + la feature FRH de la couche CVL.
+    assert frh.attributes["nb_features_source"] == 3
+    assert "ZV_CentreValDeLoire_2026" in frh.attributes["source_fichier"]
+    centre = GEOSGeometry(_CARRE_3, srid=2154).centroid
+    centre.transform(4326)
+    assert frh.geometry.intersects(centre)
+
+    # La feature Loire-Bretagne de la couche CVL n'est lue nulle part : FRG
+    # vient de la couche du bassin, entière.
+    frg = m.zones.get(attributes__CdEuBassin="FRG")
+    assert frg.attributes["nb_features_source"] == 2
+    assert "CentreValDeLoire" not in frg.attributes["source_fichier"]
+
+
+def test_import_2026_2_refuse_sans_la_couche_cvl(tmp_path):
+    build_dossier_2026(tmp_path, cvl=False)
+    with pytest.raises(CommandError, match="ZV_CentreValDeLoire_2026"):
+        call_command(
+            "import_nitrates_zv", "--dossier", str(tmp_path), "--millesime", "2026.2"
+        )
+    assert not Map.objects.filter(
+        name=import_nitrates_zv.MAP_NAME, version="2026.2"
+    ).exists()
+
+
+def test_import_2026_2_garde_le_2026_pour_le_rollback(tmp_path):
+    build_dossier_2026(tmp_path, cvl=True)
+    call_command(
+        "import_nitrates_zv", "--dossier", str(tmp_path), "--millesime", "2026"
+    )
+    call_command(
+        "import_nitrates_zv", "--dossier", str(tmp_path), "--millesime", "2026.2"
+    )
+    v2026 = Map.objects.get(name=import_nitrates_zv.MAP_NAME, version="2026")
+    v2026_2 = Map.objects.get(name=import_nitrates_zv.MAP_NAME, version="2026.2")
+    assert (v2026.is_active, v2026_2.is_active) == (False, True)
+    assert v2026.zones.count() == 7
+
+
+def test_millesime_par_defaut_telecharge_l_archive_2026_2(tmp_path, monkeypatch):
+    source = tmp_path / "src"
+    build_dossier_2026(source, cvl=True)
+    data = _zip_bytes(source)
+    urls = []
+
+    def fake_urlopen(req):
+        urls.append(req.full_url)
+        return _FakeResponse(data)
+
+    monkeypatch.setattr(import_nitrates_zv, "urlopen", fake_urlopen)
+
+    call_command("import_nitrates_zv")
+
+    assert urls == [import_nitrates_zv.URL_ZV_2026_2]
+    assert urls[0].endswith("/couches_sig_zv_2026.2.zip")
+    assert Map.objects.get(name=import_nitrates_zv.MAP_NAME, version="2026.2").is_active
 
 
 # ─── Idempotence et prune ───────────────────────────────────────────────────

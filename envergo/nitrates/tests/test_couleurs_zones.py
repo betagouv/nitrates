@@ -23,18 +23,12 @@ def nitrates_site(settings):
     return site
 
 
-def test_seed_artois_picardie_meme_couleur():
-    """Escaut (FRA) et Sambre (FRB2) forment un seul bassin à l'écran."""
+def test_toutes_les_zv_en_orange():
+    """#707 : une seule couleur pour toutes les ZV, le bassin reste dans
+    l'info-bulle. Les lignes par bassin restent éditables dans l'admin."""
     c = couleurs_par_cle(MAP_TYPES.zv_nitrates)
-    assert c["FRA"] == c["FRB2"]
-
-
-def test_seed_bassins_voisins_distincts():
-    c = couleurs_par_cle(MAP_TYPES.zv_nitrates)
-    for code in ("FRA", "FRB1-FRC", "FRD", "FRF", "FRG", "FRH"):
-        assert code in c
-    distinctes = {c[k] for k in ("FRA", "FRB1-FRC", "FRD", "FRF", "FRG", "FRH")}
-    assert len(distinctes) == 6
+    for code in ("*", "FRA", "FRB2", "FRB1-FRC", "FRD", "FRF", "FRG", "FRH"):
+        assert c[code] == "#ff6d00", code
 
 
 def test_couleur_hex_validee():

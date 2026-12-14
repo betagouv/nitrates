@@ -13,6 +13,12 @@ hétérogènes (GPKG et Shapefile, schémas d'attributs différents, mailles
 différentes), d'où le registre `BASSINS_2026` ci-dessous qui décrit
 comment lire chacun.
 
+*Millésime 2026.2* (carte #707) : même livraison, après l'arrêté
+modificatif du bassin Loire-Bretagne (couches DREAL Centre-Val de Loire
+mises à jour le 12/11/2026, publiées le 30/11 sur data.gouv). Un millésime
+distinct plutôt qu'un réimport en place : le 2026 reste en base et le
+rollback est une bascule (`millesimes_sig --activer 2026`).
+
 Le produit, lui, ne voit qu'une chose : une Map active de type
 `zv_nitrates` contenant une zone par bassin, chacune portant son code
 bassin DCE. C'est ce code qui détermine le PAR applicable, donc chaque
@@ -20,7 +26,7 @@ zone doit en porter un et un seul.
 
 Usage :
 
-    # Millésime courant (2026) depuis le bucket S3 :
+    # Millésime courant (2026.2) depuis le bucket S3 :
     docker compose run --rm django python manage.py import_nitrates_zv
 
     # Depuis l'archive locale (dev offline) :
@@ -72,9 +78,11 @@ BUCKET = os.environ.get(
     "https://bucket-nitrates.cellar-c2.services.clever-cloud.com/sig",
 ).rstrip("/")
 
-# Archive des livraisons DREAL 2026 (agrégat des 6 bassins), déposée sur le
-# bucket. 39 Mo zippés : trop pour le dépôt git, d'où le bucket.
+# Archives des livraisons DREAL (agrégat des 6 bassins), déposées sur le
+# bucket. ~40 Mo zippés : trop pour le dépôt git, d'où le bucket. Une
+# archive par millésime, jamais écrasée : l'ancienne sert au rollback.
 URL_ZV_2026 = f"{BUCKET}/couches_sig_zv_2026.zip"
+URL_ZV_2026_2 = f"{BUCKET}/couches_sig_zv_2026.2.zip"
 
 # URL officielle Sandre (WFS GetFeature, format shapefile zip), pour les
 # millésimes consolidés. Cf. la page metadata
@@ -102,6 +110,8 @@ NATURAL_KEY_FIELDS = ("inspireid", "CdEuZoneVu")
 #
 # `where` filtre les features à retenir ; `fusionner` indique qu'il faut
 # agréger tous les polygones en une seule zone (mailles communales).
+# `complements` (optionnel) liste d'autres fichiers dont les polygones sont
+# ajoutés à la même zone, chacun avec son propre `where`.
 BASSINS_2026 = [
     {
         "bassin": "FRF",
@@ -125,16 +135,22 @@ BASSINS_2026 = [
         "fusionner": False,
     },
     {
-        # 2 features : « délimitation » (FRG_ZV_2026_1, 1 635 km², un
-        # sous-ensemble) et « désignation » (FRG_ZV_2026_2, 111 584 km²).
-        # C'est la désignation qui fait foi pour le classement en ZV.
+        # 2 features DISJOINTES, toutes deux en ZV (carte #707) :
+        #   - FRG_ZV_2026_2 « désignation » : les communes classées en
+        #     totalité (BD Topo), ~111 500 km² ;
+        #   - FRG_ZV_2026_1 « délimitation » : les sections cadastrales
+        #     retenues dans les communes classées en partie (PCI Express),
+        #     ~1 700 km².
+        # La zone vulnérable est leur union. Jusqu'au millésime 2026.2, seule
+        # la désignation était importée : les communes classées en partie
+        # (Allier, Vienne, Indre-et-Loire...) ressortaient « hors ZV ».
         "bassin": "FRG",
         "nom": "ZV bassin Loire-Bretagne",
         "chemin": (
             "ZV_LoireBretagne_2026/dataset/" "zonevuln2026_delimitation_FRG_RGF93.shp"
         ),
-        "where": ("CdEuZoneVu", "FRG_ZV_2026_2"),
-        "fusionner": False,
+        "where": None,
+        "fusionner": True,
     },
     {
         # Livraison v2 (23/09/2026). La v1 (`zonvulnfus_s_r44`) était un
@@ -181,13 +197,55 @@ BASSINS_2026 = [
     },
 ]
 
-MILLESIME_DEFAUT = "2026"
+# Millésime 2026.2 : arrêté modificatif Loire-Bretagne (carte #707).
+#
+# Loire-Bretagne : la couche du bassin est remplacée dans l'archive par sa
+# version du 12/11/2026 (même chemin, même schéma). Environ 176 km² changent
+# de statut dans chaque sens, surtout en Sologne (41, 18, 45) et autour de
+# Riom (63), et le chevauchement de 26 km² avec Seine-Normandie disparaît.
+#
+# Seine-Normandie : le chevauchement disparaît parce que l'arrêté retire de
+# Loire-Bretagne la commune nouvelle de Neuville-Saint-Denis (28). Notre
+# couche Seine-Normandie, en limites communales antérieures à la fusion,
+# n'en couvre que l'ancienne Rouvray-Saint-Denis : 16 km² basculeraient
+# « hors ZV ». La couche régionale de la DREAL Centre-Val de Loire (source
+# citée dans la carte #707) porte la partie Seine-Normandie de la région
+# avec la commune entière : on l'ajoute à la zone FRH.
+BASSINS_2026_2 = [
+    (
+        {
+            **conf,
+            "complements": [
+                {
+                    "chemin": (
+                        "ZV_CentreValDeLoire_2026/dataset/"
+                        "ZoneVuln_delimitation_2026_R24.shp"
+                    ),
+                    "where": ("CdEuBassin", "FRH"),
+                }
+            ],
+        }
+        if conf["bassin"] == "FRH"
+        else conf
+    )
+    for conf in BASSINS_2026
+]
+
+# Livraisons DREAL connues : millésime -> (archive sur le bucket, registre).
+# Tout autre millésime est lu comme une couche Sandre nationale.
+LIVRAISONS_DREAL = {
+    "2026": (URL_ZV_2026, BASSINS_2026),
+    "2026.2": (URL_ZV_2026_2, BASSINS_2026_2),
+}
+
+MILLESIME_DEFAUT = "2026.2"
 
 
 class Command(BaseCommand):
     help = (
         "Importe les zones vulnérables nitrates dans une Map versionnée. "
-        "Millésime 2026 : livraisons DREAL par bassin. 2021 : couche Sandre."
+        "Millésimes 2026 et 2026.2 : livraisons DREAL par bassin. "
+        "2021 : couche Sandre."
     )
 
     def add_arguments(self, parser):
@@ -224,14 +282,15 @@ class Command(BaseCommand):
         millesime = options["millesime"]
         tmpdir: Path | None = None
         try:
-            if millesime == "2026":
+            if millesime in LIVRAISONS_DREAL:
+                url_defaut, bassins = LIVRAISONS_DREAL[millesime]
                 dossier = options.get("dossier")
                 if dossier is None:
-                    url = options.get("url") or URL_ZV_2026
+                    url = options.get("url") or url_defaut
                     tmpdir, dossier = self._telecharger_archive(url)
                 if not dossier.exists():
                     raise CommandError(f"Dossier introuvable : {dossier}")
-                self._import_2026(dossier, millesime, options)
+                self._import_dreal(dossier, millesime, bassins, options)
             else:
                 shp = options.get("file")
                 if shp is None:
@@ -244,16 +303,21 @@ class Command(BaseCommand):
             if tmpdir is not None and tmpdir.exists():
                 shutil.rmtree(tmpdir, ignore_errors=True)
 
-    # ─── Millésime 2026 : livraisons DREAL par bassin ──────────────────────
+    # ─── Millésimes 2026 : livraisons DREAL par bassin ─────────────────────
 
-    def _import_2026(self, dossier: Path, millesime: str, options) -> None:
+    def _import_dreal(
+        self, dossier: Path, millesime: str, bassins: list, options
+    ) -> None:
         racine = self._resoudre_racine(dossier)
 
         # Contrôle préalable : on vérifie que TOUS les fichiers sont là avant
         # de toucher la base. Un import partiel de la ZV donnerait des trous
         # géographiques silencieux (des points « hors ZV » à tort).
         manquants = [
-            b["chemin"] for b in BASSINS_2026 if not (racine / b["chemin"]).exists()
+            src["chemin"]
+            for b in bassins
+            for src in self._sources(b)
+            if not (racine / src["chemin"]).exists()
         ]
         if manquants:
             raise CommandError(
@@ -270,10 +334,10 @@ class Command(BaseCommand):
                 "map_type": MAP_TYPES.zv_nitrates,
                 "source": "Livraisons DREAL par bassin, agrégées.",
                 "description": (
-                    "Zones vulnérables nitrates métropole, millésime 2026. "
+                    f"Zones vulnérables nitrates métropole, millésime {millesime}. "
                     "Une zone par bassin DCE. Sources : DREAL de bassin."
                 ),
-                "expected_geometries": len(BASSINS_2026),
+                "expected_geometries": len(bassins),
             },
         )
         verb = "Créé" if created else "Réutilisé"
@@ -295,9 +359,8 @@ class Command(BaseCommand):
                 if code and code not in existants:
                     existants[code] = z.id
 
-            for conf in BASSINS_2026:
-                chemin = racine / conf["chemin"]
-                geom, nb_features = self._lire_bassin(chemin, conf)
+            for conf in bassins:
+                geom, nb_features = self._lire_bassin(racine, conf)
 
                 attributes = {
                     # Clé naturelle ET donnée métier : le code bassin DCE
@@ -305,7 +368,9 @@ class Command(BaseCommand):
                     "CdEuBassin": conf["bassin"],
                     "NomZoneVul": conf["nom"],
                     "millesime": millesime,
-                    "source_fichier": conf["chemin"],
+                    "source_fichier": " + ".join(
+                        src["chemin"] for src in self._sources(conf)
+                    ),
                     "nb_features_source": nb_features,
                     "fusionne": conf["fusionner"],
                 }
@@ -349,7 +414,7 @@ class Command(BaseCommand):
                 )
 
         map_obj.imported_geometries = crees + maj
-        map_obj.expected_geometries = len(BASSINS_2026)
+        map_obj.expected_geometries = len(bassins)
         map_obj.save(update_fields=["imported_geometries", "expected_geometries"])
 
         self.stdout.write(
@@ -371,44 +436,24 @@ class Command(BaseCommand):
             return candidats[0]
         return dossier
 
-    def _lire_bassin(self, chemin: Path, conf: dict):
-        """Lit une couche DREAL et retourne (MultiPolygon WGS84, nb_features).
+    @staticmethod
+    def _sources(conf: dict) -> list[dict]:
+        """Fichiers à lire pour un bassin : le principal puis les compléments."""
+        return [
+            {"chemin": conf["chemin"], "where": conf["where"]},
+            *conf.get("complements", []),
+        ]
 
-        Fusionne les polygones quand la livraison est en maille communale."""
-        ds = DataSource(str(chemin))
-        layer = ds[0]
+    def _lire_bassin(self, racine: Path, conf: dict):
+        """Lit les couches DREAL d'un bassin et retourne
+        (MultiPolygon WGS84, nb_features).
 
+        Fusionne les polygones dès qu'il y en a plusieurs : maille
+        communale, désignation + délimitation, fichier complémentaire."""
         geoms = []
-        nb = 0
-        vides = 0
-        for feature in layer:
-            if conf["where"]:
-                champ, attendu = conf["where"]
-                if str(feature.get(champ)) != attendu:
-                    continue
-            # Certaines livraisons portent des features sans géométrie
-            # (constaté côté Rhône-Méditerranée). On les saute plutôt que
-            # de planter : ce sont des lignes de table sans contour.
-            try:
-                geom = self._to_geos(feature)
-            except GDALException:
-                vides += 1
-                continue
-            nb += 1
-            geoms.append(geom)
-
-        if vides:
-            self.stdout.write(
-                self.style.WARNING(
-                    f"  {chemin.name} : {vides} feature(s) sans géométrie ignorée(s)."
-                )
-            )
-
-        if not geoms:
-            raise CommandError(
-                f"Aucune feature retenue dans {chemin.name} "
-                f"(filtre : {conf['where']})."
-            )
+        for src in self._sources(conf):
+            geoms.extend(self._lire_fichier(racine / src["chemin"], src["where"]))
+        nb = len(geoms)
 
         if len(geoms) == 1:
             fusion = geoms[0]
@@ -430,6 +475,43 @@ class Command(BaseCommand):
         if fusion.geom_type == "Polygon":
             fusion = MultiPolygon(fusion, srid=fusion.srid)
         return fusion, nb
+
+    def _lire_fichier(self, chemin: Path, where) -> list:
+        """Polygones GEOS WGS84 d'un fichier, filtrés par `where`."""
+        ds = DataSource(str(chemin))
+        layer = ds[0]
+
+        geoms = []
+        vides = 0
+        for feature in layer:
+            if where:
+                champ, attendu = where
+                if str(feature.get(champ)) != attendu:
+                    continue
+            # Certaines livraisons portent des features sans géométrie
+            # (constaté côté Rhône-Méditerranée). On les saute plutôt que
+            # de planter : ce sont des lignes de table sans contour.
+            try:
+                geom = self._to_geos(feature)
+            except GDALException:
+                vides += 1
+                continue
+            geoms.append(geom)
+
+        if vides:
+            self.stdout.write(
+                self.style.WARNING(
+                    f"  {chemin.name} : {vides} feature(s) sans géométrie ignorée(s)."
+                )
+            )
+
+        if not geoms:
+            # Un fichier sans aucune feature retenue laisserait un trou
+            # silencieux dans la ZV (des points « hors ZV » à tort).
+            raise CommandError(
+                f"Aucune feature retenue dans {chemin.name} (filtre : {where})."
+            )
+        return geoms
 
     @staticmethod
     def _reparer(geom):

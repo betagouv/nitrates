@@ -42,14 +42,25 @@ docker compose run --rm django python manage.py import_nitrates_departments \
 
 ### 2. ZV — Zones Vulnérables nitrates (France métropole)
 
-Source : [Sandre](https://www.sandre.eaufrance.fr/atlas/srv/fre/catalog.search#/metadata/8ddc0f01-6708-4b23-a79a-e9bac3beeee6) (Licence Etalab).
+Source : livraisons des DREAL de bassin (le Sandre n'a pas encore consolidé
+le millésime 2026), agrégées dans une archive sur le bucket Cellar de
+l'environnement (`NITRATES_SIG_BUCKET_URL`, `sig/couches_sig_zv_<millésime>.zip`).
+Le registre des fichiers lus est `BASSINS_2026` / `BASSINS_2026_2` dans
+la commande.
 
 ```bash
+# Millésime courant (2026.2 : arrêté modificatif Loire-Bretagne, carte #707)
+docker compose run --rm django python manage.py import_nitrates_zv
+
+# Depuis l'archive décompressée en local
 docker compose run --rm django python manage.py import_nitrates_zv \
-  --file /chemin/vers/ZoneVuln_delimitation_FXX.shp
+  --dossier "/chemin/vers/couches SIG ZV 2026"
 ```
 
-8 features (1 par bassin hydrographique), ~56 MB. Import en moins d'une minute.
+7 zones (1 par bassin, Rhin-Meuse d'un bloc). Import en 1 à 2 minutes
+(fusion des mailles communales par PostGIS). Chaque millésime est une Map
+distincte : l'ancien reste en base, rollback avec
+`manage.py millesimes_sig --couche "ZV nitrates — national" --activer 2026`.
 
 ### 3. RPG — Registre Parcellaire Graphique (parcelles PAC)
 
