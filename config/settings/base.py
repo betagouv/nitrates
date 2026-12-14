@@ -699,8 +699,14 @@ NITRATES_NOTIF_HEBDO_EMAIL = env.bool(
 NITRATES_NOTIF_HEBDO_TCHAP = env.bool(
     "DJANGO_NITRATES_NOTIF_HEBDO_TCHAP", default=False
 )
+# Tchap : ne poster que les avis avec un commentaire (salon d'equipe, pas de
+# spam), les notes seules restent dans le mail et le rapport hebdo.
+NITRATES_NOTIF_AVIS_TCHAP_COMMENTES_SEULEMENT = env.bool(
+    "DJANGO_NITRATES_NOTIF_AVIS_TCHAP_COMMENTES_SEULEMENT", default=False
+)
 # Plafond d'avis notifies par heure, contre un remplissage en masse du
 # formulaire. Au dela on ne notifie plus, le rapport hebdo les reprend.
+# Compteur dans le cache, donc par process avec LocMemCache (x workers).
 NITRATES_NOTIF_AVIS_MAX_PAR_HEURE = env.int(
     "DJANGO_NITRATES_NOTIF_AVIS_MAX_PAR_HEURE", default=30
 )
@@ -719,7 +725,9 @@ NITRATES_NOTIF_EMAIL_EXPEDITEUR = env(
     default="Nitrabot <bot-nitrates@beta.gouv.fr>",  # expediteur verifie sur Brevo
 )
 # Tchap : bot a nous (compte Tchap ordinaire), qui poste dans le salon par
-# l'API Matrix. Sans jeton ou sans salon, rien ne part.
+# l'API Matrix. Sans jeton ou sans salon, rien ne part. Salon des notifs
+# fonctionnelles (avis), en prod celui de l'equipe ; les notifs techniques
+# iront plus tard dans un autre salon.
 NITRATES_TCHAP_HOMESERVER = env(
     "DJANGO_NITRATES_TCHAP_HOMESERVER",
     default="https://matrix.agent.dinum.tchap.gouv.fr",

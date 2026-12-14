@@ -33,6 +33,7 @@ def config_notif(settings, monkeypatch):
     settings.NITRATES_NOTIF_AVIS_TCHAP = False
     settings.NITRATES_NOTIF_HEBDO_EMAIL = False
     settings.NITRATES_NOTIF_HEBDO_TCHAP = False
+    settings.NITRATES_NOTIF_AVIS_TCHAP_COMMENTES_SEULEMENT = False
     settings.ENV_NAME = "prod"
     # envoi synchrone dans les tests
     monkeypatch.setattr(notifications, "lancer", lambda f, *a: f(*a))
@@ -114,6 +115,33 @@ def test_avis_sur_tchap(client, settings, tchap, django_capture_on_commit_callba
     assert "&lt;b&gt;vraiment&lt;/b&gt;" in corps["formatted_body"]
     assert "<b>vraiment</b>" not in corps["formatted_body"]
     assert "alpha@test.fr" not in json.dumps(corps)
+
+
+def test_retry_tchap_meme_txnid(settings, tchap):
+    ok = mock.Mock(status_code=200)
+    ok.raise_for_status.return_value = None
+    tchap.side_effect = [notifications.requests.Timeout("lent"), ok]
+    assert notifications.envoyer_tchap("a", "a") is True
+    urls = [c.args[0] for c in tchap.call_args_list]
+    # meme txnId : Matrix ne reposte pas, pas de doublon
+    assert len(urls) == 2 and urls[0] == urls[1]
+
+
+def test_tchap_commentes_seulement(
+    client, settings, tchap, django_capture_on_commit_callbacks
+):
+    settings.NITRATES_NOTIF_AVIS_EMAIL = True
+    settings.NITRATES_NOTIF_AVIS_TCHAP = True
+    settings.NITRATES_NOTIF_AVIS_TCHAP_COMMENTES_SEULEMENT = True
+    with django_capture_on_commit_callbacks(execute=True):
+        _post(client, {"type": "feedback", "note": 5})
+    # note seule : le mail oui, le salon non
+    assert len(mail.outbox) == 1
+    tchap.assert_not_called()
+    with django_capture_on_commit_callbacks(execute=True):
+        _post(client, {"type": "feedback", "note": 2, "commentaire": "Pas clair"})
+    assert len(mail.outbox) == 2
+    tchap.assert_called_once()
 
 
 def test_txnid_unique_par_message(settings, tchap):
@@ -277,6 +305,18 @@ def test_commande_envoie_selon_flags(settings, tchap):
     assert "email ok, tchap ok" in out.getvalue()
     assert len(mail.outbox) == 1
     tchap.assert_called_once()
+
+
+def test_rapport_tchap_plus_court_que_le_mail(settings, tchap):
+    settings.NITRATES_NOTIF_HEBDO_EMAIL = True
+    settings.NITRATES_NOTIF_HEBDO_TCHAP = True
+    for i in range(15):
+        _avis(datetime(2026, 12, 8, 10, i), note=3, commentaire=f"avis {i}")
+    call_command("rapport_avis_hebdo", "--semaine", "2026-12-07", stdout=StringIO())
+    assert "avis 14" in mail.outbox[0].body
+    corps = tchap.call_args.kwargs["json"]["body"]
+    assert "avis 9" in corps and "avis 10" not in corps
+    assert "... et 5 autres" in corps
 
 
 def test_commande_flags_coupes(tchap):

@@ -79,7 +79,8 @@ def envoyer_tchap(texte, texte_html):
     """Poste un message (m.notice, pas de mention) dans le salon Tchap.
 
     PUT /rooms/{salon}/send/m.room.message/{txnId} : le txnId est unique par
-    message, un txnId deja vu par le serveur n'est pas reposte.
+    message, un txnId deja vu par le serveur n'est pas reposte. D'ou la 2e
+    tentative sur un timeout, avec le meme txnId : pas de doublon possible.
     """
     jeton = settings.NITRATES_TCHAP_JETON
     salon = settings.NITRATES_TCHAP_SALON
@@ -90,17 +91,21 @@ def envoyer_tchap(texte, texte_html):
         f"{settings.NITRATES_TCHAP_HOMESERVER.rstrip('/')}/_matrix/client/v3/rooms/"
         f"{quote(salon, safe='')}/send/m.room.message/{uuid.uuid4().hex}"
     )
-    reponse = requests.put(
-        url,
-        json={
-            "msgtype": "m.notice",
-            "body": texte,
-            "format": "org.matrix.custom.html",
-            "formatted_body": texte_html,
-        },
-        headers={"Authorization": f"Bearer {jeton}"},
-        timeout=DELAI_HTTP,
-    )
+    corps = {
+        "msgtype": "m.notice",
+        "body": texte,
+        "format": "org.matrix.custom.html",
+        "formatted_body": texte_html,
+    }
+    entetes = {"Authorization": f"Bearer {jeton}"}
+    for tentative in (1, 2):
+        try:
+            reponse = requests.put(url, json=corps, headers=entetes, timeout=DELAI_HTTP)
+            break
+        except (requests.Timeout, requests.ConnectionError):
+            # vu le 14/12 : un 1er envoi a 10 s, le suivant passe en 0,3 s
+            if tentative == 2:
+                raise
     reponse.raise_for_status()
     return True
 
@@ -186,6 +191,9 @@ def notifier_avis(retour):
     """Programme la notification d'un avis apres le commit de sa ligne."""
     email = settings.NITRATES_NOTIF_AVIS_EMAIL
     tchap = settings.NITRATES_NOTIF_AVIS_TCHAP
+    if settings.NITRATES_NOTIF_AVIS_TCHAP_COMMENTES_SEULEMENT:
+        # salon d'equipe : une note seule attend le rapport hebdo
+        tchap = tchap and bool((retour.commentaire or "").strip())
     if not (email or tchap) or not avis_a_notifier(retour):
         return
     if not sous_le_plafond():
@@ -200,6 +208,8 @@ def notifier_avis(retour):
 # --- Rapport hebdo ----------------------------------------------------------
 
 COMMENTAIRES_DANS_RAPPORT = 30
+# Tchap : message plus court dans le salon, le mail garde la liste complete
+COMMENTAIRES_DANS_RAPPORT_TCHAP = 10
 LONGUEUR_COMMENTAIRE_RAPPORT = 400
 
 
@@ -279,7 +289,7 @@ def _moyenne(stats):
     return f"{stats['moyenne']:.2f}/5".replace(".", ",")
 
 
-def message_hebdo(r):
+def message_hebdo(r, max_commentaires=COMMENTAIRES_DANS_RAPPORT):
     """(sujet, texte, html) du rapport hebdo."""
     du = f"{r['debut']:%d/%m}"
     au = f"{r['fin'] - timedelta(days=1):%d/%m/%Y}"
@@ -299,7 +309,7 @@ def message_hebdo(r):
         f"{nom} : {nb} notes, {_moyenne({'moyenne': moy})}"
         for nom, nb, moy in r["regions"]
     ]
-    commentaires = r["commentaires"][:COMMENTAIRES_DANS_RAPPORT]
+    commentaires = r["commentaires"][:max_commentaires]
     reste = len(r["commentaires"]) - len(commentaires)
 
     def ligne_commentaire(note, region, texte):
@@ -350,10 +360,11 @@ def message_hebdo(r):
 
 def envoyer_hebdo(rapport, email, tchap):
     """Envoie le rapport sur les canaux demandes. Renvoie {canal: bool}."""
-    sujet, texte, texte_html = message_hebdo(rapport)
     resultats = {}
     if email:
+        sujet, texte, _ = message_hebdo(rapport)
         resultats["email"] = _essayer("email", envoyer_email, sujet, texte)
     if tchap:
+        _, texte, texte_html = message_hebdo(rapport, COMMENTAIRES_DANS_RAPPORT_TCHAP)
         resultats["tchap"] = _essayer("tchap", envoyer_tchap, texte, texte_html)
     return resultats
