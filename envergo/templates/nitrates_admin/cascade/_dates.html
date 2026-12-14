@@ -1,0 +1,82 @@
+{% comment %}
+Dates lues par les calendriers (#727) : une valeur choisie ici vaut pour
+toutes les feuilles qui lisent cette date. Champ vide : la date par defaut de
+chaque feuille, celle que montre le simulateur. Le curseur parcourt l'annee
+agricole (juillet a juin), comme les calendriers.
+
+Hors du formulaire, rattache par l'attribut form : une date part seule
+(evenement cascade-date, pose par la page apres la frappe ou le curseur) et
+ne renvoie que les calendriers (maj=dates), sans remplacer ce panneau. Les
+filtres l'envoient avec le reste. La zone colle en haut de l'ecran pour
+regler une date en regardant les calendriers.
+{% endcomment %}
+<div id="cascade-dates-zone"
+     class="cascade-dates-zone{% if vue == 'calendrier' and dates_panneau %} cascade-dates-zone--collante{% endif %}"
+     {% if oob %}hx-swap-oob="true"{% endif %}>
+  {% if vue == "calendrier" and dates_panneau %}
+    <fieldset class="cascade-dates">
+      <legend>Dates lues par les calendriers</legend>
+      <p class="cascade-dates__aide">
+        {{ nb_feuilles_datees }} feuille{{ nb_feuilles_datees|pluralize }}
+        dépend{{ nb_feuilles_datees|pluralize:"ent" }} d'une date saisie dans le simulateur.
+        Faites glisser un curseur ou tapez une date (jj/mm) : tous les calendriers qui la lisent suivent.
+        Champ vide : la date par défaut de chaque feuille, celle du simulateur.
+      </p>
+      {% include "nitrates_admin/cascade/_dates_erreur.html" with oob=False %}
+      <div class="cascade-dates__liste">
+        {% for d in dates_panneau %}
+          <div class="cascade-date">
+            <label for="{{ d.id }}">{{ d.libelle }}</label>
+            <div class="cascade-date__reglage">
+              <input type="text"
+                     id="{{ d.id }}"
+                     name="{{ d.nom }}"
+                     form="cascade-form"
+                     value="{{ d.valeur }}"
+                     placeholder="{{ d.placeholder }}"
+                     inputmode="numeric"
+                     maxlength="5"
+                     size="5"
+                     autocomplete="off"
+                     aria-describedby="{{ d.id }}-aide"
+                     class="cascade-date__saisie{% if d.valeur %} is-choisi{% endif %}"
+                     data-envoyee="{{ d.valeur }}"
+                     hx-get="{% url 'nitrates_admin_cascade_index' %}"
+                     hx-trigger="cascade-date"
+                     hx-include="#cascade-form"
+                     hx-vals='{"maj": "dates"}'
+                     hx-swap="none"
+                     hx-sync="#cascade-form:queue last"
+                     hx-indicator="#cascade-indicateur">
+              <input type="range"
+                     id="{{ d.id }}-curseur"
+                     min="0"
+                     max="364"
+                     step="1"
+                     value="{{ d.jour }}"
+                     class="cascade-date__curseur"
+                     data-cascade-date="{{ d.id }}"
+                     data-jour-defaut="{{ d.jour_defaut }}"
+                     aria-label="{{ d.libelle }} (curseur sur l'année agricole)"
+                     aria-valuetext="{% if d.valeur %}{{ d.valeur }}{% else %}{{ d.placeholder }}{% endif %}">
+            </div>
+            {% include "nitrates_admin/cascade/_date_etat.html" with oob=False %}
+          </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+  {% elif vue == "arbre" and nb_feuilles_datees %}
+    <p class="cascade-dates__renvoi">
+      {{ nb_feuilles_datees }} feuille{{ nb_feuilles_datees|pluralize }}
+      dépend{{ nb_feuilles_datees|pluralize:"ent" }} d'une date saisie dans le simulateur (semis, fin du couvert…) :
+      en vue Calendrier, ces dates se règlent pour toutes les feuilles à la fois.
+    </p>
+  {% endif %}
+  {% comment %}Dates choisies pour des feuilles qui ne sont plus affichees : gardees pour le retour a la selection.{% endcomment %}
+  {% for nom, valeur in dates_cachees %}
+    <input type="hidden"
+           name="{{ nom }}"
+           value="{{ valeur }}"
+           form="cascade-form">
+  {% endfor %}
+</div>

@@ -1,0 +1,915 @@
+{% extends "nitrates_admin/base.html" %}
+
+{% load static nitrates_tags onglet_tags %}
+
+{% block title %}Vue cascade{% endblock %}
+
+{% block onglet %}
+  {% onglet_meta icone="🔎" %}
+{% endblock %}
+
+{% block extra_css %}
+  <link href="{% static_v 'nitrates_admin/yaml_tree.css' %}" rel="stylesheet">
+  <link href="{% static_v 'nitrates/calendrier.css' %}" rel="stylesheet">
+  <style>
+    .cascade__entete {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.5rem 1.5rem;
+    }
+
+    .cascade__entete h1 {
+      margin: 0 0 0.25rem;
+    }
+
+    .cascade__intro {
+      margin: 0;
+      color: #555;
+      max-width: 75ch;
+    }
+
+    /* Bascule Arbre / Calendrier : groupe de boutons radio. */
+    .cascade-bascule {
+      display: inline-flex;
+      margin: 0;
+      padding: 0;
+      border: 1px solid #1f4789;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .cascade-bascule legend {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    .cascade-bascule input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .cascade-bascule label {
+      padding: 0.35rem 0.9rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #1f4789;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .cascade-bascule input:checked+label {
+      color: #fff;
+      background: #1f4789;
+    }
+
+    .cascade-bascule input:focus-visible+label {
+      outline: 2px solid #1f4789;
+      outline-offset: -4px;
+    }
+
+    .cascade-filtres {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 0.75rem 1.5rem;
+      margin: 1rem 0 0.5rem;
+    }
+
+    .cascade-filtres fieldset {
+      margin: 0;
+      padding: 0.6rem 0.9rem 0.8rem;
+      border: 1px solid #d5d9e2;
+      border-radius: 6px;
+    }
+
+    .cascade-filtres legend {
+      padding: 0 0.3rem;
+      font-weight: 700;
+    }
+
+    .cascade-champ {
+      display: grid;
+      grid-template-columns: 11rem 1fr;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.4rem;
+    }
+
+    .cascade-champ label {
+      font-size: 0.88rem;
+    }
+
+    .cascade-champ select {
+      width: 100%;
+      min-width: 0;
+      padding: 0.25rem 0.3rem;
+      font: inherit;
+      font-size: 0.88rem;
+    }
+
+    .cascade-champ select.is-choisi {
+      outline: 2px solid #1f4789;
+    }
+
+    .cascade-arbres {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 1.25rem;
+      margin: 0.25rem 0 1rem;
+      font-size: 0.9rem;
+    }
+
+    .cascade-arbres details {
+      position: relative;
+    }
+
+    .cascade-arbres summary {
+      cursor: pointer;
+      color: #1f4789;
+      text-decoration: underline;
+    }
+
+    .cascade-brouillons {
+      position: absolute;
+      z-index: 40;
+      top: calc(100% + 0.3rem);
+      left: 0;
+      min-width: 26rem;
+      max-height: 60vh;
+      overflow: auto;
+      margin: 0;
+      padding: 0.6rem 0.9rem;
+      list-style: none;
+      background: #fff;
+      border: 1px solid #cfd6e4;
+      border-radius: 4px;
+      box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+    }
+
+    .cascade-brouillons li {
+      margin: 0.2rem 0;
+    }
+
+    .cascade-brouillons small {
+      color: #666;
+    }
+
+    .cascade-resume {
+      margin: 0 0 0.75rem;
+      padding: 0.5rem 0.8rem;
+      background: #f3f5fa;
+      border-left: 3px solid #1f4789;
+      font-size: 0.92rem;
+    }
+
+    .cascade-panneau {
+      margin: 0 0 0.6rem;
+      border: 1px solid #d5d9e2;
+      border-radius: 6px;
+      background: #fff;
+    }
+
+    .cascade-panneau--brouillon {
+      border-style: dashed;
+      border-color: #b07c00;
+    }
+
+    .cascade-panneau--vide>summary {
+      color: #777;
+    }
+
+    .cascade-panneau>summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.3rem 0.75rem;
+      padding: 0.55rem 0.9rem;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .cascade-panneau>summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .cascade-panneau>summary::before {
+      content: "▸";
+      color: #888;
+    }
+
+    .cascade-panneau[open]>summary::before {
+      content: "▾";
+    }
+
+    .cascade-panneau__nom {
+      font-weight: 700;
+    }
+
+    .cascade-panneau__corps {
+      padding: 0.25rem 1rem 0.9rem;
+      border-top: 1px solid #eceef3;
+    }
+
+    .cascade-badge {
+      display: inline-block;
+      padding: 0.05rem 0.45rem;
+      border-radius: 3px;
+      background: #eef2fb;
+      color: #1f4789;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .cascade-badge--brouillon {
+      background: #fff4d6;
+      color: #7a5600;
+    }
+
+    .cascade-badge--actif {
+      background: #e0f2f1;
+      color: #004d40;
+    }
+
+    .cascade-compte {
+      margin-left: auto;
+      font-size: 0.85rem;
+      color: #444;
+    }
+
+    .cascade-hors {
+      margin: 0.5rem 0 0;
+      font-size: 0.85rem;
+      color: #555;
+    }
+
+    .cascade-atteint {
+      display: inline-block;
+      margin: 0.1rem 0 0.1rem 1.4rem;
+      padding: 0 0.4rem;
+      border: 1px dashed #9aa5bd;
+      border-radius: 3px;
+      color: #3d4a66;
+      font-size: 0.76rem;
+      cursor: help;
+    }
+
+    .cascade-valeurs {
+      margin-left: 0.4rem;
+      font-size: 0.8rem;
+      color: #555;
+    }
+
+    .cascade-reprise {
+      margin: 0.15rem 0 0 1.4rem;
+      font-size: 0.8rem;
+      color: #555;
+    }
+
+    .cascade-liens {
+      display: inline-flex;
+      gap: 0.6rem;
+      margin-left: 0.4rem;
+      font-size: 0.8rem;
+    }
+
+    .cascade-vide {
+      margin-left: 1.4rem;
+      font-size: 0.82rem;
+      color: #666;
+    }
+
+    /* Vue calendrier : une ligne par feuille, calendrier du simulateur en
+       version compacte. */
+    .cascade-cal {
+      list-style: none;
+      margin: 0.5rem 0 0;
+      padding: 0;
+    }
+
+    .cascade-cal>li {
+      display: grid;
+      grid-template-columns: minmax(16rem, 34%) 1fr;
+      gap: 0.4rem 1.25rem;
+      align-items: center;
+      padding: 0.45rem 0;
+      border-bottom: 1px solid #eceef3;
+    }
+
+    .cascade-cal__chemin {
+      font-size: 0.86rem;
+    }
+
+    .cascade-cal__chemin p {
+      margin: 0 0 0.2rem;
+    }
+
+    .cascade-cal__etapes {
+      color: #333;
+    }
+
+    .cascade-cal__etapes span+span::before {
+      content: " › ";
+      color: #999;
+    }
+
+    .cascade-cal__meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.25rem 0.5rem;
+      font-size: 0.8rem;
+    }
+
+    .cascade-cal .calendrier-epandage {
+      margin: 0;
+    }
+
+    /* Titre, legende et point « aujourd'hui » : inutiles ligne a ligne. */
+    .cascade-cal .calendrier-epandage__label,
+    .cascade-cal .calendrier-epandage__legende,
+    .cascade-cal .calendrier-epandage__today {
+      display: none;
+    }
+
+    .cascade-cal .calendrier-epandage__period {
+      height: 14px;
+      margin-top: 2px;
+    }
+
+    /* Second rang : les dates saisies (« semis 15/08 »), en italique. */
+    .cascade-cal .cascade-cal__barre--2rangs .calendrier-epandage__period {
+      height: 27px;
+    }
+
+    .cascade-cal .calendrier-epandage__period-date {
+      font-size: 10px;
+      line-height: 12px;
+    }
+
+    /* Dates lues (« semis 15/08 ») : la couleur de calendrier.css, reprise ici
+       pour que le theme sombre l'eclaircisse (trait compris, currentcolor). */
+    .cascade-cal .calendrier-epandage__period-date--phenologique {
+      color: #161616;
+    }
+
+    /* Traits des bornes : ceux du simulateur montent de 8 + 46 px (marge et
+       barre pleine taille). Ici la marge fait 2 px et la barre 24 px : sans
+       ces hauteurs, les traits depassaient au-dessus de la barre, dans la
+       ligne des mois. */
+    .cascade-cal .calendrier-epandage .calendrier-epandage__period .calendrier-epandage__period-date::before {
+      height: 26px;
+    }
+
+    .cascade-cal .calendrier-epandage .calendrier-epandage__period .calendrier-epandage__period-date--row2 {
+      top: 13px;
+    }
+
+    .cascade-cal .calendrier-epandage .calendrier-epandage__period .calendrier-epandage__period-date--row2::before {
+      height: 39px;
+    }
+
+    .cascade-cal .calendrier-epandage__months {
+      margin-bottom: 2px;
+      font-size: 10px;
+    }
+
+    .cascade-cal .calendrier-epandage__bar {
+      height: 24px;
+      border-radius: 5px;
+    }
+
+    /* « Calcule avec : semis 15/08 » sous un calendrier a dates. */
+    .cascade-dates-lues {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.1rem 0.7rem;
+      margin: 0.15rem 0 0;
+      font-size: 0.75rem;
+      color: #555;
+    }
+
+    .cascade-dates-lues__titre {
+      color: #777;
+    }
+
+    .cascade-date-lue--choisie {
+      color: #1f4789;
+      font-weight: 700;
+    }
+
+    .cascade-date-lue--hors_bornes {
+      color: #8a4b00;
+    }
+
+    /* Volet « Avance » : questions complementaires et zonages. */
+    .cascade-avance {
+      margin: 0 0 0.75rem;
+      border: 1px solid #d5d9e2;
+      border-radius: 6px;
+    }
+
+    .cascade-avance>summary {
+      padding: 0.45rem 0.9rem;
+      cursor: pointer;
+      color: #1f4789;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .cascade-avance__compte {
+      color: #555;
+      font-weight: 400;
+    }
+
+    .cascade-avance__corps {
+      padding: 0 0.9rem 0.8rem;
+    }
+
+    .cascade-avance__aide {
+      margin: 0 0 0.5rem;
+      font-size: 0.85rem;
+      color: #555;
+    }
+
+    .cascade-avance fieldset {
+      margin: 0 0 0.6rem;
+      padding: 0.4rem 0.9rem 0.7rem;
+      border: 1px solid #e3e6ee;
+      border-radius: 6px;
+    }
+
+    .cascade-avance legend {
+      padding: 0 0.3rem;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .cascade-avance__grille {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 0.6rem 1.5rem;
+    }
+
+    /* Une question : libelle (2 lignes au plus, texte entier au survol),
+       arbres qui la posent, puis la liste des reponses. */
+    .cascade-qc {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 0.2rem;
+      font-size: 0.86rem;
+    }
+
+    .cascade-qc label {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cascade-qc__texte {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .cascade-qc small {
+      font-size: 0.75rem;
+      color: #666;
+    }
+
+    .cascade-qc select {
+      width: 100%;
+      min-width: 0;
+      padding: 0.2rem 0.3rem;
+      font: inherit;
+    }
+
+    .cascade-qc select.is-choisi {
+      outline: 2px solid #1f4789;
+    }
+
+    .cascade-qc--absente label {
+      color: #888;
+    }
+
+    /* Dates lues par les calendriers : une valeur pour toutes les feuilles. */
+    /* Zone des dates : colle en haut de l'ecran, pour regler une date en
+       regardant les calendriers plus bas. Fond plein sous la legende. */
+    .cascade-dates-zone--collante {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      margin: 0 0 0.75rem;
+      padding-top: 0.25rem;
+      background: #fff;
+    }
+
+    .cascade-dates {
+      margin: 0;
+      box-shadow: 0 4px 10px rgb(0 0 0 / 12%);
+      padding: 0.5rem 0.9rem 0.8rem;
+      border: 1px solid #1f4789;
+      border-radius: 6px;
+      background: #f6f8fd;
+    }
+
+    .cascade-dates legend {
+      padding: 0 0.3rem;
+      color: #1f4789;
+      font-weight: 700;
+    }
+
+    .cascade-dates__aide {
+      margin: 0 0 0.4rem;
+      font-size: 0.85rem;
+      color: #444;
+    }
+
+    .cascade-dates__erreur {
+      margin: 0 0 0.4rem;
+      font-size: 0.85rem;
+      color: #ce0500;
+    }
+
+    .cascade-dates__liste {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 0.5rem 1.5rem;
+    }
+
+    .cascade-date label {
+      display: block;
+      margin-bottom: 0.3rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .cascade-date__reglage {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .cascade-date__saisie {
+      width: 4.4rem;
+      padding: 0.2rem 0.3rem;
+      font: inherit;
+      text-align: center;
+      background: #fff;
+      border: 1px solid #929292;
+      border-radius: 3px;
+    }
+
+    .cascade-date__saisie.is-choisi {
+      font-weight: 700;
+      outline: 2px solid #1f4789;
+    }
+
+    .cascade-date__curseur {
+      flex: 1;
+      min-width: 8rem;
+      accent-color: #1f4789;
+    }
+
+    .cascade-date__defaut {
+      padding: 0.1rem 0.5rem;
+      font: inherit;
+      font-size: 0.8rem;
+      color: #1f4789;
+      background: none;
+      border: 1px solid #1f4789;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .cascade-date__etat {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.2rem 0.6rem;
+      margin-top: 0.2rem;
+    }
+
+    .cascade-date__aide {
+      font-size: 0.78rem;
+      color: #666;
+    }
+
+    /* Requete en cours : pastille discrete apres 250 ms, volets des arbres
+       estompes pendant le calcul d'une nouvelle selection (pas pendant le
+       reglage d'une date, pour ne pas clignoter). */
+    .cascade-indicateur {
+      position: fixed;
+      right: 1rem;
+      bottom: 1rem;
+      z-index: 50;
+      margin: 0;
+      padding: 0.3rem 0.8rem;
+      border-radius: 999px;
+      background: #1f4789;
+      color: #fff;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s;
+    }
+
+    .cascade-indicateur.htmx-request {
+      opacity: 1;
+      transition-delay: 0.25s;
+    }
+
+    #cascade-resultats {
+      transition: opacity 0.15s;
+    }
+
+    #cascade-resultats.htmx-request {
+      opacity: 0.55;
+      transition-delay: 0.25s;
+    }
+
+    .cascade-dates__renvoi {
+      margin: 0 0 0.75rem;
+      font-size: 0.85rem;
+      color: #444;
+    }
+
+    .cascade-cal .calendrier-epandage__today-label {
+      display: none;
+    }
+
+    @media (width <=900px) {
+      .cascade-cal>li {
+        grid-template-columns: 1fr;
+      }
+
+      .cascade-champ {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <div class="fr-container-fluid fr-py-3w yaml-admin cascade" hx-history-elt>
+    {% include "nitrates_admin/cascade/_page.html" %}
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static_v 'nitrates_admin/pc_apercu.js' %}" defer></script>
+  <script nonce="{{ csp_nonce }}">
+    // Vue cascade (#727) : la page ne se recharge jamais, tout passe par htmx
+    // (cf. _page.html). Ce script garde ce que l'utilisateur a fait d'une
+    // reponse a l'autre (volets ouverts ou replies, date en cours de saisie),
+    // envoie les dates et recopie les calendriers qu'elles renvoient.
+    (function () {
+      const JOURS = [31, 31, 30, 31, 30, 31, 31, 28, 31, 30, 31, 30];
+      const MOIS = [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6];
+      // Attente apres la derniere frappe d'une date complete (jj/mm).
+      const DELAI_FRAPPE = 250;
+
+      // Annee agricole (0 = 1er juillet) <-> jj/mm, comme le serveur.
+      function jjmm(jour) {
+        let reste = jour;
+        for (let i = 0; i < 12; i++) {
+          if (reste < JOURS[i]) {
+            return String(reste + 1).padStart(2, '0') + '/' + String(MOIS[i]).padStart(2, '0');
+          }
+          reste -= JOURS[i];
+        }
+        return '30/06';
+      }
+
+      function jourAgricole(texte) {
+        const m = /^\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*$/.exec(texte || '');
+        if (!m) return null;
+        const jour = parseInt(m[1], 10);
+        const i = MOIS.indexOf(parseInt(m[2], 10));
+        if (i < 0 || jour < 1 || jour > JOURS[i]) return null;
+        let n = jour - 1;
+        for (let k = 0; k < i; k++) n += JOURS[k];
+        return n;
+      }
+
+      // genR compte les changements du formulaire (filtres, vue, arbres,
+      // Avance, Tout effacer), genD les dates touchees. Une reponse de
+      // resultats partie avant un autre changement du formulaire est ignoree :
+      // la requete suivante, en file, la remplace. Une date touchee pendant
+      // son trajet est remise dans le champ redessine.
+      let genR = 0;
+      let genD = 0;
+      const requetes = new WeakMap();
+      const traitees = new WeakSet();
+      const datesTouchees = {};
+      const minuteurs = {};
+      // Volets a garder tels quels (brouillons, Avance) ; volets d'arbres
+      // ouverts ou replies a la main.
+      let volets = {};
+      let panneaux = {};
+      let aRemettre = [];
+
+      function toucher(saisie) {
+        genD++;
+        datesTouchees[saisie.id] = { valeur: saisie.value, gen: genD };
+      }
+
+      // Champ jj/mm -> marque « choisi » et position du curseur.
+      function caler(saisie) {
+        const texte = saisie.value.trim();
+        saisie.classList.toggle('is-choisi', texte !== '');
+        const curseur = document.getElementById(saisie.id + '-curseur');
+        if (!curseur) return;
+        const jour = texte === '' ? parseInt(curseur.dataset.jourDefaut, 10) : jourAgricole(texte);
+        if (jour === null || isNaN(jour)) return;
+        curseur.value = jour;
+        curseur.setAttribute('aria-valuetext', texte || saisie.placeholder);
+      }
+
+      // Envoi d'une date (requete maj=dates, en file derriere celle en
+      // cours) ; rien si elle est deja partie. Un champ tout juste redessine
+      // n'est pris en charge par htmx qu'a la fin de la mise a jour : on le
+      // fait avant d'envoyer.
+      function envoyer(id, delai) {
+        clearTimeout(minuteurs[id]);
+        minuteurs[id] = setTimeout(function () {
+          const saisie = document.getElementById(id);
+          if (!saisie || saisie.value === saisie.dataset.envoyee) return;
+          saisie.dataset.envoyee = saisie.value;
+          htmx.process(saisie);
+          htmx.trigger(saisie, 'cascade-date');
+        }, delai);
+      }
+
+      function remettre(id, valeur) {
+        const saisie = document.getElementById(id);
+        if (!saisie || saisie.value === valeur) return;
+        saisie.value = valeur;
+        caler(saisie);
+        // Sa requete, en file sur l'ancien champ, est perdue avec lui.
+        if (valeur.trim() === '' || jourAgricole(valeur) !== null) envoyer(id, 0);
+      }
+
+      function afficherEffacer(source) {
+        const lien = document.getElementById('cascade-effacer');
+        if (lien && source) lien.hidden = source.dataset.aEffacer !== '1';
+      }
+
+      // Calendriers renvoyes par une date : chacun recopie a ses
+      // emplacements, si les resultats affiches sont ceux de son etat.
+      function recopier() {
+        const boite = document.getElementById('cascade-cal-maj');
+        if (!boite) return;
+        const resultats = document.getElementById('cascade-resultats');
+        const memeEtat = !!resultats && resultats.dataset.empreinte === boite.dataset.empreinte;
+        if (memeEtat) {
+          boite.querySelectorAll('template[data-cibles]').forEach(function (t) {
+            t.dataset.cibles.split(' ').forEach(function (id) {
+              const cible = document.getElementById(id);
+              if (!cible) return;
+              cible.className = t.dataset.classe;
+              cible.replaceChildren(t.content.cloneNode(true));
+            });
+          });
+          boite.querySelectorAll('template[data-remplace]').forEach(function (t) {
+            const cible = document.getElementById(t.dataset.remplace);
+            if (cible) cible.replaceWith(t.content.cloneNode(true));
+          });
+          const qs = boite.dataset.datesQs;
+          document.querySelectorAll('a[data-cascade-apercu]').forEach(function (a) {
+            a.setAttribute('href', a.dataset.cascadeApercu + (qs ? '&' + qs : ''));
+          });
+          afficherEffacer(boite);
+        }
+        boite.replaceChildren();
+        // Autre etat : un changement du formulaire a ete remplace dans la
+        // file par cette date. Les resultats se rechargent, dates comprises.
+        if (!memeEtat) htmx.trigger('#cascade-form', 'change');
+      }
+
+      document.addEventListener('change', function (e) {
+        if (e.target.closest && e.target.closest('#cascade-form')) genR++;
+      }, true);
+
+      document.addEventListener('click', function (e) {
+        if (!e.target.closest) return;
+        if (e.target.closest('[data-cascade-effacer]')) {
+          genR++;
+          panneaux = {};
+          Object.keys(datesTouchees).forEach(function (id) { delete datesTouchees[id]; });
+          return;
+        }
+        // Avant le basculement : l'etat voulu est l'inverse de l'actuel.
+        const resume = e.target.closest('details.cascade-panneau > summary');
+        if (resume) panneaux[resume.parentElement.id] = !resume.parentElement.open;
+      }, true);
+
+      document.addEventListener('htmx:beforeRequest', function (e) {
+        const elt = e.detail.elt;
+        requetes.set(e.detail.xhr, {
+          r: genR,
+          d: genD,
+          dates: !!(elt && elt.classList && elt.classList.contains('cascade-date__saisie')),
+        });
+      });
+
+      document.addEventListener('htmx:beforeSwap', function (e) {
+        const req = requetes.get(e.detail.xhr);
+        aRemettre = [];
+        if (!req) return;
+        if (!req.dates && genR > req.r) {
+          e.detail.shouldSwap = false;
+          return;
+        }
+        volets = {};
+        document.querySelectorAll('details[data-cascade-garder-ouvert]').forEach(function (d) {
+          volets[d.id] = d.open;
+        });
+        if (req.dates) return;
+        Object.keys(datesTouchees).forEach(function (id) {
+          if (datesTouchees[id].gen > req.d) aRemettre.push([id, datesTouchees[id].valeur]);
+        });
+      });
+
+      // Une fois par reponse, apres tous ses remplacements (cible et oob).
+      document.addEventListener('htmx:afterSwap', function (e) {
+        const xhr = e.detail.xhr;
+        if (!xhr || traitees.has(xhr) || !requetes.has(xhr)) return;
+        traitees.add(xhr);
+        Object.keys(volets).forEach(function (id) {
+          const d = document.getElementById(id);
+          if (d) d.open = volets[id];
+        });
+        Object.keys(panneaux).forEach(function (id) {
+          const d = document.getElementById(id);
+          if (d) d.open = panneaux[id];
+        });
+        aRemettre.forEach(function (paire) { remettre(paire[0], paire[1]); });
+        aRemettre = [];
+        if (requetes.get(xhr).dates) {
+          recopier();
+        } else {
+          afficherEffacer(document.getElementById('cascade-resultats'));
+        }
+      });
+
+      // Curseur : jj/mm dans le champ et calendriers suivis pendant le
+      // glissement (htmx garde au plus une requete en file).
+      document.addEventListener('input', function (e) {
+        if (!e.target.closest) return;
+        const curseur = e.target.closest('[data-cascade-date]');
+        if (curseur) {
+          const valeur = jjmm(parseInt(curseur.value, 10));
+          curseur.setAttribute('aria-valuetext', valeur);
+          const saisie = document.getElementById(curseur.dataset.cascadeDate);
+          if (!saisie) return;
+          saisie.value = valeur;
+          saisie.classList.add('is-choisi');
+          toucher(saisie);
+          envoyer(saisie.id, 0);
+          return;
+        }
+        // Frappe : la date part des qu'elle est complete, ou videe.
+        const saisie = e.target.closest('.cascade-date__saisie');
+        if (!saisie) return;
+        toucher(saisie);
+        caler(saisie);
+        const texte = saisie.value.trim();
+        if (texte === '' || jourAgricole(texte) !== null) envoyer(saisie.id, DELAI_FRAPPE);
+      });
+
+      // Depart du champ : la date part, meme invalide (le serveur dit
+      // pourquoi elle est ignoree).
+      document.addEventListener('change', function (e) {
+        const saisie = e.target.closest && e.target.closest('.cascade-date__saisie');
+        if (saisie) envoyer(saisie.id, 0);
+      });
+
+      // Entree : la date part tout de suite, le focus reste dans le champ.
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' || !e.target.classList || !e.target.classList.contains('cascade-date__saisie')) return;
+        e.preventDefault();
+        envoyer(e.target.id, 0);
+      });
+
+      document.addEventListener('click', function (e) {
+        const bouton = e.target.closest && e.target.closest('[data-cascade-date-defaut]');
+        if (!bouton) return;
+        const saisie = document.getElementById(bouton.dataset.cascadeDateDefaut);
+        if (!saisie) return;
+        saisie.value = '';
+        toucher(saisie);
+        caler(saisie);
+        saisie.focus();
+        envoyer(saisie.id, 0);
+      });
+    })();
+  </script>
+{% endblock %}

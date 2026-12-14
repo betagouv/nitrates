@@ -1,0 +1,17 @@
+{% comment %}
+Calendrier d'une feuille (#727) et dates avec lesquelles il est calcule.
+Rendu dans la page et, apres un changement de date, une fois par calendrier
+distinct (_maj_dates.html).
+{% endcomment %}
+{{ s.calendrier_html }}
+{% if s.dates_lues %}
+  <p class="cascade-dates-lues">
+    <span class="cascade-dates-lues__titre">Calculé avec :</span>
+    {% for d in s.dates_lues %}
+      <span class="cascade-date-lue cascade-date-lue--{{ d.statut }}">
+        {{ d.court }} {{ d.valeur|default:"sans date" }}
+        {% if d.note %}<small>{{ d.note }}</small>{% endif %}
+      </span>
+    {% endfor %}
+  </p>
+{% endif %}

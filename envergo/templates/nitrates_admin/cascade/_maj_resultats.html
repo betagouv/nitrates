@@ -1,0 +1,12 @@
+{% comment %}
+Reponse a un changement du formulaire (#727, maj=resultats) : les volets des
+arbres (cible), et hors cible les zones qui dependent de la selection. Le
+reste du formulaire (vue, arbres, brouillons, Tout effacer) n'est pas
+redessine : il ne change pas, et garde focus et saisie.
+{% endcomment %}
+{% include "nitrates_admin/cascade/_resultats.html" %}
+{% include "nitrates_admin/cascade/_filtres.html" with oob=True %}
+{% include "nitrates_admin/cascade/_brouillons_compte.html" with oob=True %}
+{% include "nitrates_admin/cascade/_avance.html" with oob=True %}
+{% include "nitrates_admin/cascade/_dates.html" with oob=True %}
+{% include "nitrates_admin/cascade/_resume.html" with oob=True %}

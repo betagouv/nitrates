@@ -1,0 +1,9 @@
+{% comment %}Etat d'une date reglable (#727) : feuilles, defauts, hors bornes ; retour aux defauts si une valeur est choisie.{% endcomment %}
+<div id="{{ d.id }}-etat" class="cascade-date__etat">
+  <small id="{{ d.id }}-aide" class="cascade-date__aide">{{ d.aide }}</small>
+  {% if d.valeur %}
+    <button type="button"
+            class="cascade-date__defaut"
+            data-cascade-date-defaut="{{ d.id }}">Revenir aux défauts</button>
+  {% endif %}
+</div>

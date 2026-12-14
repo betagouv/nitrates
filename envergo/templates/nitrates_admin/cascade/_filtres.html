@@ -1,0 +1,35 @@
+{% comment %}
+Selects culture / fertilisant (#727) : options possibles d'apres les autres
+filtres. Redessines a chaque changement du formulaire (oob) ; htmx rend le
+focus au select qui l'avait.
+{% endcomment %}
+<div id="cascade-filtres"
+     class="cascade-filtres"
+     {% if oob %}hx-swap-oob="true"{% endif %}>
+  {% for titre, selects in blocs_selects %}
+    <fieldset>
+      <legend>{{ titre }}</legend>
+      {% for s in selects %}
+        <div class="cascade-champ">
+          <label for="cascade-{{ s.cle }}">{{ s.libelle }}</label>
+          <select id="cascade-{{ s.cle }}"
+                  name="{{ s.cle }}"
+                  {% if s.valeur %}class="is-choisi"{% endif %}>
+            <option value="">
+              {% if s.deduite %}
+                Tous (seul possible : {{ s.deduite }})
+              {% else %}
+                Tous
+              {% endif %}
+            </option>
+            {% for c in s.choix %}
+              <option value="{{ c.valeur }}"
+                      {% if c.valeur == s.valeur %}selected{% endif %}
+                      {% if not c.possible %}disabled{% endif %}>{{ c.libelle }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      {% endfor %}
+    </fieldset>
+  {% endfor %}
+</div>

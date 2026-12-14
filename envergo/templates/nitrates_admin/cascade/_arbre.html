@@ -1,0 +1,56 @@
+{% comment %}
+Un volet par arbre (#727) : nom, zone, statut, decompte, puis l'arbre elague
+(meme rendu que l'editeur) ou ses feuilles en calendrier.
+{% endcomment %}
+<details id="{{ res.id_panneau }}"
+         class="cascade-panneau{% if res.est_brouillon %} cascade-panneau--brouillon{% endif %}{% if not res.situations %} cascade-panneau--vide{% endif %}"
+         {% if res.situations and a_filtre %}open{% endif %}>
+  <summary>
+    <span class="cascade-panneau__nom">{{ res.tree.name }}</span>
+    <span class="cascade-badge">{{ res.zone }}</span>
+    {% if res.est_brouillon %}
+      <span class="cascade-badge cascade-badge--brouillon">brouillon #{{ res.tree.pk }}</span>
+    {% else %}
+      <span class="cascade-badge cascade-badge--actif">actif #{{ res.tree.pk }}</span>
+    {% endif %}
+    <span class="cascade-compte">
+      {% if res.situations %}
+        {{ res.feuilles_propres }} feuille{{ res.feuilles_propres|pluralize }}
+        {% if res.feuilles_renvoi %}+ {{ res.feuilles_renvoi }} dans un autre arbre (renvoi){% endif %}
+        {% if res.nb_vides %}
+          · {{ res.nb_vides }} feuille{{ res.nb_vides|pluralize }} vide{{ res.nb_vides|pluralize }}
+        {% endif %}
+      {% elif res.nb_vides %}
+        {{ res.nb_vides }} feuille{{ res.nb_vides|pluralize }} vide{{ res.nb_vides|pluralize }} seulement
+      {% else %}
+        aucune feuille
+      {% endif %}
+    </span>
+  </summary>
+  <div class="cascade-panneau__corps">
+    <p class="cascade-liens">
+      <a href="{% url 'nitrates_admin_yaml_tree' %}?tree_id={{ res.tree.pk }}"
+         target="_blank"
+         rel="noopener">Ouvrir l'arbre complet</a>
+    </p>
+    {% if vue == "calendrier" %}
+      {% include "nitrates_admin/cascade/_calendrier.html" %}
+    {% elif res.racine %}
+      <ul class="yaml-tree" role="tree">
+        {% include "nitrates_admin/cascade/_noeud.html" with noeud=res.racine arbre_courant=res.tree arbre=res.tree.contenu %}
+      </ul>
+    {% else %}
+      <p>Aucune branche de cet arbre ne correspond à la sélection.</p>
+    {% endif %}
+    {% if res.hors %}
+      <p class="cascade-hors">
+        {% if res.zone == "National" %}
+          Sans feuille dans cet arbre (le simulateur répond « non disponible ») :
+        {% else %}
+          Pas de feuille dans cet arbre, la cascade passe à l'arbre inférieur :
+        {% endif %}
+        {{ res.hors|join:" ; " }}.
+      </p>
+    {% endif %}
+  </div>
+</details>

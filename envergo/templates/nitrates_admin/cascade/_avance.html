@@ -1,0 +1,84 @@
+{% comment %}
+Volet « Avance » (#727) : les questions complementaires et les zonages que
+croisent les feuilles trouvees (premiere passe, sans reponse). Une reponse ne
+garde que sa branche, partout ou la question est posee. Zone toujours
+presente, redessinee a chaque changement du formulaire (oob).
+{% endcomment %}
+<div id="cascade-avance-zone" {% if oob %}hx-swap-oob="true"{% endif %}>
+  {% if questions or zonages %}
+    <details id="cascade-avance"
+             class="cascade-avance"
+             data-cascade-garder-ouvert
+             {% if nb_reponses %}open{% endif %}>
+      <summary>
+        Avancé : répondre aux questions complémentaires et aux zonages des feuilles trouvées
+        <span class="cascade-avance__compte">
+          ({{ questions|length }} question{{ questions|length|pluralize }}, {{ zonages|length }} zonage{{ zonages|length|pluralize }}
+          {% if nb_reponses %}
+            , {{ nb_reponses }} réponse{{ nb_reponses|pluralize }} choisie{{ nb_reponses|pluralize }}
+          {% endif %}
+          )
+        </span>
+      </summary>
+      <div class="cascade-avance__corps">
+        <p class="cascade-avance__aide">
+          Sans réponse, toutes les branches restent ouvertes. Une réponse ne garde que sa branche, dans tous les arbres qui posent la question.
+          Sous chaque question : les arbres où elle est posée.
+        </p>
+        {% if questions %}
+          <fieldset>
+            <legend>Questions complémentaires</legend>
+            <div class="cascade-avance__grille">
+              {% for q in questions %}
+                <div class="cascade-qc{% if not q.rencontree %} cascade-qc--absente{% endif %}">
+                  <label for="{{ q.id }}">
+                    <span class="cascade-qc__texte" title="{{ q.libelle }}">{{ q.libelle }}</span>
+                    <small title="Champ{{ q.champs|pluralize }} : {{ q.champs }}">
+                      {{ q.arbres }}
+                      {% if not q.rencontree %}· <em>plus posée avec les autres réponses</em>{% endif %}
+                    </small>
+                  </label>
+                  <select id="{{ q.id }}"
+                          name="{{ q.nom }}"
+                          {% if q.choisi %}class="is-choisi"{% endif %}>
+                    <option value="">Toutes les réponses</option>
+                    {% for c in q.choix %}
+                      <option value="{{ c }}" {% if c == q.choisi %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              {% endfor %}
+            </div>
+          </fieldset>
+        {% endif %}
+        {% if zonages %}
+          <fieldset>
+            <legend>Zonages (sans point sur la carte, toutes leurs réponses sont ouvertes)</legend>
+            <div class="cascade-avance__grille">
+              {% for z in zonages %}
+                <div class="cascade-qc{% if not z.rencontree %} cascade-qc--absente{% endif %}">
+                  <label for="{{ z.id }}">
+                    <span class="cascade-qc__texte">{{ z.libelle }}</span>
+                    <small title="Champ : {{ z.champ }}">
+                      {{ z.arbres }}
+                      {% if not z.rencontree %}· <em>plus croisé avec les autres réponses</em>{% endif %}
+                    </small>
+                  </label>
+                  <select id="{{ z.id }}"
+                          name="{{ z.nom }}"
+                          {% if z.choisi %}class="is-choisi"{% endif %}>
+                    <option value="">Toutes les réponses</option>
+                    {% for o in z.options %}
+                      <option value="{{ o.valeur }}"
+                              {% if o.valeur == z.choisi %}selected{% endif %}>{{ o.libelle }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              {% endfor %}
+            </div>
+          </fieldset>
+        {% endif %}
+      </div>
+    </details>
+  {% endif %}
+</div>

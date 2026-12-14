@@ -59,6 +59,10 @@ un layout plein-largeur propre.
           <a href="{% url 'nitrates_admin_matrice_index' %}">📅 Matrice des calendriers</a>
           — vue « catalogue » conseillers : cultures × fertilisants par territoire
         </li>
+        <li>
+          <a href="{% url 'nitrates_admin_cascade_index' %}">🔎 Vue cascade</a>
+          — toutes les feuilles de tous les arbres pour une culture, une branche culturale, un fertilisant…
+        </li>
         {% poc_aplsh_actif as poc_aplsh %}
         {% if poc_aplsh %}
           <li>

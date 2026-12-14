@@ -1,0 +1,53 @@
+{% load yaml_admin_extras %}
+
+{% comment %}
+Branche d'un arbre elague (#727). Les blocs branche et regle sont ceux de
+l'editeur en lecture (tree=None : pas de lien d'apercu calcule au rendu, il
+passe par cascade_apercu). Un renvoi est deplie sur place : sous-arbre ou
+regle reprise, ou suite dans l'arbre vise par un renvoi_arbre.
+{% endcomment %}
+<li class="yaml-tree__item yaml-tree__item--branche{% if branche.regle or branche.cascade_cible_regle %} yaml-tree__item--leaf-regle{% endif %}">
+  {% include "nitrates_admin/yaml_tree/forms/_branche_block.html" with branche=branche parent_path=parent.cascade_chemin valeur=branche.valeur is_editing=False tree=None %}
+  {% if branche.cascade_valeurs %}
+    <span class="cascade-valeurs">valeurs : {{ branche.cascade_valeurs }}</span>
+  {% endif %}
+  {% if branche.cascade_restreint %}
+    <span class="cascade-atteint" title="{{ branche.cascade_titre }}">
+      atteinte par {{ branche.cascade_cultures|length }} culture{{ branche.cascade_cultures|length|pluralize }}
+      × {{ branche.cascade_fertilisants|length }} fertilisant{{ branche.cascade_fertilisants|length|pluralize }}
+    </span>
+  {% endif %}
+
+  {% if branche.noeud %}
+    <ul class="yaml-tree__children">
+      {% include "nitrates_admin/cascade/_noeud.html" with noeud=branche.noeud %}
+    </ul>
+  {% elif branche.regle %}
+    {% include "nitrates_admin/yaml_tree/forms/_regle_block.html" with regle=branche.regle parent_path=parent.cascade_chemin valeur=branche.valeur is_editing=False tree=None %}
+    {% include "nitrates_admin/cascade/_liens_feuille.html" with liens=branche.cascade_liens %}
+  {% elif branche.cascade_cible_noeud %}
+    <p class="cascade-reprise">
+      Sous-arbre repris de <code>{{ branche.renvoi_vers }}</code> :
+    </p>
+    <ul class="yaml-tree__children">
+      {% include "nitrates_admin/cascade/_noeud.html" with noeud=branche.cascade_cible_noeud %}
+    </ul>
+  {% elif branche.cascade_cible_regle %}
+    <p class="cascade-reprise">
+      Règle reprise de <code>{{ branche.renvoi_vers }}</code> :
+    </p>
+    {% include "nitrates_admin/yaml_tree/forms/_regle_block.html" with regle=branche.cascade_cible_regle parent_path=branche.cascade_cible_chemin valeur=branche.cascade_cible_valeur is_editing=False tree=None %}
+    {% include "nitrates_admin/cascade/_liens_feuille.html" with liens=branche.cascade_liens %}
+  {% elif branche.cascade_cible_arbre_noeud %}
+    <details class="cascade-reprise">
+      <summary>Suite dans « {{ branche.cascade_arbre_cible.name }} » (#{{ branche.cascade_arbre_cible.pk }})</summary>
+      <ul class="yaml-tree__children">
+        {% include "nitrates_admin/cascade/_noeud.html" with noeud=branche.cascade_cible_arbre_noeud arbre_courant=branche.cascade_arbre_cible arbre=branche.cascade_arbre_cible.contenu %}
+      </ul>
+    </details>
+  {% elif branche.renvoi_arbre and not branche.cascade_arbre_cible %}
+    <p class="cascade-vide">Aucun arbre actif pour ce renvoi.</p>
+  {% elif branche.cascade_vide %}
+    <p class="cascade-vide">Feuille vide : la règle de l'arbre inférieur s'applique.</p>
+  {% endif %}
+</li>
