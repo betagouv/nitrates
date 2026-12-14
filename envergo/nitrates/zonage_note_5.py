@@ -10,13 +10,14 @@ La liste exacte des regions et departements est lue depuis la DB
 plutot que codee en dur ici : les admins peuvent ainsi modifier la
 note via l'admin Django sans toucher au code (cf. carte #61 phase 4).
 
-Resolution purement geographique : pas de PostGIS, pas de CSV --
-on lit juste le code INSEE pousse par le front (apres reverse
-geocoding via geo.api.gouv.fr).
+Resolution sur le code INSEE pousse par le front (apres reverse
+geocoding via geo.api.gouv.fr) : region et departement lus dans le CSV
+montagne, sinon deduits du code INSEE.
 """
 
 from functools import lru_cache
 
+from envergo.nitrates.regions import DEPARTMENT_TO_REGION
 from envergo.nitrates.zonage_montagne import _mapping
 
 
@@ -62,10 +63,12 @@ def zone_note_5_pour_commune(code_insee: str | None) -> bool:
         if info["departement"] in departements_note_5:
             return True
         return False
-    # Commune absente du CSV montagne (commune hors zone montagne) : on
-    # retombe sur une heuristique code_insee -> departement (les 2-3
-    # premiers chiffres du code INSEE = code departement, sauf Corse
-    # 2A/2B et DOM 97x). Suffit pour les 5 departements de la liste.
-    if len(code) >= 2 and code[:2] in departements_note_5:
+    # Commune absente du CSV montagne (code recent, commune retablie...) :
+    # departement deduit du code INSEE (3 chiffres pour les DROM), region
+    # deduite du departement. Avant on ne regardait que le departement,
+    # donc une commune d'Occitanie ou PACA absente du CSV sortait hors
+    # note 5 (ex 12218 Conques-en-Rouergue, #731).
+    departement = code[:3] if code.startswith("97") else code[:2]
+    if departement in departements_note_5:
         return True
-    return False
+    return DEPARTMENT_TO_REGION.get(departement) in regions_note_5

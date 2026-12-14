@@ -21,7 +21,23 @@ def test_deux_zones_listees_explicitement():
     """Zone 2 = 422 communes de l'annexe 7 ; zone 1 = les 784 autres communes
     bretonnes, listées une à une (pas de complément calculé à la volée)."""
     compte = Counter(_mapping().values())
-    assert compte == {"zone_1": 784, "zone_2": 422}
+    assert compte == {"zone_1": 780, "zone_2": 422}
+
+
+@pytest.mark.parametrize(
+    "ancien,actuel",
+    [
+        ("22027", "22241"),  # Le Cambout -> Plumieux
+        ("22043", "22241"),  # Coetlogon -> Plumieux
+        ("22200", "22237"),  # Pleven -> Val-d'Arguenon
+        ("22309", "22147"),  # Saint-Launeuc -> Merdrignac
+    ],
+)
+def test_codes_perimes_retires_commune_actuelle_en_zone_1(ancien, actuel):
+    """Communes fusionnees retirees du CSV (#732), la commune actuelle
+    porte deja la zone."""
+    assert ancien not in _mapping()
+    assert zone_mais_bretagne(actuel) == "zone_1"
 
 
 def test_zone_2_aucune_commune_en_ille_et_vilaine():

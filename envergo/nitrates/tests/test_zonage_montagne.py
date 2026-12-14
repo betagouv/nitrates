@@ -11,13 +11,112 @@ from envergo.nitrates.models import MoulinetteNitrates
 from envergo.nitrates.zonage_montagne import _mapping, zonage_montagne_pour_commune
 
 
-def test_mapping_charge_5789_communes_montagne():
-    """Le CSV juriste contient 5789 communes flaggees zone_montagne=C
-    (verifie via `awk` sur la source). Si ce nombre change apres une
-    mise a jour de l'asset, ce test signale qu'il faut revoir les
-    valeurs attendues dans l'arbre."""
+def test_mapping_charge_5781_communes_montagne():
+    """Le CSV juriste contient 5789 communes flaggees zone_montagne=C,
+    plus les 4 communes du Cantal retablies le 01/01/2025 (#731), moins
+    les 12 anciens codes de communes fusionnees (#732). Si ce nombre
+    change apres une mise a jour de l'asset, ce test signale qu'il faut
+    revoir les valeurs attendues dans l'arbre."""
     nb_montagne = sum(1 for v in _mapping().values() if v["montagne"])
-    assert nb_montagne == 5789
+    assert nb_montagne == 5781
+
+
+# Codes INSEE de communes fusionnees ou deleguees (COG 2025), retires du
+# CSV en #732 : le geocodage renvoie toujours le code de la commune actuelle.
+CODES_PERIMES_MONTAGNE = (
+    "01330",
+    "02311",
+    "08294",
+    "08300",
+    "09287",
+    "12076",
+    "14011",
+    "14300",
+    "14623",
+    "16147",
+    "16226",
+    "16238",
+    "16355",
+    "17334",
+    "19223",
+    "19230",
+    "22027",
+    "22043",
+    "22200",
+    "22309",
+    "23023",
+    "25297",
+    "25303",
+    "25347",
+    "25398",
+    "25533",
+    "25620",
+    "26371",
+    "28025",
+    "28276",
+    "30094",
+    "32067",
+    "32260",
+    "32413",
+    "33409",
+    "34093",
+    "39474",
+    "39548",
+    "42072",
+    "42109",
+    "42252",
+    "46217",
+    "49069",
+    "51205",
+    "59070",
+    "61017",
+    "61188",
+    "61192",
+    "61310",
+    "62461",
+    "62549",
+    "62743",
+    "63330",
+    "69159",
+    "70264",
+    "70530",
+    "70557",
+    "71131",
+    "72287",
+    "72298",
+    "76358",
+    "79060",
+    "79180",
+    "79205",
+    "79212",
+    "80830",
+    "85021",
+    "85233",
+    "88393",
+    "93059",
+)
+
+
+def test_csv_montagne_sans_code_perime():
+    perimes = set(CODES_PERIMES_MONTAGNE) & set(_mapping())
+    assert not perimes
+
+
+@pytest.mark.parametrize(
+    "code,attendu",
+    [
+        # Conques-en-Rouergue, code 12076 jusqu'au 04/03/2024 (#731)
+        ("12218", "montagne_note_7"),
+        # Retablies le 01/01/2025, ex Neussargues en Pinatelle (C) (#731)
+        ("15031", "montagne_note_6"),
+        ("15035", "montagne_note_6"),
+        ("15047", "montagne_note_6"),
+        ("15171", "montagne_note_6"),
+        ("15141", "montagne_note_6"),
+    ],
+)
+def test_communes_recodees_ou_retablies_en_montagne(code, attendu):
+    assert zonage_montagne_pour_commune(code) == attendu
 
 
 def test_paca_dept_04_renvoie_note_7():
