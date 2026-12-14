@@ -437,6 +437,49 @@
     return m2 ? (m2 / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) : "—";
   }
 
+  // Une zone peut porter sa couleur dans ses attributs (cle "couleur", en
+  // hexadecimal, et "opacite" entre 0 et 1), par exemple une carte de
+  // differences entre deux millesimes. Sinon : style par defaut.
+  const RE_COULEUR = /^#[0-9a-fA-F]{6}$/;
+
+  function couleurZone(attrs) {
+    return RE_COULEUR.test(attrs.couleur || "") ? attrs.couleur : null;
+  }
+
+  function styleZone(attrs) {
+    const c = couleurZone(attrs);
+    if (!c) return { color: "#000091", weight: 1, fillColor: "#6a6af4", fillOpacity: 0.3 };
+    return { color: "#3a3a3a", weight: 1, fillColor: c, fillOpacity: opaciteZone(attrs) };
+  }
+
+  function opaciteZone(attrs) {
+    const o = attrs.opacite;
+    return typeof o === "number" && o >= 0 && o <= 1 ? o : 0.7;
+  }
+
+  // Legende des couleurs portees par les zones (cle "legende" a cote de "couleur").
+  function legendeZones(zones) {
+    const vues = new Map();
+    zones.forEach((z) => {
+      const a = z.attributs || {};
+      const c = couleurZone(a);
+      if (c && !vues.has(c)) vues.set(c, { legende: a.legende || c, opacite: opaciteZone(a) });
+    });
+    if (!vues.size) return "";
+    // Pastille au rendu de la carte : couleur a l'opacite de la zone.
+    return (
+      '<p class="geo__aide">' +
+      [...vues]
+        .map(
+          ([c, v]) =>
+            '<span class="geo__pastille" style="background:' + c + ";opacity:" + v.opacite + '"></span>' +
+            echapper(v.legende),
+        )
+        .join(" ") +
+      "</p>"
+    );
+  }
+
   function chargerZonesVisibles() {
     if (!carteCourante) return;
     const b = carte.getBounds();
@@ -451,7 +494,7 @@
         if (id !== carteCourante) return;
         parCle.clear();
         const calque = L.geoJSON(data, {
-          style: () => ({ color: "#000091", weight: 1, fillColor: "#6a6af4", fillOpacity: 0.3 }),
+          style: (f) => styleZone(f.properties.attributs || {}),
           onEachFeature: (f, l) => {
             parCle.set(String(f.properties.id), l);
             const attrs = Object.entries(f.properties.attributs || {})
@@ -492,6 +535,7 @@
           "<h2>" + echapper(data.carte.nom) + "</h2><p class=\"geo__aide\">" + data.total + " zones" +
           (data.tronque ? " (tableau limité aux " + data.zones.length + " premières)" : "") +
           (data.carte.actif ? "" : " · carte inactive") + ".</p>" +
+          legendeZones(data.zones) +
           '<input type="search" class="geo__filtre" data-geo-filtre placeholder="Filtrer les zones">' +
           '<table class="geo__table"><thead><tr><th scope="col">Zone</th><th scope="col">km²</th><th scope="col">Points</th>' +
           colonnes.map((c) => '<th scope="col">' + echapper(c) + "</th>").join("") +
