@@ -1,0 +1,408 @@
+{% extends "nitrates_admin/base.html" %}
+
+{% load static nitrates_tags onglet_tags %}
+
+{% block title %}Vue cascade{% endblock %}
+
+{% block onglet %}
+  {% onglet_meta icone="🔎" %}
+{% endblock %}
+
+{% block extra_css %}
+  <link href="{% static_v 'nitrates_admin/yaml_tree.css' %}" rel="stylesheet">
+  <link href="{% static_v 'nitrates/calendrier.css' %}" rel="stylesheet">
+  <style>
+    .cascade {
+      max-width: 1400px;
+    }
+
+    .cascade__entete {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.5rem 1.5rem;
+    }
+
+    .cascade__entete h1 {
+      margin: 0 0 0.25rem;
+    }
+
+    .cascade__intro {
+      margin: 0;
+      color: #555;
+      max-width: 75ch;
+    }
+
+    /* Bascule Arbre / Calendrier : groupe de boutons radio. */
+    .cascade-bascule {
+      display: inline-flex;
+      margin: 0;
+      padding: 0;
+      border: 1px solid #1f4789;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .cascade-bascule legend {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    .cascade-bascule input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .cascade-bascule label {
+      padding: 0.35rem 0.9rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #1f4789;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .cascade-bascule input:checked+label {
+      color: #fff;
+      background: #1f4789;
+    }
+
+    .cascade-bascule input:focus-visible+label {
+      outline: 2px solid #1f4789;
+      outline-offset: -4px;
+    }
+
+    .cascade-filtres {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 0.75rem 1.5rem;
+      margin: 1rem 0 0.5rem;
+    }
+
+    .cascade-filtres fieldset {
+      margin: 0;
+      padding: 0.6rem 0.9rem 0.8rem;
+      border: 1px solid #d5d9e2;
+      border-radius: 6px;
+    }
+
+    .cascade-filtres legend {
+      padding: 0 0.3rem;
+      font-weight: 700;
+    }
+
+    .cascade-champ {
+      display: grid;
+      grid-template-columns: 11rem 1fr;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.4rem;
+    }
+
+    .cascade-champ label {
+      font-size: 0.88rem;
+    }
+
+    .cascade-champ select {
+      width: 100%;
+      min-width: 0;
+      padding: 0.25rem 0.3rem;
+      font: inherit;
+      font-size: 0.88rem;
+    }
+
+    .cascade-champ select.is-choisi {
+      outline: 2px solid #1f4789;
+    }
+
+    .cascade-arbres {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 1.25rem;
+      margin: 0.25rem 0 1rem;
+      font-size: 0.9rem;
+    }
+
+    .cascade-arbres details {
+      position: relative;
+    }
+
+    .cascade-arbres summary {
+      cursor: pointer;
+      color: #1f4789;
+      text-decoration: underline;
+    }
+
+    .cascade-brouillons {
+      position: absolute;
+      z-index: 20;
+      top: calc(100% + 0.3rem);
+      left: 0;
+      min-width: 26rem;
+      max-height: 60vh;
+      overflow: auto;
+      margin: 0;
+      padding: 0.6rem 0.9rem;
+      list-style: none;
+      background: #fff;
+      border: 1px solid #cfd6e4;
+      border-radius: 4px;
+      box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+    }
+
+    .cascade-brouillons li {
+      margin: 0.2rem 0;
+    }
+
+    .cascade-brouillons small {
+      color: #666;
+    }
+
+    .cascade-resume {
+      margin: 0 0 0.75rem;
+      padding: 0.5rem 0.8rem;
+      background: #f3f5fa;
+      border-left: 3px solid #1f4789;
+      font-size: 0.92rem;
+    }
+
+    .cascade-panneau {
+      margin: 0 0 0.6rem;
+      border: 1px solid #d5d9e2;
+      border-radius: 6px;
+      background: #fff;
+    }
+
+    .cascade-panneau--brouillon {
+      border-style: dashed;
+      border-color: #b07c00;
+    }
+
+    .cascade-panneau--vide>summary {
+      color: #777;
+    }
+
+    .cascade-panneau>summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.3rem 0.75rem;
+      padding: 0.55rem 0.9rem;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .cascade-panneau>summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .cascade-panneau>summary::before {
+      content: "▸";
+      color: #888;
+    }
+
+    .cascade-panneau[open]>summary::before {
+      content: "▾";
+    }
+
+    .cascade-panneau__nom {
+      font-weight: 700;
+    }
+
+    .cascade-panneau__corps {
+      padding: 0.25rem 1rem 0.9rem;
+      border-top: 1px solid #eceef3;
+    }
+
+    .cascade-badge {
+      display: inline-block;
+      padding: 0.05rem 0.45rem;
+      border-radius: 3px;
+      background: #eef2fb;
+      color: #1f4789;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .cascade-badge--brouillon {
+      background: #fff4d6;
+      color: #7a5600;
+    }
+
+    .cascade-badge--actif {
+      background: #e0f2f1;
+      color: #004d40;
+    }
+
+    .cascade-compte {
+      margin-left: auto;
+      font-size: 0.85rem;
+      color: #444;
+    }
+
+    .cascade-hors {
+      margin: 0.5rem 0 0;
+      font-size: 0.85rem;
+      color: #555;
+    }
+
+    .cascade-atteint {
+      display: inline-block;
+      margin: 0.1rem 0 0.1rem 1.4rem;
+      padding: 0 0.4rem;
+      border: 1px dashed #9aa5bd;
+      border-radius: 3px;
+      color: #3d4a66;
+      font-size: 0.76rem;
+      cursor: help;
+    }
+
+    .cascade-valeurs {
+      margin-left: 0.4rem;
+      font-size: 0.8rem;
+      color: #555;
+    }
+
+    .cascade-reprise {
+      margin: 0.15rem 0 0 1.4rem;
+      font-size: 0.8rem;
+      color: #555;
+    }
+
+    .cascade-liens {
+      display: inline-flex;
+      gap: 0.6rem;
+      margin-left: 0.4rem;
+      font-size: 0.8rem;
+    }
+
+    .cascade-vide {
+      margin-left: 1.4rem;
+      font-size: 0.82rem;
+      color: #666;
+    }
+
+    /* Vue calendrier : une ligne par feuille, calendrier du simulateur en
+       version compacte. */
+    .cascade-cal {
+      list-style: none;
+      margin: 0.5rem 0 0;
+      padding: 0;
+    }
+
+    .cascade-cal>li {
+      display: grid;
+      grid-template-columns: minmax(16rem, 34%) 1fr;
+      gap: 0.4rem 1.25rem;
+      align-items: center;
+      padding: 0.45rem 0;
+      border-bottom: 1px solid #eceef3;
+    }
+
+    .cascade-cal__chemin {
+      font-size: 0.86rem;
+    }
+
+    .cascade-cal__chemin p {
+      margin: 0 0 0.2rem;
+    }
+
+    .cascade-cal__etapes {
+      color: #333;
+    }
+
+    .cascade-cal__etapes span+span::before {
+      content: " › ";
+      color: #999;
+    }
+
+    .cascade-cal__meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.25rem 0.5rem;
+      font-size: 0.8rem;
+    }
+
+    .cascade-cal .calendrier-epandage {
+      margin: 0;
+    }
+
+    /* Titre, legende et point « aujourd'hui » : inutiles ligne a ligne. */
+    .cascade-cal .calendrier-epandage__label,
+    .cascade-cal .calendrier-epandage__legende,
+    .cascade-cal .calendrier-epandage__today {
+      display: none;
+    }
+
+    .cascade-cal .calendrier-epandage__period {
+      height: 18px;
+      margin-top: 2px;
+    }
+
+    .cascade-cal .calendrier-epandage__period-date {
+      font-size: 10px;
+    }
+
+    .cascade-cal .calendrier-epandage__months {
+      margin-bottom: 2px;
+      font-size: 10px;
+    }
+
+    .cascade-cal .calendrier-epandage__bar {
+      height: 24px;
+      border-radius: 5px;
+    }
+
+    .cascade-dates-exemple {
+      margin: 0.1rem 0 0;
+      font-size: 0.75rem;
+      color: #666;
+    }
+
+    .cascade-cal .calendrier-epandage__today-label {
+      display: none;
+    }
+
+    @media (width <=900px) {
+      .cascade-cal>li {
+        grid-template-columns: 1fr;
+      }
+
+      .cascade-champ {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <div class="fr-container-fluid fr-py-3w yaml-admin cascade">{% include "nitrates_admin/cascade/_page.html" %}</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static_v 'nitrates_admin/pc_apercu.js' %}" defer></script>
+  <script nonce="{{ csp_nonce }}">
+    // La liste des brouillons reste ouverte apres le rechargement htmx
+    // declenche par une case cochee (sinon elle se referme a chaque clic).
+    (function () {
+      let ouverts = [];
+      document.addEventListener('htmx:beforeSwap', function () {
+        ouverts = Array.from(document.querySelectorAll('details[data-cascade-garder-ouvert][open]')).map(function (d) { return d.id; });
+      });
+      document.addEventListener('htmx:afterSwap', function () {
+        ouverts.forEach(function (id) {
+          const d = document.getElementById(id);
+          if (d) d.open = true;
+        });
+      });
+    })();
+  </script>
+{% endblock %}

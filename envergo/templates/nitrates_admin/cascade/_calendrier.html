@@ -1,0 +1,52 @@
+{% load nitrates_tags yaml_admin_extras %}
+
+{% comment %}
+Vue calendrier d'un arbre (#727) : une ligne par feuille atteinte, chemin
+lisible a gauche, calendrier du simulateur (meme gabarit, compact) a droite.
+{% endcomment %}
+{% if res.situations %}
+  <ul class="cascade-cal">
+    {% for s in res.situations %}
+      <li>
+        <div class="cascade-cal__chemin">
+          <p class="cascade-cal__etapes">
+            {% for etape in s.libelles %}<span>{{ etape }}</span>{% endfor %}
+          </p>
+          <div class="cascade-cal__meta">
+            {% for tag in s.regle|tags_for:"regle" %}
+              <span class="yaml-tag {{ tag.css }}" title="{{ tag.label }}">
+                {% if tag.icon %}<span class="yaml-tag__icon" aria-hidden="true">{{ tag.icon }}</span>{% endif %}
+                <span class="yaml-tag__label">{{ tag.label }}</span>
+              </span>
+            {% endfor %}
+            <code>{{ s.regle_id }}</code>
+            {% if s.resultat.tous_codes_prescription %}<code>{{ s.resultat.tous_codes_prescription|liens_pc }}</code>{% endif %}
+            {% if s.resultat.plafond_azote_kg_n_ha %}<span>≤ {{ s.resultat.plafond_azote_kg_n_ha }} kg N/ha</span>{% endif %}
+            {% if s.arbre_feuille %}
+              <span class="cascade-badge">feuille de « {{ s.arbre_feuille.name }} »</span>
+            {% elif s.via_renvoi %}
+              <span class="cascade-badge">par renvoi</span>
+            {% endif %}
+            <span class="cascade-atteint" title="{{ s.titre_atteinte }}">
+              {{ s.cultures|length }} culture{{ s.cultures|length|pluralize }}
+              × {{ s.fertilisants|length }} fertilisant{{ s.fertilisants|length|pluralize }}
+            </span>
+            {% include "nitrates_admin/cascade/_liens_feuille.html" with liens=s.liens %}
+          </div>
+        </div>
+        <div>
+          {{ s.calendrier_html }}
+          {% if s.dates_exemple %}
+            <p class="cascade-dates-exemple">
+              Calendrier calculé avec des dates d'exemple :
+              semis du couvert le {{ s.dates_exemple.date_semis_couvert }},
+              fin du couvert le {{ s.dates_exemple.date_destruction_couvert }}.
+            </p>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p>Aucune feuille de cet arbre ne correspond à la sélection.</p>
+{% endif %}

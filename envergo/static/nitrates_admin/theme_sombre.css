@@ -1107,6 +1107,128 @@
   color: #cccccc !important;
 }
 
+/* ── templates/nitrates_admin/cascade/index.html ── */
+
+.theme-sombre .cascade__intro {
+  color: #aaaaaa;
+}
+
+.theme-sombre .cascade-bascule {
+  border: 1px solid #2f6cd0;
+}
+
+.theme-sombre .cascade-bascule label {
+  color: #8bade5;
+  background: #1c1c1c;
+}
+
+.theme-sombre .cascade-bascule input:focus-visible+label {
+  outline: 2px solid #2f6cd0;
+}
+
+.theme-sombre .cascade-filtres fieldset {
+  border: 1px solid #3e4659;
+}
+
+.theme-sombre .cascade-champ select.is-choisi {
+  outline: 2px solid #2f6cd0;
+}
+
+.theme-sombre .cascade-arbres summary {
+  color: #8bade5;
+}
+
+.theme-sombre .cascade-brouillons {
+  background: #1c1c1c;
+  border: 1px solid #374562;
+}
+
+.theme-sombre .cascade-brouillons small {
+  color: #9e9e9e;
+}
+
+.theme-sombre .cascade-resume {
+  background: #151d30;
+  border-left: 3px solid #2f6cd0;
+}
+
+.theme-sombre .cascade-panneau {
+  border: 1px solid #3e4659;
+  background: #1c1c1c;
+}
+
+.theme-sombre .cascade-panneau--brouillon {
+  border-color: #ffb400;
+}
+
+.theme-sombre .cascade-panneau--vide>summary {
+  color: #9e9e9e;
+}
+
+.theme-sombre .cascade-panneau>summary::before {
+  color: #b8b8b8;
+}
+
+.theme-sombre .cascade-panneau__corps {
+  border-top: 1px solid #343d53;
+}
+
+.theme-sombre .cascade-badge {
+  background: #161e32;
+  color: #8bade5;
+}
+
+.theme-sombre .cascade-badge--brouillon {
+  background: #3d331a;
+  color: #f4d07b;
+}
+
+.theme-sombre .cascade-badge--actif {
+  background: #1b3e3c;
+  color: #b8f9ee;
+}
+
+.theme-sombre .cascade-compte {
+  color: #bbbbbb;
+}
+
+.theme-sombre .cascade-hors {
+  color: #aaaaaa;
+}
+
+.theme-sombre .cascade-atteint {
+  border: 1px dashed #4b5772;
+  color: #99a6c2;
+}
+
+.theme-sombre .cascade-valeurs {
+  color: #aaaaaa;
+}
+
+.theme-sombre .cascade-reprise {
+  color: #aaaaaa;
+}
+
+.theme-sombre .cascade-vide {
+  color: #9e9e9e;
+}
+
+.theme-sombre .cascade-cal>li {
+  border-bottom: 1px solid #343d53;
+}
+
+.theme-sombre .cascade-cal__etapes {
+  color: #cccccc;
+}
+
+.theme-sombre .cascade-cal__etapes span+span::before {
+  color: #b8b8b8;
+}
+
+.theme-sombre .cascade-dates-exemple {
+  color: #9e9e9e;
+}
+
 /* ── templates/nitrates_admin/kpi/index.html ── */
 
 .theme-sombre .kpi {

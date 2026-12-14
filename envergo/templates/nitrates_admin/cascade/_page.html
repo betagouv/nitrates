@@ -1,0 +1,126 @@
+{% comment %}
+Vue cascade (#727) : formulaire + resultats. Rendu seul a chaque changement
+d'un select (htmx), pour que les options des autres selects suivent.
+{% endcomment %}
+<div id="cascade-page" hx-history="false">
+  <form method="get"
+        action="{% url 'nitrates_admin_cascade_index' %}"
+        hx-get="{% url 'nitrates_admin_cascade_index' %}"
+        hx-trigger="change"
+        hx-target="#cascade-page"
+        hx-swap="outerHTML"
+        hx-push-url="true">
+    <div class="cascade__entete">
+      <div>
+        <h1>Vue cascade</h1>
+        <p class="cascade__intro">
+          Choisissez une culture, une branche culturale, un fertilisant… dans l'ordre que vous voulez :
+          toutes les feuilles de tous les arbres qui correspondent s'affichent, sans point sur la carte.
+          Les questions complémentaires et les zonages restent ouverts : toutes leurs réponses sont montrées.
+        </p>
+      </div>
+      <fieldset class="cascade-bascule">
+        <legend>Affichage des feuilles</legend>
+        <input type="radio"
+               id="cascade-vue-arbre"
+               name="vue"
+               value="arbre"
+               {% if vue == "arbre" %}checked{% endif %}>
+        <label for="cascade-vue-arbre">Arbre</label>
+        <input type="radio"
+               id="cascade-vue-calendrier"
+               name="vue"
+               value="calendrier"
+               {% if vue == "calendrier" %}checked{% endif %}>
+        <label for="cascade-vue-calendrier">Calendrier</label>
+      </fieldset>
+    </div>
+
+    <div class="cascade-filtres">
+      {% for titre, selects in blocs_selects %}
+        <fieldset>
+          <legend>{{ titre }}</legend>
+          {% for s in selects %}
+            <div class="cascade-champ">
+              <label for="cascade-{{ s.cle }}">{{ s.libelle }}</label>
+              <select id="cascade-{{ s.cle }}"
+                      name="{{ s.cle }}"
+                      {% if s.valeur %}class="is-choisi"{% endif %}>
+                <option value="">
+                  {% if s.deduite %}
+                    Tous (seul possible : {{ s.deduite }})
+                  {% else %}
+                    Tous
+                  {% endif %}
+                </option>
+                {% for c in s.choix %}
+                  <option value="{{ c.valeur }}"
+                          {% if c.valeur == s.valeur %}selected{% endif %}
+                          {% if not c.possible %}disabled{% endif %}>{{ c.libelle }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          {% endfor %}
+        </fieldset>
+      {% endfor %}
+    </div>
+
+    <div class="cascade-arbres">
+      <div class="cascade-champ">
+        <label for="cascade-territoire">Arbres</label>
+        <select id="cascade-territoire" name="territoire">
+          <option value="" {% if not territoire %}selected{% endif %}>Tous les arbres actifs</option>
+          <option value="national" {% if territoire == "national" %}selected{% endif %}>Programme national seul</option>
+          {% for code, libelle in regions %}
+            <option value="{{ code }}" {% if territoire == code %}selected{% endif %}>National + {{ libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <details id="cascade-brouillons" data-cascade-garder-ouvert>
+        <summary>
+          Ajouter des brouillons pour comparer
+          {% if nb_brouillons %}({{ nb_brouillons }} ajouté{{ nb_brouillons|pluralize }}){% endif %}
+        </summary>
+        <ul class="cascade-brouillons">
+          {% for b in brouillons_dispo %}
+            <li>
+              <input type="checkbox"
+                     id="cascade-brouillon-{{ b.tree.pk }}"
+                     name="brouillon"
+                     value="{{ b.tree.pk }}"
+                     {% if b.coche %}checked{% endif %}>
+              <label for="cascade-brouillon-{{ b.tree.pk }}">
+                {{ b.tree.name }}
+                <small>({{ b.details }})</small>
+              </label>
+            </li>
+          {% empty %}
+            <li>Aucun brouillon en base.</li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% if a_filtre or nb_brouillons or territoire %}
+        <a href="{% url 'nitrates_admin_cascade_index' %}{% if vue == 'calendrier' %}?vue=calendrier{% endif %}">Tout effacer</a>
+      {% endif %}
+      <noscript>
+        <button type="submit">Afficher</button>
+      </noscript>
+    </div>
+  </form>
+
+  <p class="cascade-resume" role="status">
+    {% if not nb_combinaisons %}
+      Aucune combinaison culture × fertilisant ne correspond à cette sélection.
+    {% else %}
+      {{ nb_cultures }} culture{{ nb_cultures|pluralize }} × {{ nb_fertilisants }} fertilisant{{ nb_fertilisants|pluralize }}
+      ({{ nb_combinaisons }} combinaison{{ nb_combinaisons|pluralize }}) :
+      {{ nb_feuilles }} feuille{{ nb_feuilles|pluralize }}
+      dans {{ nb_arbres_touches }} arbre{{ nb_arbres_touches|pluralize }} sur {{ resultats|length }}.
+      {% if not a_filtre %}Aucun filtre : tous les arbres en entier.{% endif %}
+    {% endif %}
+  </p>
+
+  {% for res in resultats %}
+    {% include "nitrates_admin/cascade/_arbre.html" %}
+  {% endfor %}
+</div>

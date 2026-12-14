@@ -15,6 +15,7 @@ from envergo.nitrates.views import (
     ZoneVulnerableGeoJSONView,
 )
 from envergo.nitrates.views_admin_aplsh import aplsh_index
+from envergo.nitrates.views_admin_cascade import cascade_apercu, cascade_index
 from envergo.nitrates.views_admin_kpi import kpi_index
 from envergo.nitrates.views_admin_matrice import matrice_index
 from envergo.nitrates.views_admin_meteo import meteo_index
@@ -487,6 +488,17 @@ urlpatterns = [
         "admin/nitrates/matrice/",
         matrice_index,
         name="nitrates_admin_matrice_index",
+    ),
+    # Vue cascade (#727) : feuilles de tous les arbres pour une selection.
+    path(
+        "admin/nitrates/cascade/",
+        cascade_index,
+        name="nitrates_admin_cascade_index",
+    ),
+    path(
+        "admin/nitrates/cascade/apercu/",
+        cascade_apercu,
+        name="nitrates_admin_cascade_apercu",
     ),
     # Tableau de bord KPI interne (#640).
     path("admin/nitrates/kpi/", kpi_index, name="nitrates_admin_kpi_index"),
