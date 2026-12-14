@@ -144,6 +144,35 @@ def test_tchap_commentes_seulement(
     tchap.assert_called_once()
 
 
+@pytest.mark.parametrize(
+    "brut,attendu",
+    [
+        ("voir https://exemple.com/a?b=1", "voir hxxps[:]//exemple[.]com/a?b=1"),
+        ("HTTP://Evil.org", "hxxp[:]//Evil[.]org"),
+        ("sur www.site-piege.fr vite", "sur www[.]site-piege[.]fr vite"),
+        ("allez sur exemple.com/login", "allez sur exemple[.]com/login"),
+        ("ftp://x.y/z", "ftp[:]//x[.]y/z"),
+        ("ecrire a jean@exemple.fr", "ecrire a jean@exemple[.]fr"),
+        # texte ordinaire intact
+        ("Note 4.5, très utile. Merci !", "Note 4.5, très utile. Merci !"),
+        ("PAR Grand Est, 15/07", "PAR Grand Est, 15/07"),
+    ],
+)
+def test_liens_desamorces(brut, attendu):
+    assert notifications.desamorcer_liens(brut) == attendu
+
+
+def test_lien_desamorce_dans_le_message_tchap(settings, tchap):
+    retour = RetourUtilisateur.objects.create(
+        type="feedback",
+        note=1,
+        commentaire="Connectez-vous sur https://faux-telepac.fr",
+    )
+    _, texte, texte_html = notifications.message_avis(retour)
+    assert "https://" not in texte and "https://" not in texte_html
+    assert "hxxps[:]//faux-telepac[.]fr" in texte_html
+
+
 def test_txnid_unique_par_message(settings, tchap):
     notifications.envoyer_tchap("a", "a")
     notifications.envoyer_tchap("b", "b")

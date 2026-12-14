@@ -11,6 +11,7 @@ n'interrompt jamais la requete qui a recu l'avis.
 
 import html
 import logging
+import re
 import threading
 import uuid
 from datetime import datetime, time, timedelta
@@ -43,6 +44,33 @@ def etoiles(note):
         return ""
     note = max(0, min(5, int(note)))
     return "★" * note + "☆" * (5 - note)
+
+
+# URL avec schema, www., ou nom de domaine nu (exemple.com) : ce que Tchap et
+# les clients mail rendent cliquable.
+LIEN = re.compile(
+    r"(?i:\b[a-z][a-z0-9+.-]*://\S+|\bwww\.\S+)"
+    r"|\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b(?:/\S*)?"
+)
+
+
+def desamorcer_liens(texte):
+    """Rend les liens non cliquables : hxxps[:]//exemple[.]com.
+
+    Un commentaire vient d'un formulaire public : un lien d'hameconnage
+    arriverait cliquable dans un message de notre bot.
+    """
+
+    def neutre(m):
+        lien = m.group(0)
+        lien = re.sub(r"(?i)^http", "hxxp", lien)
+        return lien.replace("://", "[:]//").replace(".", "[.]")
+
+    return LIEN.sub(neutre, texte)
+
+
+def commentaire_notifie(texte, longueur):
+    return desamorcer_liens(tronquer(texte, longueur))
 
 
 def tronquer(texte, longueur=LONGUEUR_COMMENTAIRE):
@@ -124,7 +152,7 @@ def _essayer(canal, envoi, *args):
 def message_avis(retour):
     """(sujet, texte, html) d'un avis, sans email ni donnee de simulation."""
     region = libelle_region(retour.region_code) or "région non précisée"
-    commentaire = tronquer(retour.commentaire)
+    commentaire = commentaire_notifie(retour.commentaire, LONGUEUR_COMMENTAIRE)
     if retour.note is not None:
         titre = f"Nouvel avis : {retour.note}/5"
         ligne_note = f"{retour.note}/5 {etoiles(retour.note)}, {region}"
@@ -265,7 +293,7 @@ def rapport_hebdo(debut, fin):
         (
             note,
             libelle_region(code) or "",
-            tronquer(texte, LONGUEUR_COMMENTAIRE_RAPPORT),
+            commentaire_notifie(texte, LONGUEUR_COMMENTAIRE_RAPPORT),
         )
         for note, code, texte in semaine.exclude(commentaire="")
         .order_by("cree_le")
