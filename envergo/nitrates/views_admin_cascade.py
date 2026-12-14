@@ -5,12 +5,18 @@ yaml_admin/vue_cascade.py. Lecture seule.
 
 Par defaut, les arbres actifs. Des brouillons s'ajoutent a la main pour
 comparer une version en cours avec l'actif de la meme zone.
+
+La page ne se recharge jamais en entier (htmx) : un filtre renvoie les
+resultats et les zones du formulaire qui en dependent (maj=resultats), une
+date renvoie seulement les calendriers qui la lisent (maj=dates). Le
+formulaire, et le champ en cours de saisie, restent en place.
 """
 
+import hashlib
 import re
 from urllib.parse import urlencode
 
-from django.http import HttpResponseRedirect
+from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.utils.timezone import localtime
 from django.views.decorators.http import require_GET
@@ -28,6 +34,7 @@ from envergo.nitrates.models_referentiels import (
 from envergo.nitrates.templatetags.nitrates_tags import libelle_region
 from envergo.nitrates.yaml_admin.cascade_calendriers import (
     PREFIXE_DATE,
+    barres_datees,
     calendriers,
     date_saisie,
     dates_choisies,
@@ -48,6 +55,9 @@ from envergo.nitrates.yaml_admin.vue_cascade import (
 from envergo.nitrates.yaml_tree import load_referentiels
 
 _VUES = ("arbre", "calendrier")
+
+# Mises a jour partielles demandees par la page (parametre maj, htmx).
+_MAJ = ("resultats", "dates")
 
 # Nom d'un input date d'une feuille (cf. cascade_apercu).
 _SLUG_DATE = re.compile(r"^[a-z][a-z0-9_]{0,80}$")
@@ -202,9 +212,53 @@ def _volet_avance(rencontres: Rencontres, get) -> tuple[dict, dict, list, list]:
     return reponses, forces, questions, zonages
 
 
+def _empreinte(params_etat: list, resultats) -> str:
+    """Signature de l'etat affiche (filtres, vue, arbres, reponses, feuilles
+    et versions des arbres). Une mise a jour des calendriers porte la
+    signature de son etat : la page ne l'applique qu'a des resultats du meme
+    etat, sinon elle les recharge."""
+    signature = hashlib.blake2s(repr(params_etat).encode(), digest_size=8)
+    for res in resultats:
+        signature.update(f"|{res.tree.pk}@{res.tree.updated_at}".encode())
+        for s in res.situations:
+            feuille = s["arbre_feuille"]
+            version = f"{feuille.pk}@{feuille.updated_at}" if feuille else ""
+            signature.update(f";{s['regle_id']}>{version}".encode())
+    return signature.hexdigest()
+
+
 @staff_member_required
 @require_GET
 def cascade_index(request):
+    htmx = bool(request.headers.get("HX-Request"))
+    # Sans maj (premier affichage, Tout effacer, retour arriere de
+    # l'historique) : la page entiere.
+    maj = request.GET.get("maj") if htmx else None
+    if maj not in _MAJ:
+        maj = None
+    contexte, params = _etat(request, maj)
+    if not htmx:
+        return render(request, "nitrates_admin/cascade/index.html", contexte)
+    # URL partageable reconstruite depuis l'etat retenu : sans les filtres
+    # vides que le formulaire envoie tous, ni les reponses devenues sans
+    # objet, ni le parametre maj.
+    url = request.path + ("?" + urlencode(params) if params else "")
+    if maj == "dates":
+        if contexte["vue"] != "calendrier":
+            return HttpResponse(status=204)
+        reponse = render(request, "nitrates_admin/cascade/_maj_dates.html", contexte)
+        # Une date reglee au curseur ne remplit pas l'historique.
+        reponse["HX-Replace-Url"] = url
+        return reponse
+    gabarit = "_maj_resultats.html" if maj == "resultats" else "_page.html"
+    reponse = render(request, "nitrates_admin/cascade/" + gabarit, contexte)
+    reponse["HX-Push-Url"] = url
+    return reponse
+
+
+def _etat(request, maj) -> tuple[dict, list]:
+    """Contexte de la page pour les parametres GET, et parametres de son URL
+    partageable."""
     profils = construire_profils()
     options = _options()
 
@@ -318,6 +372,11 @@ def cascade_index(request):
     for res in resultats:
         res.zone = _libelle_zone(res.tree)
         res.est_brouillon = res.tree.status == DecisionTree.STATUS_DRAFT
+        # Ids stables d'un rendu a l'autre du meme etat : volet replie par
+        # l'utilisateur, emplacement du calendrier d'une feuille.
+        res.id_panneau = f"cascade-arbre-{res.tree.pk}"
+        for i, s in enumerate(res.situations):
+            s["id_barre"] = f"cascade-barre-{res.tree.pk}-{i}"
         res.feuilles_propres = len(
             {s["regle_id"] for s in res.situations if s["arbre_feuille"] is None}
         )
@@ -336,7 +395,9 @@ def cascade_index(request):
     choisies = dates_choisies(request.GET)
     dates_panneau = []
     if vue == "calendrier":
-        dates_panneau = calendriers(resultats, referentiel_pc, choisies)
+        dates_panneau = calendriers(
+            resultats, referentiel_pc, choisies, seulement_datees=maj == "dates"
+        )
     feuilles_datees = {
         ((s["arbre_feuille"] or res.tree).pk, s["regle_id"])
         for res in resultats
@@ -363,6 +424,18 @@ def cascade_index(request):
     nb_fertilisants = len({p.fertilisant for p in compatibles})
     par_cle = {s["cle"]: s for s in selects}
     nb_reponses = sum(1 for x in questions + zonages if x["choisi"])
+
+    # Etat retenu, dans l'ordre de l'URL partageable ; les dates viennent a
+    # la fin (elles ne changent pas les feuilles affichees).
+    params_etat = [(cle, selection[cle]) for cle in FILTRES if selection[cle]]
+    if vue != "arbre":
+        params_etat.append(("vue", vue))
+    if territoire:
+        params_etat.append(("territoire", territoire))
+    params_etat += [("brouillon", str(pk)) for pk in ids_brouillons]
+    params_etat += [(x["nom"], x["choisi"]) for x in questions + zonages if x["choisi"]]
+    params_dates = [(d["nom"], d["valeur"]) for d in dates_panneau if d["valeur"]]
+
     contexte = {
         "blocs_selects": [
             ("Culture", [par_cle[c] for c in FILTRES_CULTURE]),
@@ -370,6 +443,9 @@ def cascade_index(request):
         ],
         "selection": selection,
         "a_filtre": any(selection.values()) or nb_reponses > 0,
+        # Quelque chose a effacer (lien Tout effacer) : filtre, reponse,
+        # brouillon, territoire ou date choisie.
+        "a_effacer": any(cle != "vue" for cle, _ in params_etat) or bool(choisies),
         "vue": vue,
         "resultats": resultats,
         "nb_combinaisons": len(compatibles),
@@ -405,27 +481,13 @@ def cascade_index(request):
         "nb_reponses": nb_reponses,
         "dates_panneau": dates_panneau,
         "dates_cachees": dates_cachees,
-        "nb_dates_choisies": len(choisies),
         "dates_invalides": saisies_invalides(request.GET),
         "nb_feuilles_datees": len(feuilles_datees),
         "dates_qs": urlencode(sorted(dates_simulateur.items())),
+        "empreinte": _empreinte(params_etat, resultats),
+        "blocs_barres": barres_datees(resultats) if maj == "dates" else [],
     }
-    if not request.headers.get("HX-Request"):
-        return render(request, "nitrates_admin/cascade/index.html", contexte)
-    reponse = render(request, "nitrates_admin/cascade/_page.html", contexte)
-    # URL partageable reconstruite depuis l'etat retenu : sans les filtres
-    # vides que le formulaire envoie tous, ni les reponses devenues sans objet.
-    params = [(cle, selection[cle]) for cle in FILTRES if selection[cle]]
-    if vue != "arbre":
-        params.append(("vue", vue))
-    if territoire:
-        params.append(("territoire", territoire))
-    params += [("brouillon", str(pk)) for pk in ids_brouillons]
-    params += [(x["nom"], x["choisi"]) for x in questions + zonages if x["choisi"]]
-    params += [(d["nom"], d["valeur"]) for d in dates_panneau if d["valeur"]]
-    params += dates_cachees
-    reponse["HX-Push-Url"] = request.path + ("?" + urlencode(params) if params else "")
-    return reponse
+    return contexte, params_etat + params_dates + dates_cachees
 
 
 @staff_member_required

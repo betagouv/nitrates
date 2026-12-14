@@ -1,0 +1,16 @@
+{% comment %}Resume de la selection (#727) : contenu remplace sur place, lu par les lecteurs d'ecran (role status).{% endcomment %}
+<p id="cascade-resume"
+   class="cascade-resume"
+   role="status"
+   {% if oob %}hx-swap-oob="innerHTML"{% endif %}>
+  {% if not nb_combinaisons %}
+    Aucune combinaison culture × fertilisant ne correspond à cette sélection.
+  {% else %}
+    {{ nb_cultures }} culture{{ nb_cultures|pluralize }} × {{ nb_fertilisants }} fertilisant{{ nb_fertilisants|pluralize }}
+    ({{ nb_combinaisons }} combinaison{{ nb_combinaisons|pluralize }}) :
+    {{ nb_feuilles }} feuille{{ nb_feuilles|pluralize }}
+    dans {{ nb_arbres_touches }} arbre{{ nb_arbres_touches|pluralize }} sur {{ resultats|length }}.
+    {% if nb_reponses %}Avec {{ nb_reponses }} réponse{{ nb_reponses|pluralize }} du volet « Avancé ».{% endif %}
+    {% if not a_filtre %}Aucun filtre : tous les arbres en entier.{% endif %}
+  {% endif %}
+</p>

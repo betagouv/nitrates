@@ -1,0 +1,8 @@
+<p id="cascade-dates-erreur"
+   class="cascade-dates__erreur"
+   role="alert"
+   {% if not dates_invalides %}hidden{% endif %}>
+  {% if dates_invalides %}
+    Date ignorée : « {{ dates_invalides.values|join:" », « " }} » n'est pas un jour au format jj/mm.
+  {% endif %}
+</p>

@@ -1,0 +1,28 @@
+{% comment %}
+Reponse a un changement de date (#727, maj=dates) : seulement les
+calendriers des feuilles qui lisent une date, chacun une fois avec la liste
+de ses emplacements (data-cibles), et l'etat des reglages. La page les
+recopie si data-empreinte est celle des resultats affiches ; le panneau des
+dates n'est pas redessine (champ en cours de saisie, curseur tenu).
+{% endcomment %}
+<div id="cascade-cal-maj"
+     hidden
+     hx-swap-oob="true"
+     data-empreinte="{{ empreinte }}"
+     data-dates-qs="{{ dates_qs }}"
+     data-a-effacer="{% if a_effacer %}1{% else %}0{% endif %}">
+  {% for bloc in blocs_barres %}
+    <template data-cibles="{{ bloc.cibles }}"
+              data-classe="cascade-cal__barre{% if bloc.s.deux_rangs %} cascade-cal__barre--2rangs{% endif %}">
+      {% include "nitrates_admin/cascade/_barre.html" with s=bloc.s %}
+    </template>
+  {% endfor %}
+  {% for d in dates_panneau %}
+    <template data-remplace="{{ d.id }}-etat">
+      {% include "nitrates_admin/cascade/_date_etat.html" %}
+    </template>
+  {% endfor %}
+  <template data-remplace="cascade-dates-erreur">
+    {% include "nitrates_admin/cascade/_dates_erreur.html" %}
+  </template>
+</div>

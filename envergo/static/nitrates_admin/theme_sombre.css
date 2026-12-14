@@ -1277,6 +1277,10 @@
   color: #b8b8b8;
 }
 
+.theme-sombre .cascade-dates-zone--collante {
+  background: #1c1c1c;
+}
+
 .theme-sombre .cascade-dates {
   border: 1px solid #2f6cd0;
   background: #131b2d;

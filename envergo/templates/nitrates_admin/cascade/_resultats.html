@@ -1,0 +1,12 @@
+{% comment %}
+Un volet par arbre (#727). data-empreinte : signature de l'etat affiche, une
+mise a jour des calendriers d'un autre etat n'y est pas recopiee.
+data-a-effacer : affiche ou cache le lien Tout effacer.
+{% endcomment %}
+<div id="cascade-resultats"
+     data-empreinte="{{ empreinte }}"
+     data-a-effacer="{% if a_effacer %}1{% else %}0{% endif %}">
+  {% for res in resultats %}
+    {% include "nitrates_admin/cascade/_arbre.html" %}
+  {% endfor %}
+</div>

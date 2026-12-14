@@ -18,6 +18,10 @@ l'evenement phenologique, sinon une date d'exemple de la matrice. Une valeur
 choisie hors des bornes min / max de l'input d'une feuille n'y est pas
 appliquee (le simulateur la refuserait) : la feuille garde son defaut et le
 dit.
+
+Changer une date ne renvoie que les calendriers qui la lisent, chaque
+calendrier distinct une fois (barres_datees) : quelques dizaines de dessins
+pour des centaines de feuilles, recopies dans la page par la vue.
 """
 
 from __future__ import annotations
@@ -372,11 +376,27 @@ def _rang_date(groupe: dict) -> tuple:
     return (rang, groupe["libelle"])
 
 
-def calendriers(resultats, referentiel_pc, choisies: dict[str, str]) -> list[dict]:
+def calendriers(
+    resultats, referentiel_pc, choisies: dict[str, str], seulement_datees=False
+) -> list[dict]:
     """Pose le HTML du calendrier de chaque feuille (s["calendrier_html"]) et
     ses dates lues (s["dates_lues"]). Retourne le panneau des dates : une
-    entree par libelle de date, pour toutes les feuilles qui la lisent."""
-    from django.template.loader import render_to_string
+    entree par libelle de date, pour toutes les feuilles qui la lisent.
+
+    seulement_datees : ne dessine que les feuilles qui lisent une date (mise
+    a jour apres un changement de date, les autres ne bougent pas)."""
+    from django.template.loader import get_template
+
+    # Gabarit compile une fois ; un calendrier deja dessine (meme feuille
+    # atteinte par plusieurs chemins, memes dates) n'est pas redessine.
+    gabarit = get_template("nitrates/fragments/_calendrier.html")
+    dessins: dict[str, str] = {}
+
+    def rendre(contexte: dict) -> str:
+        cle = repr(contexte)
+        if cle not in dessins:
+            dessins[cle] = gabarit.render(contexte)
+        return dessins[cle]
 
     # 1. Dates lues par chaque feuille, regroupees par libelle : une meme
     # date porte deux noms d'un arbre a l'autre (date_destruction_couvert,
@@ -422,6 +442,8 @@ def calendriers(resultats, referentiel_pc, choisies: dict[str, str]) -> list[dic
     for res in resultats:
         for s in res.situations:
             resultat = s["resultat"]
+            if seulement_datees and not s["dates_lues"]:
+                continue
             if not s["dynamique"] and not s["dates_lues"]:
                 contexte = calendrier_epandage(resultat, referentiel_pc)
             else:
@@ -443,9 +465,7 @@ def calendriers(resultats, referentiel_pc, choisies: dict[str, str]) -> list[dic
                 )
                 contexte = dessiner(resultat, s["dates_lues"], referentiel_pc)
             s["deux_rangs"] = any(b.get("row") for b in contexte.get("bornes") or [])
-            s["calendrier_html"] = render_to_string(
-                "nitrates/fragments/_calendrier.html", contexte
-            )
+            s["calendrier_html"] = rendre(contexte)
 
     panneau = []
     for groupe in sorted(groupes.values(), key=_rang_date):
@@ -461,6 +481,9 @@ def calendriers(resultats, referentiel_pc, choisies: dict[str, str]) -> list[dic
                 "placeholder": defauts[0][0] if len(defauts) == 1 else "jj/mm",
                 "defauts": [{"date": date, "nb": nb} for date, nb in defauts],
                 "jour": jour_agricole(reference) or 0,
+                # Position du curseur quand le champ est vide (defaut le plus
+                # frequent), reprise cote navigateur.
+                "jour_defaut": (jour_agricole(defauts[0][0]) or 0) if defauts else 0,
                 "nb_feuilles": len(groupe["feuilles"]),
                 "nb_hors_bornes": len(groupe["hors_bornes"]),
                 "aide": _aide_date(
@@ -469,3 +492,18 @@ def calendriers(resultats, referentiel_pc, choisies: dict[str, str]) -> list[dic
             }
         )
     return panneau
+
+
+def barres_datees(resultats) -> list[dict]:
+    """Calendriers des feuilles qui lisent une date, chacun une fois avec la
+    liste des emplacements (s["id_barre"]) ou il s'affiche. La cle reprend
+    tout ce que montre la barre : dessin, hauteur, dates lues et leurs notes."""
+    blocs: dict[tuple, dict] = {}
+    for res in resultats:
+        for s in res.situations:
+            if not s.get("dates_lues"):
+                continue
+            cle = (s["calendrier_html"], s["deux_rangs"], repr(s["dates_lues"]))
+            bloc = blocs.setdefault(cle, {"s": s, "cibles": []})
+            bloc["cibles"].append(s["id_barre"])
+    return [{"s": b["s"], "cibles": " ".join(b["cibles"])} for b in blocs.values()]

@@ -138,7 +138,7 @@
 
     .cascade-brouillons {
       position: absolute;
-      z-index: 20;
+      z-index: 40;
       top: calc(100% + 0.3rem);
       left: 0;
       min-width: 26rem;
@@ -500,8 +500,20 @@
     }
 
     /* Dates lues par les calendriers : une valeur pour toutes les feuilles. */
-    .cascade-dates {
+    /* Zone des dates : colle en haut de l'ecran, pour regler une date en
+       regardant les calendriers plus bas. Fond plein sous la legende. */
+    .cascade-dates-zone--collante {
+      position: sticky;
+      top: 0;
+      z-index: 30;
       margin: 0 0 0.75rem;
+      padding-top: 0.25rem;
+      background: #fff;
+    }
+
+    .cascade-dates {
+      margin: 0;
+      box-shadow: 0 4px 10px rgb(0 0 0 / 12%);
       padding: 0.5rem 0.9rem 0.8rem;
       border: 1px solid #1f4789;
       border-radius: 6px;
@@ -577,10 +589,50 @@
       cursor: pointer;
     }
 
+    .cascade-date__etat {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.2rem 0.6rem;
+      margin-top: 0.2rem;
+    }
+
     .cascade-date__aide {
-      display: block;
       font-size: 0.78rem;
       color: #666;
+    }
+
+    /* Requete en cours : pastille discrete apres 250 ms, volets des arbres
+       estompes pendant le calcul d'une nouvelle selection (pas pendant le
+       reglage d'une date, pour ne pas clignoter). */
+    .cascade-indicateur {
+      position: fixed;
+      right: 1rem;
+      bottom: 1rem;
+      z-index: 50;
+      margin: 0;
+      padding: 0.3rem 0.8rem;
+      border-radius: 999px;
+      background: #1f4789;
+      color: #fff;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s;
+    }
+
+    .cascade-indicateur.htmx-request {
+      opacity: 1;
+      transition-delay: 0.25s;
+    }
+
+    #cascade-resultats {
+      transition: opacity 0.15s;
+    }
+
+    #cascade-resultats.htmx-request {
+      opacity: 0.55;
+      transition-delay: 0.25s;
     }
 
     .cascade-dates__renvoi {
@@ -606,37 +658,25 @@
 {% endblock %}
 
 {% block content %}
-  <div class="fr-container-fluid fr-py-3w yaml-admin cascade">{% include "nitrates_admin/cascade/_page.html" %}</div>
+  <div class="fr-container-fluid fr-py-3w yaml-admin cascade" hx-history-elt>
+    {% include "nitrates_admin/cascade/_page.html" %}
+  </div>
 {% endblock %}
 
 {% block extra_js %}
   <script src="{% static_v 'nitrates_admin/pc_apercu.js' %}" defer></script>
   <script nonce="{{ csp_nonce }}">
-    // Les volets (brouillons, avance) gardent leur etat ouvert / ferme apres
-    // le rechargement htmx declenche par un de leurs champs.
-    (function () {
-      let etats = {};
-      document.addEventListener('htmx:beforeSwap', function () {
-        etats = {};
-        document.querySelectorAll('details[data-cascade-garder-ouvert]').forEach(function (d) {
-          etats[d.id] = d.open;
-        });
-      });
-      document.addEventListener('htmx:afterSwap', function () {
-        Object.keys(etats).forEach(function (id) {
-          const d = document.getElementById(id);
-          if (d) d.open = etats[id];
-        });
-      });
-    })();
-
-    // Curseurs de dates : l'annee agricole (0 = 1er juillet) en jj/mm dans le
-    // champ voisin pendant le glissement ; la requete part au relacher
-    // (evenement change du formulaire).
+    // Vue cascade (#727) : la page ne se recharge jamais, tout passe par htmx
+    // (cf. _page.html). Ce script garde ce que l'utilisateur a fait d'une
+    // reponse a l'autre (volets ouverts ou replies, date en cours de saisie),
+    // envoie les dates et recopie les calendriers qu'elles renvoient.
     (function () {
       const JOURS = [31, 31, 30, 31, 30, 31, 31, 28, 31, 30, 31, 30];
       const MOIS = [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6];
+      // Attente apres la derniere frappe d'une date complete (jj/mm).
+      const DELAI_FRAPPE = 250;
 
+      // Annee agricole (0 = 1er juillet) <-> jj/mm, comme le serveur.
       function jjmm(jour) {
         let reste = jour;
         for (let i = 0; i < 12; i++) {
@@ -648,33 +688,227 @@
         return '30/06';
       }
 
-      document.addEventListener('input', function (e) {
-        const curseur = e.target.closest('[data-cascade-date]');
+      function jourAgricole(texte) {
+        const m = /^\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*$/.exec(texte || '');
+        if (!m) return null;
+        const jour = parseInt(m[1], 10);
+        const i = MOIS.indexOf(parseInt(m[2], 10));
+        if (i < 0 || jour < 1 || jour > JOURS[i]) return null;
+        let n = jour - 1;
+        for (let k = 0; k < i; k++) n += JOURS[k];
+        return n;
+      }
+
+      // genR compte les changements du formulaire (filtres, vue, arbres,
+      // Avance, Tout effacer), genD les dates touchees. Une reponse de
+      // resultats partie avant un autre changement du formulaire est ignoree :
+      // la requete suivante, en file, la remplace. Une date touchee pendant
+      // son trajet est remise dans le champ redessine.
+      let genR = 0;
+      let genD = 0;
+      const requetes = new WeakMap();
+      const traitees = new WeakSet();
+      const datesTouchees = {};
+      const minuteurs = {};
+      // Volets a garder tels quels (brouillons, Avance) ; volets d'arbres
+      // ouverts ou replies a la main.
+      let volets = {};
+      let panneaux = {};
+      let aRemettre = [];
+
+      function toucher(saisie) {
+        genD++;
+        datesTouchees[saisie.id] = { valeur: saisie.value, gen: genD };
+      }
+
+      // Champ jj/mm -> marque « choisi » et position du curseur.
+      function caler(saisie) {
+        const texte = saisie.value.trim();
+        saisie.classList.toggle('is-choisi', texte !== '');
+        const curseur = document.getElementById(saisie.id + '-curseur');
         if (!curseur) return;
-        const valeur = jjmm(parseInt(curseur.value, 10));
-        const saisie = document.getElementById(curseur.dataset.cascadeDate);
-        if (saisie) {
-          saisie.value = valeur;
-          saisie.classList.add('is-choisi');
+        const jour = texte === '' ? parseInt(curseur.dataset.jourDefaut, 10) : jourAgricole(texte);
+        if (jour === null || isNaN(jour)) return;
+        curseur.value = jour;
+        curseur.setAttribute('aria-valuetext', texte || saisie.placeholder);
+      }
+
+      // Envoi d'une date (requete maj=dates, en file derriere celle en
+      // cours) ; rien si elle est deja partie. Un champ tout juste redessine
+      // n'est pris en charge par htmx qu'a la fin de la mise a jour : on le
+      // fait avant d'envoyer.
+      function envoyer(id, delai) {
+        clearTimeout(minuteurs[id]);
+        minuteurs[id] = setTimeout(function () {
+          const saisie = document.getElementById(id);
+          if (!saisie || saisie.value === saisie.dataset.envoyee) return;
+          saisie.dataset.envoyee = saisie.value;
+          htmx.process(saisie);
+          htmx.trigger(saisie, 'cascade-date');
+        }, delai);
+      }
+
+      function remettre(id, valeur) {
+        const saisie = document.getElementById(id);
+        if (!saisie || saisie.value === valeur) return;
+        saisie.value = valeur;
+        caler(saisie);
+        // Sa requete, en file sur l'ancien champ, est perdue avec lui.
+        if (valeur.trim() === '' || jourAgricole(valeur) !== null) envoyer(id, 0);
+      }
+
+      function afficherEffacer(source) {
+        const lien = document.getElementById('cascade-effacer');
+        if (lien && source) lien.hidden = source.dataset.aEffacer !== '1';
+      }
+
+      // Calendriers renvoyes par une date : chacun recopie a ses
+      // emplacements, si les resultats affiches sont ceux de son etat.
+      function recopier() {
+        const boite = document.getElementById('cascade-cal-maj');
+        if (!boite) return;
+        const resultats = document.getElementById('cascade-resultats');
+        const memeEtat = !!resultats && resultats.dataset.empreinte === boite.dataset.empreinte;
+        if (memeEtat) {
+          boite.querySelectorAll('template[data-cibles]').forEach(function (t) {
+            t.dataset.cibles.split(' ').forEach(function (id) {
+              const cible = document.getElementById(id);
+              if (!cible) return;
+              cible.className = t.dataset.classe;
+              cible.replaceChildren(t.content.cloneNode(true));
+            });
+          });
+          boite.querySelectorAll('template[data-remplace]').forEach(function (t) {
+            const cible = document.getElementById(t.dataset.remplace);
+            if (cible) cible.replaceWith(t.content.cloneNode(true));
+          });
+          const qs = boite.dataset.datesQs;
+          document.querySelectorAll('a[data-cascade-apercu]').forEach(function (a) {
+            a.setAttribute('href', a.dataset.cascadeApercu + (qs ? '&' + qs : ''));
+          });
+          afficherEffacer(boite);
         }
-        curseur.setAttribute('aria-valuetext', valeur);
+        boite.replaceChildren();
+        // Autre etat : un changement du formulaire a ete remplace dans la
+        // file par cette date. Les resultats se rechargent, dates comprises.
+        if (!memeEtat) htmx.trigger('#cascade-form', 'change');
+      }
+
+      document.addEventListener('change', function (e) {
+        if (e.target.closest && e.target.closest('#cascade-form')) genR++;
+      }, true);
+
+      document.addEventListener('click', function (e) {
+        if (!e.target.closest) return;
+        if (e.target.closest('[data-cascade-effacer]')) {
+          genR++;
+          panneaux = {};
+          Object.keys(datesTouchees).forEach(function (id) { delete datesTouchees[id]; });
+          return;
+        }
+        // Avant le basculement : l'etat voulu est l'inverse de l'actuel.
+        const resume = e.target.closest('details.cascade-panneau > summary');
+        if (resume) panneaux[resume.parentElement.id] = !resume.parentElement.open;
+      }, true);
+
+      document.addEventListener('htmx:beforeRequest', function (e) {
+        const elt = e.detail.elt;
+        requetes.set(e.detail.xhr, {
+          r: genR,
+          d: genD,
+          dates: !!(elt && elt.classList && elt.classList.contains('cascade-date__saisie')),
+        });
       });
 
-      // Entree dans un champ date : la date part une fois (evenement change
-      // au depart du champ), pas en double avec l'envoi du formulaire.
+      document.addEventListener('htmx:beforeSwap', function (e) {
+        const req = requetes.get(e.detail.xhr);
+        aRemettre = [];
+        if (!req) return;
+        if (!req.dates && genR > req.r) {
+          e.detail.shouldSwap = false;
+          return;
+        }
+        volets = {};
+        document.querySelectorAll('details[data-cascade-garder-ouvert]').forEach(function (d) {
+          volets[d.id] = d.open;
+        });
+        if (req.dates) return;
+        Object.keys(datesTouchees).forEach(function (id) {
+          if (datesTouchees[id].gen > req.d) aRemettre.push([id, datesTouchees[id].valeur]);
+        });
+      });
+
+      // Une fois par reponse, apres tous ses remplacements (cible et oob).
+      document.addEventListener('htmx:afterSwap', function (e) {
+        const xhr = e.detail.xhr;
+        if (!xhr || traitees.has(xhr) || !requetes.has(xhr)) return;
+        traitees.add(xhr);
+        Object.keys(volets).forEach(function (id) {
+          const d = document.getElementById(id);
+          if (d) d.open = volets[id];
+        });
+        Object.keys(panneaux).forEach(function (id) {
+          const d = document.getElementById(id);
+          if (d) d.open = panneaux[id];
+        });
+        aRemettre.forEach(function (paire) { remettre(paire[0], paire[1]); });
+        aRemettre = [];
+        if (requetes.get(xhr).dates) {
+          recopier();
+        } else {
+          afficherEffacer(document.getElementById('cascade-resultats'));
+        }
+      });
+
+      // Curseur : jj/mm dans le champ et calendriers suivis pendant le
+      // glissement (htmx garde au plus une requete en file).
+      document.addEventListener('input', function (e) {
+        if (!e.target.closest) return;
+        const curseur = e.target.closest('[data-cascade-date]');
+        if (curseur) {
+          const valeur = jjmm(parseInt(curseur.value, 10));
+          curseur.setAttribute('aria-valuetext', valeur);
+          const saisie = document.getElementById(curseur.dataset.cascadeDate);
+          if (!saisie) return;
+          saisie.value = valeur;
+          saisie.classList.add('is-choisi');
+          toucher(saisie);
+          envoyer(saisie.id, 0);
+          return;
+        }
+        // Frappe : la date part des qu'elle est complete, ou videe.
+        const saisie = e.target.closest('.cascade-date__saisie');
+        if (!saisie) return;
+        toucher(saisie);
+        caler(saisie);
+        const texte = saisie.value.trim();
+        if (texte === '' || jourAgricole(texte) !== null) envoyer(saisie.id, DELAI_FRAPPE);
+      });
+
+      // Depart du champ : la date part, meme invalide (le serveur dit
+      // pourquoi elle est ignoree).
+      document.addEventListener('change', function (e) {
+        const saisie = e.target.closest && e.target.closest('.cascade-date__saisie');
+        if (saisie) envoyer(saisie.id, 0);
+      });
+
+      // Entree : la date part tout de suite, le focus reste dans le champ.
       document.addEventListener('keydown', function (e) {
-        if (e.key !== 'Enter' || !e.target.classList.contains('cascade-date__saisie')) return;
+        if (e.key !== 'Enter' || !e.target.classList || !e.target.classList.contains('cascade-date__saisie')) return;
         e.preventDefault();
-        e.target.blur();
+        envoyer(e.target.id, 0);
       });
 
       document.addEventListener('click', function (e) {
-        const bouton = e.target.closest('[data-cascade-date-defaut]');
+        const bouton = e.target.closest && e.target.closest('[data-cascade-date-defaut]');
         if (!bouton) return;
         const saisie = document.getElementById(bouton.dataset.cascadeDateDefaut);
         if (!saisie) return;
         saisie.value = '';
-        saisie.dispatchEvent(new Event('change', { bubbles: true }));
+        toucher(saisie);
+        caler(saisie);
+        saisie.focus();
+        envoyer(saisie.id, 0);
       });
     })();
   </script>

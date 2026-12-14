@@ -2,7 +2,8 @@
 Un volet par arbre (#727) : nom, zone, statut, decompte, puis l'arbre elague
 (meme rendu que l'editeur) ou ses feuilles en calendrier.
 {% endcomment %}
-<details class="cascade-panneau{% if res.est_brouillon %} cascade-panneau--brouillon{% endif %}{% if not res.situations %} cascade-panneau--vide{% endif %}"
+<details id="{{ res.id_panneau }}"
+         class="cascade-panneau{% if res.est_brouillon %} cascade-panneau--brouillon{% endif %}{% if not res.situations %} cascade-panneau--vide{% endif %}"
          {% if res.situations and a_filtre %}open{% endif %}>
   <summary>
     <span class="cascade-panneau__nom">{{ res.tree.name }}</span>

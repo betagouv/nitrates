@@ -1,16 +1,23 @@
 {% comment %}
-Vue cascade (#727) : formulaire + resultats. Rendu seul a chaque changement
-d'un select (htmx), pour que les options des autres selects suivent.
+Vue cascade (#727). La page ne se recharge jamais en entier : un changement
+du formulaire renvoie les resultats et les zones qui en dependent
+(_maj_resultats.html), une date seulement les calendriers qui la lisent
+(_maj_dates.html). Le formulaire reste en place, le focus aussi. Les dates
+sont hors du formulaire (attribut form) : les regler ne relance pas le
+calcul des feuilles. Rendu entier : premier affichage, Tout effacer, retour
+arriere de l'historique.
 {% endcomment %}
 <div id="cascade-page" hx-history="false">
-  <form method="get"
+  <form id="cascade-form"
+        method="get"
         action="{% url 'nitrates_admin_cascade_index' %}"
         hx-get="{% url 'nitrates_admin_cascade_index' %}"
         hx-trigger="change, submit"
         hx-sync="this:queue last"
-        hx-target="#cascade-page"
+        hx-vals='{"maj": "resultats"}'
+        hx-target="#cascade-resultats"
         hx-swap="outerHTML"
-        hx-push-url="true">
+        hx-indicator="#cascade-indicateur, #cascade-resultats">
     <div class="cascade__entete">
       <div>
         <h1>Vue cascade</h1>
@@ -37,34 +44,7 @@ d'un select (htmx), pour que les options des autres selects suivent.
       </fieldset>
     </div>
 
-    <div class="cascade-filtres">
-      {% for titre, selects in blocs_selects %}
-        <fieldset>
-          <legend>{{ titre }}</legend>
-          {% for s in selects %}
-            <div class="cascade-champ">
-              <label for="cascade-{{ s.cle }}">{{ s.libelle }}</label>
-              <select id="cascade-{{ s.cle }}"
-                      name="{{ s.cle }}"
-                      {% if s.valeur %}class="is-choisi"{% endif %}>
-                <option value="">
-                  {% if s.deduite %}
-                    Tous (seul possible : {{ s.deduite }})
-                  {% else %}
-                    Tous
-                  {% endif %}
-                </option>
-                {% for c in s.choix %}
-                  <option value="{{ c.valeur }}"
-                          {% if c.valeur == s.valeur %}selected{% endif %}
-                          {% if not c.possible %}disabled{% endif %}>{{ c.libelle }}</option>
-                {% endfor %}
-              </select>
-            </div>
-          {% endfor %}
-        </fieldset>
-      {% endfor %}
-    </div>
+    {% include "nitrates_admin/cascade/_filtres.html" with oob=False %}
 
     <div class="cascade-arbres">
       <div class="cascade-champ">
@@ -80,7 +60,7 @@ d'un select (htmx), pour que les options des autres selects suivent.
       <details id="cascade-brouillons" data-cascade-garder-ouvert>
         <summary>
           Ajouter des brouillons pour comparer
-          {% if nb_brouillons %}({{ nb_brouillons }} ajouté{{ nb_brouillons|pluralize }}){% endif %}
+          {% include "nitrates_admin/cascade/_brouillons_compte.html" with oob=False %}
         </summary>
         <ul class="cascade-brouillons">
           {% for b in brouillons_dispo %}
@@ -100,44 +80,32 @@ d'un select (htmx), pour que les options des autres selects suivent.
           {% endfor %}
         </ul>
       </details>
-      {% if a_filtre or nb_brouillons or territoire or nb_dates_choisies %}
-        <a href="{% url 'nitrates_admin_cascade_index' %}{% if vue == 'calendrier' %}?vue=calendrier{% endif %}">Tout effacer</a>
-      {% endif %}
+      {% comment %}
+      Lien jamais remplace par une mise a jour partielle (une requete en file
+      dont l'element a disparu serait perdue) : la page le montre ou le cache
+      d'apres data-a-effacer des reponses. Il garde la vue choisie.
+      {% endcomment %}
+      <a id="cascade-effacer"
+         href="{% url 'nitrates_admin_cascade_index' %}{% if vue == 'calendrier' %}?vue=calendrier{% endif %}"
+         hx-get="{% url 'nitrates_admin_cascade_index' %}"
+         hx-include="#cascade-form [name=vue]"
+         hx-vals='{"maj": "page"}'
+         hx-target="#cascade-page"
+         hx-swap="outerHTML"
+         data-cascade-effacer
+         {% if not a_effacer %}hidden{% endif %}>Tout effacer</a>
       <noscript>
         <button type="submit">Afficher</button>
       </noscript>
     </div>
 
-    {% if questions or zonages %}
-      {% include "nitrates_admin/cascade/_avance.html" %}
-    {% endif %}
-
-    {% if vue == "calendrier" and dates_panneau %}
-      {% include "nitrates_admin/cascade/_dates.html" %}
-    {% elif vue == "arbre" and nb_feuilles_datees %}
-      <p class="cascade-dates__renvoi">
-        {{ nb_feuilles_datees }} feuille{{ nb_feuilles_datees|pluralize }}
-        dépend{{ nb_feuilles_datees|pluralize:"ent" }} d'une date saisie dans le simulateur (semis, fin du couvert…) :
-        en vue Calendrier, ces dates se règlent pour toutes les feuilles à la fois.
-      </p>
-    {% endif %}
-    {% for nom, valeur in dates_cachees %}<input type="hidden" name="{{ nom }}" value="{{ valeur }}">{% endfor %}
+    {% include "nitrates_admin/cascade/_avance.html" with oob=False %}
   </form>
 
-  <p class="cascade-resume" role="status">
-    {% if not nb_combinaisons %}
-      Aucune combinaison culture × fertilisant ne correspond à cette sélection.
-    {% else %}
-      {{ nb_cultures }} culture{{ nb_cultures|pluralize }} × {{ nb_fertilisants }} fertilisant{{ nb_fertilisants|pluralize }}
-      ({{ nb_combinaisons }} combinaison{{ nb_combinaisons|pluralize }}) :
-      {{ nb_feuilles }} feuille{{ nb_feuilles|pluralize }}
-      dans {{ nb_arbres_touches }} arbre{{ nb_arbres_touches|pluralize }} sur {{ resultats|length }}.
-      {% if nb_reponses %}Avec {{ nb_reponses }} réponse{{ nb_reponses|pluralize }} du volet « Avancé ».{% endif %}
-      {% if not a_filtre %}Aucun filtre : tous les arbres en entier.{% endif %}
-    {% endif %}
-  </p>
-
-  {% for res in resultats %}
-    {% include "nitrates_admin/cascade/_arbre.html" %}
-  {% endfor %}
+  {% include "nitrates_admin/cascade/_dates.html" with oob=False %}
+  {% include "nitrates_admin/cascade/_resume.html" with oob=False %}
+  {% comment %}Calendriers renvoyes apres un changement de date, recopies par la page.{% endcomment %}
+  <div id="cascade-cal-maj" hidden></div>
+  {% include "nitrates_admin/cascade/_resultats.html" %}
+  <p id="cascade-indicateur" class="cascade-indicateur" aria-hidden="true">Mise à jour…</p>
 </div>

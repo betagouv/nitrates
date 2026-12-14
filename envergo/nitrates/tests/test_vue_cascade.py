@@ -7,6 +7,7 @@ catalogue parametre, repli type_I, renvoi_vers avec patch, renvoi_arbre,
 feuille vide. La vue s'appuie sur les referentiels des migrations data.
 """
 
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -15,6 +16,7 @@ from django.urls import reverse
 
 from envergo.nitrates.models import DecisionTree
 from envergo.nitrates.yaml_admin.cascade_calendriers import (
+    barres_datees,
     calendrier_dynamique,
     calendriers,
     dans_bornes,
@@ -852,3 +854,132 @@ def test_apercu_emporte_les_dates(staff_client, pan_actif):
     assert r.status_code == 302
     assert "date_semis_couvert=01%2F09" in r["Location"]
     assert "pas-une-date" not in r["Location"]
+
+
+# ─── Mises a jour partielles (htmx) ────────────────────────────────────────
+
+COUVERTS = {"branche": "cine_avant_3112", "vue": "calendrier"}
+
+
+def _ids(contenu: str) -> set[str]:
+    return set(re.findall(r'\bid="([^"]+)"', contenu))
+
+
+def test_maj_resultats_sans_le_formulaire(staff_client, pan_actif):
+    r = staff_client.get(
+        reverse(URL), {"type": "type_II", "maj": "resultats"}, HTTP_HX_REQUEST="true"
+    )
+    contenu = r.content.decode()
+    assert contenu.lstrip().startswith('<div id="cascade-resultats"')
+    # Le formulaire reste en place : seules les zones qui dependent de la
+    # selection reviennent, hors cible.
+    assert "<form" not in contenu
+    for zone in (
+        "cascade-filtres",
+        "cascade-brouillons-compte",
+        "cascade-avance-zone",
+        "cascade-dates-zone",
+    ):
+        assert re.search(rf'id="{zone}"[^>]*hx-swap-oob="true"', contenu), zone
+    assert re.search(r'id="cascade-resume"[^>]*hx-swap-oob="innerHTML"', contenu)
+    assert r["HX-Push-Url"] == reverse(URL) + "?type=type_II"
+
+
+def test_maj_dates_ne_renvoie_que_les_calendriers_dates(staff_client, pan_actif):
+    params = {**COUVERTS, "d_date_semis_couvert": "1/9"}
+    complet = staff_client.get(reverse(URL), params)
+    r = staff_client.get(
+        reverse(URL), {**params, "maj": "dates"}, HTTP_HX_REQUEST="true"
+    )
+    contenu = r.content.decode()
+    assert contenu.lstrip().startswith('<div id="cascade-cal-maj"')
+    assert "<form" not in contenu and "cascade-panneau" not in contenu
+    # Une date reglee au curseur remplace l'URL sans remplir l'historique.
+    assert "d_date_semis_couvert=01%2F09" in r["HX-Replace-Url"]
+    assert not r.has_header("HX-Push-Url")
+    # Meme etat que le rendu complet : chaque calendrier renvoye vise des
+    # emplacements de la page, une seule fois chacun.
+    assert r.context["empreinte"] == complet.context["empreinte"]
+    cibles = [
+        c
+        for bloc in re.findall(r'data-cibles="([^"]+)"', contenu)
+        for c in bloc.split()
+    ]
+    assert cibles and len(cibles) == len(set(cibles))
+    assert set(cibles) <= _ids(complet.content.decode())
+    datees = [
+        s
+        for res in complet.context["resultats"]
+        for s in res.situations
+        if s["dates_lues"]
+    ]
+    assert len(cibles) == len(datees)
+    assert len(r.context["blocs_barres"]) <= len(datees)
+    assert "semis 01/09" in contenu
+    # Etat des reglages, recopie par la page.
+    assert 'data-remplace="cascade-date-date_semis_couvert-etat"' in contenu
+    assert "Revenir aux défauts" in contenu
+
+
+def test_maj_dates_en_vue_arbre_sans_contenu(staff_client, pan_actif):
+    r = staff_client.get(
+        reverse(URL),
+        {**COUVERTS, "vue": "arbre", "maj": "dates"},
+        HTTP_HX_REQUEST="true",
+    )
+    assert r.status_code == 204
+
+
+def test_empreinte_suit_la_selection_pas_les_dates(staff_client, pan_actif):
+    def empreinte(params):
+        return staff_client.get(reverse(URL), params).context["empreinte"]
+
+    sans_date = empreinte(COUVERTS)
+    assert empreinte({**COUVERTS, "d_date_semis_couvert": "01/09"}) == sans_date
+    assert empreinte({**COUVERTS, "type": "type_II"}) != sans_date
+
+
+def test_retour_arriere_rend_la_page_sans_son_cadre(staff_client, pan_actif):
+    """Retour arriere : htmx redemande l'URL et la pose dans [hx-history-elt],
+    pas dans le body (sinon le bandeau de l'admin disparait)."""
+    page = staff_client.get(reverse(URL), COUVERTS).content.decode()
+    assert re.search(r'class="[^"]*cascade[^"]*"\s+hx-history-elt', page)
+    r = staff_client.get(
+        reverse(URL),
+        COUVERTS,
+        HTTP_HX_REQUEST="true",
+        HTTP_HX_HISTORY_RESTORE_REQUEST="true",
+    )
+    contenu = r.content.decode()
+    assert contenu.lstrip().startswith('<div id="cascade-page"')
+    assert "<form" in contenu and "admin-topbar" not in contenu
+
+
+@pytest.mark.django_db
+def test_calendrier_identique_dessine_une_fois(monkeypatch):
+    """Meme feuille atteinte par plusieurs chemins : un seul rendu du gabarit,
+    un seul calendrier renvoye pour tous ses emplacements."""
+    from django.template import loader
+
+    rendus = []
+    vrai = loader.get_template
+
+    def compter(nom):
+        gabarit = vrai(nom)
+        rendre = gabarit.render
+
+        def render(contexte=None, request=None):
+            rendus.append(nom)
+            return rendre(contexte, request)
+
+        return SimpleNamespace(render=render)
+
+    monkeypatch.setattr(loader, "get_template", compter)
+    situations = [_situation(COUVERT_AVANT_3112) for _ in range(3)]
+    for i, s in enumerate(situations):
+        s["id_barre"] = f"barre-{i}"
+    res = SimpleNamespace(tree=_tree(1, PAN), situations=situations)
+    calendriers([res], {}, {"date_semis_couvert": "01/09"})
+    assert rendus == ["nitrates/fragments/_calendrier.html"]
+    [bloc] = barres_datees([res])
+    assert bloc["cibles"] == "barre-0 barre-1 barre-2"
