@@ -716,7 +716,7 @@ NITRATES_NOTIF_EMAIL_DESTINATAIRES = env.list(
 )
 NITRATES_NOTIF_EMAIL_EXPEDITEUR = env(
     "DJANGO_NITRATES_NOTIF_EMAIL_EXPEDITEUR",
-    default="Simulateur nitrates <nitrates@beta.gouv.fr>",
+    default="Nitrabot <bot-nitrates@beta.gouv.fr>",  # expediteur verifie sur Brevo
 )
 # Tchap : bot a nous (compte Tchap ordinaire), qui poste dans le salon par
 # l'API Matrix. Sans jeton ou sans salon, rien ne part.
