@@ -11,13 +11,30 @@ from envergo.nitrates.models import MoulinetteNitrates
 from envergo.nitrates.zonage_montagne import _mapping, zonage_montagne_pour_commune
 
 
-def test_mapping_charge_5789_communes_montagne():
-    """Le CSV juriste contient 5789 communes flaggees zone_montagne=C
-    (verifie via `awk` sur la source). Si ce nombre change apres une
-    mise a jour de l'asset, ce test signale qu'il faut revoir les
-    valeurs attendues dans l'arbre."""
+def test_mapping_charge_5793_communes_montagne():
+    """Le CSV juriste contient 5789 communes flaggees zone_montagne=C,
+    plus les 4 communes du Cantal retablies le 01/01/2025 (#731). Si ce
+    nombre change apres une mise a jour de l'asset, ce test signale qu'il
+    faut revoir les valeurs attendues dans l'arbre."""
     nb_montagne = sum(1 for v in _mapping().values() if v["montagne"])
-    assert nb_montagne == 5789
+    assert nb_montagne == 5793
+
+
+@pytest.mark.parametrize(
+    "code,attendu",
+    [
+        # Conques-en-Rouergue, code 12076 jusqu'au 04/03/2024 (#731)
+        ("12218", "montagne_note_7"),
+        # Retablies le 01/01/2025, ex Neussargues en Pinatelle (C) (#731)
+        ("15031", "montagne_note_6"),
+        ("15035", "montagne_note_6"),
+        ("15047", "montagne_note_6"),
+        ("15171", "montagne_note_6"),
+        ("15141", "montagne_note_6"),
+    ],
+)
+def test_communes_recodees_ou_retablies_en_montagne(code, attendu):
+    assert zonage_montagne_pour_commune(code) == attendu
 
 
 def test_paca_dept_04_renvoie_note_7():

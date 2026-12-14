@@ -59,6 +59,27 @@ def test_code_insee_inconnu_dans_dept_note_5_renvoie_true():
     assert zone_note_5_pour_commune("64999") is True
 
 
+def test_conques_en_rouergue_renvoie_true():
+    # 12218, ancien code 12076 : desormais dans le CSV montagne (#731)
+    assert zone_note_5_pour_commune("12218") is True
+
+
+@pytest.mark.parametrize(
+    "code,attendu",
+    [
+        ("12998", True),  # Aveyron, Occitanie
+        ("13998", True),  # Bouches-du-Rhone, PACA
+        ("15998", False),  # Cantal, AURA
+        ("2A998", False),  # Corse
+        ("97198", False),  # Guadeloupe
+    ],
+)
+def test_code_absent_du_csv_region_deduite_du_departement(code, attendu):
+    """Commune absente du CSV montagne : la region est deduite du
+    departement, pas seulement les 5 departements Sud-Ouest (#731)."""
+    assert zone_note_5_pour_commune(code) is attendu
+
+
 def test_code_insee_none_renvoie_false():
     assert zone_note_5_pour_commune(None) is False
 

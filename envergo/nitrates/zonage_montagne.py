@@ -38,7 +38,7 @@ Ce sont 2 regles juridiques differentes : on ne factorise PAS, on les
 expose comme 2 variantes nommees explicites. L'appelant choisit
 laquelle il veut via le parametre `variante`.
 
-Source CSV : `assets/zone_montagne_communes_2026-04-30.csv` (5789
+Source CSV : `assets/zone_montagne_communes_2026-04-30.csv` (5793
 communes flaggees C). Lecture en memoire au premier appel, mise en
 cache process. ~3MB de CSV, dictionnaire final ~600KB.
 
