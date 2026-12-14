@@ -49,6 +49,10 @@ FILTRES_CULTURE = ("groupe", "branche", "culture")
 FILTRES_FERTILISANT = ("categorie", "type", "fertilisant")
 FILTRES = FILTRES_CULTURE + FILTRES_FERTILISANT
 
+# Lien d'apercu d'une feuille (cf. views_admin_cascade.cascade_apercu). En dur
+# comme URL_EDITEUR (usages_pc) : le moteur sert aussi hors requete (scripts).
+URL_APERCU = "/admin/nitrates/cascade/apercu/"
+
 # Garde-fou contre une chaine de renvois anormalement longue.
 _PROFONDEUR_MAX = 60
 
@@ -202,10 +206,13 @@ def _noms_libres(expression) -> frozenset:
 
 @dataclass
 class _Etat:
-    """Un profil et son contexte de parcours a ce point de l'arbre."""
+    """Un profil et son contexte de parcours a ce point de l'arbre. `amont` :
+    etapes parcourues dans les arbres superieurs de la cascade, pour un etat
+    renvoye a l'arbre suivant (cf. cascade_effective)."""
 
     profil: Profil
     contexte: dict
+    amont: tuple = ()
 
 
 @dataclass
@@ -220,6 +227,24 @@ class ResultatArbre:
     profils_hors_arbre: list[Profil] = field(default_factory=list)
 
 
+def _booleens_manquants(branches: list[dict]) -> list[bool]:
+    """Pour un zonage oui / non : la ou les reponses sans branche."""
+    vrai = ("true", "oui", "1")
+    faux = ("false", "non", "0")
+    presentes = set()
+    for b in branches:
+        v = _valeur_branche(b)
+        if isinstance(v, bool):
+            presentes.add(v)
+        elif isinstance(v, str) and v.strip().lower() in vrai:
+            presentes.add(True)
+        elif isinstance(v, str) and v.strip().lower() in faux:
+            presentes.add(False)
+        else:
+            return []
+    return [v for v in (True, False) if presentes and v not in presentes]
+
+
 def _valeur_branche(branche: dict):
     if "valeur" in branche:
         return branche["valeur"]
@@ -227,27 +252,35 @@ def _valeur_branche(branche: dict):
     return valeurs[0] if valeurs else None
 
 
-def _libelle(noeud: dict, branche: dict) -> str:
-    """Libelle lisible d'une branche pour le chemin (vue calendrier). Une
-    reponse Oui/Non seule ne dit pas a quelle question elle repond : on la
-    prefixe du champ du noeud."""
+def _libelle(noeud: dict, branche: dict) -> dict:
+    """Etape du chemin : texte lisible de la branche (une reponse Oui/Non
+    seule ne dit pas a quelle question elle repond, on la prefixe du champ),
+    plus de quoi la reformuler ailleurs (nature du noeud, question, valeur)."""
     valeur = _valeur_branche(branche)
     if isinstance(valeur, bool):
         sujet = noeud.get("champ") or noeud.get("id")
-        return f"{sujet} : {'Oui' if valeur else 'Non'}"
-    if branche.get("libelle"):
-        return str(branche["libelle"])
-    if "valeurs" in branche and "valeur" not in branche:
-        return " / ".join(str(v) for v in branche.get("valeurs") or [])
-    return str(valeur)
+        texte = f"{sujet} : {'Oui' if valeur else 'Non'}"
+    elif branche.get("libelle"):
+        texte = str(branche["libelle"])
+    elif "valeurs" in branche and "valeur" not in branche:
+        texte = " / ".join(str(v) for v in branche.get("valeurs") or [])
+    else:
+        texte = str(valeur)
+    return {
+        "texte": texte,
+        "type_noeud": noeud.get("type_noeud", ""),
+        "niveau": noeud.get("niveau", ""),
+        "champ": noeud.get("champ", ""),
+        "question": noeud.get("texte", ""),
+        "valeur": valeur,
+        "libelle": branche.get("libelle", ""),
+    }
 
 
 def liens_feuille(tree, chemin: tuple, regle_id, valeur) -> dict:
     """Liens d'une feuille : editeur deplie jusqu'a elle, apercu dans le
     simulateur (URL calculee a la demande, cf. views_admin_cascade)."""
     from urllib.parse import urlencode
-
-    from django.urls import reverse
 
     from envergo.nitrates.yaml_admin.usages_pc import url_editeur
 
@@ -262,7 +295,7 @@ def liens_feuille(tree, chemin: tuple, regle_id, valeur) -> dict:
     )
     return {
         "editeur": url_editeur(tree.pk, tuple(chemin), regle_id),
-        "apercu": f"{reverse('nitrates_admin_cascade_apercu')}?{qs}",
+        "apercu": f"{URL_APERCU}?{qs}",
     }
 
 
@@ -307,6 +340,10 @@ class _Elagueur:
         self.champs_questions = champs_questions
         self.situations: list[dict] = []
         self.nb_vides = 0
+        # Etats que le moteur envoie a l'arbre suivant de la cascade : pas de
+        # branche pour leur valeur (no-match) ou feuille vide. Le contexte
+        # garde les reponses deja donnees, comme dans le simulateur.
+        self.repli: list[_Etat] = []
         self._sous_elagueurs: dict = {}
         self._memo_expr: dict = {}
         # Emplacement physique des regles : (chemin des noeuds, valeur de
@@ -344,21 +381,24 @@ class _Elagueur:
 
     # Descente
 
-    def racine(self, etats: list[_Etat]) -> dict | None:
+    def racine(self, etats: list[_Etat], libelles: tuple = ()) -> dict | None:
         noeud = (self.contenu.get("arbre") or {}).get("noeud")
         if not isinstance(noeud, dict) or not etats:
             return None
-        return self.noeud(noeud, etats, (), (), (), (), frozenset(), 0)
+        return self.noeud(noeud, etats, (), libelles, (), (), frozenset(), 0)
 
-    def _repartir(self, noeud: dict, etats: list[_Etat]) -> list[list[_Etat]]:
+    def _repartir(self, noeud: dict, etats: list[_Etat]):
         """Etats qui prennent chaque branche de `noeud` (meme ordre que les
-        branches), en suivant le moteur."""
+        branches), en suivant le moteur. Retourne aussi les etats sans branche
+        que la cascade renvoie a l'arbre suivant : [(etat, etape ou None)]."""
         branches = [b for b in (noeud.get("branches") or []) if isinstance(b, dict)]
         par_branche: list[list[_Etat]] = [[] for _ in branches]
+        perdus: list[tuple] = []
         champ = noeud.get("champ")
 
         if noeud.get("type_noeud") == "catalogue_parametre":
             for etat in etats:
+                place = False
                 for i, branche in enumerate(branches):
                     verdict = self._evaluer(branche.get("expression"), etat.contexte)
                     if verdict is False:
@@ -366,10 +406,14 @@ class _Elagueur:
                     ctx = dict(etat.contexte)
                     if "valeur" in branche:
                         ctx[champ] = branche["valeur"]
-                    par_branche[i].append(_Etat(etat.profil, ctx))
+                    par_branche[i].append(_Etat(etat.profil, ctx, etat.amont))
+                    place = True
                     if verdict is True:
                         break
-            return par_branche
+                if not place:
+                    # Aucune expression vraie : no-match du moteur.
+                    perdus.append((etat, None))
+            return par_branche, perdus
 
         complement = noeud.get("niveau") == "complement"
         for etat in etats:
@@ -386,6 +430,7 @@ class _Elagueur:
                 if not complement:
                     # Pas de branche pour ce profil : no-match, la cascade
                     # passe a l'arbre inferieur.
+                    perdus.append((etat, None))
                     continue
                 # QC dont la reponse connue n'existe pas (ou plus) : le
                 # moteur repose la question -> toutes les branches.
@@ -399,8 +444,21 @@ class _Elagueur:
             for i, branche in enumerate(branches):
                 ctx = dict(etat.contexte)
                 ctx[champ] = _valeur_branche(branche)
-                par_branche[i].append(_Etat(etat.profil, ctx))
-        return par_branche
+                par_branche[i].append(_Etat(etat.profil, ctx, etat.amont))
+            # Zonage oui / non dont une seule reponse a sa branche (ex « en
+            # zone 1 » seulement) : hors de la zone, no-match, la parcelle
+            # passe a l'arbre inferieur.
+            if noeud.get("type_noeud") == "catalogue":
+                for manquante in _booleens_manquants(branches):
+                    ctx = dict(etat.contexte)
+                    ctx[champ] = manquante
+                    perdus.append(
+                        (
+                            _Etat(etat.profil, ctx, etat.amont),
+                            _libelle(noeud, {"valeur": manquante}),
+                        )
+                    )
+        return par_branche, perdus
 
     def noeud(
         self,
@@ -417,7 +475,15 @@ class _Elagueur:
             return None
         ici = chemin + (noeud.get("id"),)
         branches = [b for b in (noeud.get("branches") or []) if isinstance(b, dict)]
-        repartis = self._repartir(noeud, etats)
+        repartis, perdus = self._repartir(noeud, etats)
+        for etat, etape in perdus:
+            self.repli.append(
+                _Etat(
+                    etat.profil,
+                    etat.contexte,
+                    etat.amont + libelles + ((etape,) if etape else ()),
+                )
+            )
         gardees = []
         for branche, sous_etats in zip(branches, repartis, strict=True):
             if not sous_etats:
@@ -475,6 +541,9 @@ class _Elagueur:
         )
         if branche.get("feuille_vide"):
             self.nb_vides += 1
+            self.repli.extend(
+                _Etat(e.profil, e.contexte, e.amont + libelles) for e in etats
+            )
             copie["cascade_vide"] = True
             return copie
         if isinstance(branche.get("noeud"), dict):
@@ -579,7 +648,7 @@ class _Elagueur:
         sous = self._sous_elagueurs[cle]
         remap = branche.get("remap_contexte") or {}
         if remap:
-            etats = [_Etat(e.profil, {**e.contexte, **remap}) for e in etats]
+            etats = [_Etat(e.profil, {**e.contexte, **remap}, e.amont) for e in etats]
         empiles = patches + (branche.get("patch") or {},)
         noeud_cible = branche.get("noeud_cible")
         if noeud_cible:
@@ -700,3 +769,43 @@ def analyser(arbres, profils, actifs=None) -> list[ResultatArbre]:
             )
         )
     return resultats
+
+
+def cascade_effective(arbres, profils, actifs=None):
+    """Feuilles reellement appliquees par la cascade du simulateur pour une
+    pile d'arbres d'un meme point (ex ZAR, PAR, PAN) : chaque arbre recoit les
+    etats que le precedent lui renvoie (no-match, feuille vide, hors d'un
+    zonage), avec les reponses deja donnees ; les etapes deja parcourues
+    precedent celles de l'arbre dans le chemin des situations. Retourne
+    (resultats par arbre, etats restes sans feuille), arbres par poids
+    decroissant."""
+    arbres = sorted(arbres, key=lambda t: -(t.weight or 0))
+    actifs = list(actifs if actifs is not None else arbres)
+    questions = champs_questions([t.contenu for t in list(arbres) + actifs])
+    # {cle des etapes amont: (etapes amont, etats)}
+    groupes = {(): ((), [_Etat(p, dict(p.contexte)) for p in profils])}
+    resultats = []
+    for tree in arbres:
+        if not groupes:
+            break
+        cibles = cibles_renvoi(tree, actifs)
+        res = ResultatArbre(tree=tree, racine=None)
+        suivants: dict = {}
+        for amont, etats in groupes.values():
+            elagueur = _Elagueur(tree, tree.contenu, cibles, questions)
+            racine = elagueur.racine(etats, libelles=amont)
+            res.racine = res.racine or racine
+            res.situations.extend(elagueur.situations)
+            res.nb_vides += elagueur.nb_vides
+            for e in elagueur.repli:
+                cle = tuple(
+                    (x["champ"], repr(x["valeur"]), x["texte"]) for x in e.amont
+                )
+                suivants.setdefault(cle, (e.amont, []))[1].append(
+                    _Etat(e.profil, e.contexte)
+                )
+        res.nb_feuilles = len({s["regle_id"] for s in res.situations})
+        resultats.append(res)
+        groupes = suivants
+    restes = [e for _, etats in groupes.values() for e in etats]
+    return resultats, restes

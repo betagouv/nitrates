@@ -126,6 +126,22 @@ PAN = {
     }
 }
 
+Q_SOUS_CULTURE_PAR = _formulaire(
+    "q_sc_par",
+    "sous_culture",
+    "sous_culture",
+    [
+        {
+            "valeur": "colza",
+            "renvoi_arbre": "national",
+            "noeud_cible": "q_colza",
+            "remap_contexte": {"type_fertilisant": "type_II"},
+            "patch": {"code_prescription": {"pc12": "pc12_ge"}},
+        },
+        {"valeur": "culture_printemps", "feuille_vide": True},
+    ],
+)
+
 PAR = {
     "arbre": {
         "noeud": {
@@ -138,19 +154,10 @@ PAR = {
                 {
                     "valeur": True,
                     "noeud": _formulaire(
-                        "q_sc_par",
-                        "sous_culture",
-                        "sous_culture",
-                        [
-                            {
-                                "valeur": "colza",
-                                "renvoi_arbre": "national",
-                                "noeud_cible": "q_colza",
-                                "remap_contexte": {"type_fertilisant": "type_II"},
-                                "patch": {"code_prescription": {"pc12": "pc12_ge"}},
-                            },
-                            {"valeur": "culture_printemps", "feuille_vide": True},
-                        ],
+                        "q_occ_par",
+                        "occupation_sol",
+                        "culture",
+                        [{"valeur": "culture_principale", "noeud": Q_SOUS_CULTURE_PAR}],
                     ),
                 },
             ],
@@ -484,3 +491,72 @@ def test_calendrier_calcule_date_les_frontieres_comme_le_simulateur():
         "15/10",
         "01/02",
     ]
+
+
+def test_cascade_effective_renvoie_no_match_et_feuille_vide_a_l_arbre_inferieur():
+    from envergo.nitrates.yaml_admin.vue_cascade import cascade_effective
+
+    pan = _tree(1, PAN)
+    pan.weight = 1
+    par = _tree(2, PAR, scope="region", region_code="44")
+    par.weight = 10
+    resultats, restes = cascade_effective(
+        [pan, par], [COLZA_FUMIER, MAIS_LISIER, SOL_NU]
+    )
+    assert [r.tree.pk for r in resultats] == [2, 1]
+    # Colza : renvoi_arbre du PAR (feuilles du PAN, vues depuis le PAR).
+    assert {s["regle_id"] for s in resultats[0].situations} == {
+        "r_colza_ferti",
+        "r_colza_autre",
+    }
+    # Mais : feuille vide du PAR ; sol nu : pas de branche pour son
+    # occupation du sol -> le PAN les traite.
+    pan_feuilles = _feuilles(resultats[1])
+    assert set(pan_feuilles) == {"r_colza_autre", "r_sol_nu"}
+    assert pan_feuilles["r_colza_autre"]["cultures"] == ["mais"]
+    assert restes == []
+
+
+def test_url_apercu_du_moteur_egale_la_route():
+    from envergo.nitrates.yaml_admin.vue_cascade import URL_APERCU
+
+    assert reverse("nitrates_admin_cascade_apercu") == URL_APERCU
+
+
+def test_cascade_effective_hors_zonage_passe_a_l_arbre_inferieur():
+    """Un PAR qui ne traite que « en zone X » : hors zone, le simulateur
+    tombe sur le PAN. La situation du PAN garde l'etape « hors zone »."""
+    from envergo.nitrates.yaml_admin.vue_cascade import cascade_effective
+
+    par_zone = {
+        "arbre": {
+            "noeud": _formulaire(
+                "q_sc_z",
+                "sous_culture",
+                "sous_culture",
+                [
+                    {
+                        "valeur": "colza",
+                        "noeud": {
+                            "type_noeud": "catalogue",
+                            "source": "sig",
+                            "reference": "zone_x",
+                            "id": "n_zone_x",
+                            "champ": "zone_x",
+                            "branches": [{"valeur": True, **_regle("r_par_zone_x")}],
+                        },
+                    }
+                ],
+            )
+        }
+    }
+    pan = _tree(1, PAN)
+    pan.weight = 1
+    par = _tree(2, par_zone, scope="region", region_code="44")
+    par.weight = 10
+    resultats, restes = cascade_effective([pan, par], [COLZA_FUMIER])
+    assert {s["regle_id"] for s in resultats[0].situations} == {"r_par_zone_x"}
+    [hors_zone] = resultats[1].situations
+    assert hors_zone["regle_id"] == "r_colza_I"
+    assert [e["texte"] for e in hors_zone["libelles"]][:2] == ["colza", "zone_x : Non"]
+    assert restes == []
