@@ -38,6 +38,7 @@ from django_rempart.meurtriere.schema import FieldSpec, ViewSchema
 
 from envergo.nitrates.forms_retour import RetourUtilisateurForm
 from envergo.nitrates.models_retour import RetourUtilisateur
+from envergo.nitrates.notifications import notifier_avis
 from envergo.nitrates.retour_validation import (
     ContexteInvalide,
     detecter_injection,
@@ -189,6 +190,7 @@ class RetourUtilisateurCreateView(View):
             ids = list(request.session.get(SESSION_FEEDBACKS, []))
             ids.append(retour.pk)
             request.session[SESSION_FEEDBACKS] = ids[-FEEDBACKS_EN_SESSION:]
+            notifier_avis(retour)
         return JsonResponse({"ok": True, "id": retour.pk}, status=201)
 
     def _rejeter_injection(self, request, payload):

@@ -688,6 +688,53 @@ NITRATES_PROBE_TOKEN = env("DJANGO_NITRATES_PROBE_TOKEN", default="")
 # le quota Sentry : ~2 points/minute/worker.
 NITRATES_TELEMETRY_INTERVAL = env.int("DJANGO_NITRATES_TELEMETRY_INTERVAL", default=0)
 
+# Notifications des avis utilisateurs (#723). Quatre flags independants, tous
+# coupes par defaut : un avis recu (note et/ou commentaire) et le rapport
+# hebdo du lundi, chacun par email et/ou par Tchap.
+NITRATES_NOTIF_AVIS_EMAIL = env.bool("DJANGO_NITRATES_NOTIF_AVIS_EMAIL", default=False)
+NITRATES_NOTIF_AVIS_TCHAP = env.bool("DJANGO_NITRATES_NOTIF_AVIS_TCHAP", default=False)
+NITRATES_NOTIF_HEBDO_EMAIL = env.bool(
+    "DJANGO_NITRATES_NOTIF_HEBDO_EMAIL", default=False
+)
+NITRATES_NOTIF_HEBDO_TCHAP = env.bool(
+    "DJANGO_NITRATES_NOTIF_HEBDO_TCHAP", default=False
+)
+# Tchap : ne poster que les avis avec un commentaire (salon d'equipe, pas de
+# spam), les notes seules restent dans le mail et le rapport hebdo.
+NITRATES_NOTIF_AVIS_TCHAP_COMMENTES_SEULEMENT = env.bool(
+    "DJANGO_NITRATES_NOTIF_AVIS_TCHAP_COMMENTES_SEULEMENT", default=False
+)
+# Plafond d'avis notifies par heure, contre un remplissage en masse du
+# formulaire. Au dela on ne notifie plus, le rapport hebdo les reprend.
+# Compteur dans le cache, donc par process avec LocMemCache (x workers).
+NITRATES_NOTIF_AVIS_MAX_PAR_HEURE = env.int(
+    "DJANGO_NITRATES_NOTIF_AVIS_MAX_PAR_HEURE", default=30
+)
+# Email : connexion Brevo dediee a ces notifications, le reste de l'app garde
+# son EMAIL_BACKEND. Sans cle, rien ne part.
+NITRATES_NOTIF_EMAIL_BACKEND = env(
+    "DJANGO_NITRATES_NOTIF_EMAIL_BACKEND",
+    default="anymail.backends.brevo.EmailBackend",
+)
+NITRATES_BREVO_API_KEY = env("DJANGO_NITRATES_BREVO_API_KEY", default="")
+NITRATES_NOTIF_EMAIL_DESTINATAIRES = env.list(
+    "DJANGO_NITRATES_NOTIF_EMAIL_DESTINATAIRES", default=["nitrates@beta.gouv.fr"]
+)
+NITRATES_NOTIF_EMAIL_EXPEDITEUR = env(
+    "DJANGO_NITRATES_NOTIF_EMAIL_EXPEDITEUR",
+    default="Nitrabot <bot-nitrates@beta.gouv.fr>",  # expediteur verifie sur Brevo
+)
+# Tchap : bot a nous (compte Tchap ordinaire), qui poste dans le salon par
+# l'API Matrix. Sans jeton ou sans salon, rien ne part. Salon des notifs
+# fonctionnelles (avis), en prod celui de l'equipe ; les notifs techniques
+# iront plus tard dans un autre salon.
+NITRATES_TCHAP_HOMESERVER = env(
+    "DJANGO_NITRATES_TCHAP_HOMESERVER",
+    default="https://matrix.agent.dinum.tchap.gouv.fr",
+)
+NITRATES_TCHAP_SALON = env("DJANGO_NITRATES_TCHAP_SALON", default="")
+NITRATES_TCHAP_JETON = env("DJANGO_NITRATES_TCHAP_JETON", default="")
+
 CONTACT_TEAM_ANCHOR = "#contact-accordion-2-equipe"
 CONTACT_DOSSIER_ANCHOR = "#contact-accordion-3-dossier"
 
