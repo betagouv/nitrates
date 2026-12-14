@@ -4,7 +4,7 @@
        target="_blank"
        rel="noopener"
        title="Ouvrir cette feuille dans l'éditeur (nouvel onglet)">éditeur</a>
-    <a href="{{ liens.apercu }}"
+    <a href="{{ liens.apercu }}{% if dates_qs %}&amp;{{ dates_qs }}{% endif %}"
        target="_blank"
        rel="noopener"
        title="Prévisualiser cette feuille dans le simulateur (nouvel onglet)">simulateur ↗</a>

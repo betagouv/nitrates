@@ -1225,8 +1225,95 @@
   color: #b8b8b8;
 }
 
-.theme-sombre .cascade-dates-exemple {
+.theme-sombre .cascade-cal .calendrier-epandage__period-date--phenologique {
+  color: #e9e9e9;
+}
+
+.theme-sombre .cascade-dates-lues {
+  color: #aaaaaa;
+}
+
+.theme-sombre .cascade-dates-lues__titre {
   color: #9e9e9e;
+}
+
+.theme-sombre .cascade-date-lue--choisie {
+  color: #8bade5;
+}
+
+.theme-sombre .cascade-date-lue--hors_bornes {
+  color: #f4bd7b;
+}
+
+.theme-sombre .cascade-avance {
+  border: 1px solid #3e4659;
+}
+
+.theme-sombre .cascade-avance>summary {
+  color: #8bade5;
+}
+
+.theme-sombre .cascade-avance__compte {
+  color: #aaaaaa;
+}
+
+.theme-sombre .cascade-avance__aide {
+  color: #aaaaaa;
+}
+
+.theme-sombre .cascade-avance fieldset {
+  border: 1px solid #353e57;
+}
+
+.theme-sombre .cascade-qc small {
+  color: #9e9e9e;
+}
+
+.theme-sombre .cascade-qc select.is-choisi {
+  outline: 2px solid #2f6cd0;
+}
+
+.theme-sombre .cascade-qc--absente label {
+  color: #b8b8b8;
+}
+
+.theme-sombre .cascade-dates {
+  border: 1px solid #2f6cd0;
+  background: #131b2d;
+}
+
+.theme-sombre .cascade-dates legend {
+  color: #8bade5;
+}
+
+.theme-sombre .cascade-dates__aide {
+  color: #bbbbbb;
+}
+
+.theme-sombre .cascade-dates__erreur {
+  color: #f47e7b;
+}
+
+.theme-sombre .cascade-date__saisie {
+  background: #1c1c1c;
+  border: 1px solid #737373;
+}
+
+.theme-sombre .cascade-date__saisie.is-choisi {
+  outline: 2px solid #2f6cd0;
+}
+
+.theme-sombre .cascade-date__defaut {
+  color: #8bade5;
+  border: 1px solid #2f6cd0;
+}
+
+.theme-sombre .cascade-date__aide {
+  color: #9e9e9e;
+}
+
+.theme-sombre .cascade-dates__renvoi {
+  color: #bbbbbb;
 }
 
 /* ── templates/nitrates_admin/kpi/index.html ── */

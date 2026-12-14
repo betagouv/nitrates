@@ -7,6 +7,7 @@ Par defaut, les arbres actifs. Des brouillons s'ajoutent a la main pour
 comparer une version en cours avec l'actif de la meme zone.
 """
 
+import re
 from urllib.parse import urlencode
 
 from django.http import HttpResponseRedirect
@@ -25,11 +26,21 @@ from envergo.nitrates.models_referentiels import (
     TypeFertilisant,
 )
 from envergo.nitrates.templatetags.nitrates_tags import libelle_region
+from envergo.nitrates.yaml_admin.cascade_calendriers import (
+    PREFIXE_DATE,
+    calendriers,
+    date_saisie,
+    dates_choisies,
+    evenements,
+    saisies_invalides,
+)
 from envergo.nitrates.yaml_admin.vue_cascade import (
     FILTRES,
     FILTRES_CULTURE,
     FILTRES_FERTILISANT,
+    Rencontres,
     analyser,
+    cle_reponse,
     construire_profils,
     profils_compatibles,
     valeurs_possibles,
@@ -38,129 +49,13 @@ from envergo.nitrates.yaml_tree import load_referentiels
 
 _VUES = ("arbre", "calendrier")
 
-_RANG_COULEUR = {"vert": 0, "gris": 1, "orange": 2, "rouge": 3}
+# Nom d'un input date d'une feuille (cf. cascade_apercu).
+_SLUG_DATE = re.compile(r"^[a-z][a-z0-9_]{0,80}$")
 
-_REGIME_LISIBLE = {
-    "interdiction": "Interdit",
-    "autorisation_sous_condition": "Autorisé sous conditions",
-    "plafonnement": "Plafonné",
-    "libre": "Autorisé",
-    "non_applicable": "Non applicable",
-}
-
-
-def _depend_des_dates(resultat) -> bool:
-    """Feuille dont les bornes lisent une date saisie (calculatrice des
-    couverts) : le calendrier statique ne sait pas la dessiner."""
-    return resultat.type == "calculatrice" or any(
-        str(p.get(cle, "")).startswith("date_")
-        or "date_" in str(p.get("condition", ""))
-        for p in (resultat.periodes or [])
-        if isinstance(p, dict)
-        for cle in ("du", "au")
-    )
-
-
-def _calendrier_dynamique(resultat, branches, referentiel_pc) -> dict:
-    """Contexte du gabarit calendrier du simulateur pour une feuille a dates
-    saisies : regimes jour par jour (moteur de la matrice) avec ses dates
-    d'exemple pour la branche de couvert."""
-    from envergo.nitrates.matrice import (
-        compute_regime_par_jour,
-        segments_depuis_regimes,
-    )
-    from envergo.nitrates.templatetags.nitrates_tags import (
-        _MOIS_PAIRES,
-        _flags_bord,
-        _jour_agricole_to_date,
-        regle_uniquement_plafonds,
-    )
-    from envergo.nitrates.views_admin_matrice import DATES_DEFAUT_COUVERT
-
-    dates = next(
-        (DATES_DEFAUT_COUVERT[b] for b in branches if b in DATES_DEFAUT_COUVERT), {}
-    )
-    regimes = compute_regime_par_jour(
-        resultat.type,
-        list(resultat.periodes or []),
-        dates,
-        tous_plafonds=regle_uniquement_plafonds(resultat, referentiel_pc),
-    )
-    segments, bornes = [], []
-    precedent = None
-    for seg in segments_depuis_regimes(regimes):
-        debut = round(seg["start_pct"] * 365 / 100)
-        fin = round((seg["start_pct"] + seg["width_pct"]) * 365 / 100) - 1
-        j1, m1 = _jour_agricole_to_date(debut)
-        j2, m2 = _jour_agricole_to_date(fin)
-        segments.append(
-            {
-                **seg,
-                "tooltip": (
-                    f"{_REGIME_LISIBLE.get(seg['regime'], seg['regime'])}"
-                    f" du {j1:02d}/{m1:02d} au {j2:02d}/{m2:02d}"
-                ),
-                **_flags_bord(seg["start_pct"], seg["width_pct"]),
-            }
-        )
-        if precedent is not None:
-            # Comme le simulateur : la date affichee a une frontiere est
-            # celle de la zone la plus restrictive (fin d'une interdiction,
-            # debut d'une autre).
-            avant, fin_avant = precedent
-            if _RANG_COULEUR.get(avant["couleur"], 0) > _RANG_COULEUR.get(
-                seg["couleur"], 0
-            ):
-                jour, mois = _jour_agricole_to_date(fin_avant)
-            else:
-                jour, mois = j1, m1
-            bornes.append(
-                {
-                    "label": f"{jour:02d}/{mois:02d}",
-                    "pct": seg["start_pct"],
-                    "row": 0,
-                    **_flags_bord(seg["start_pct"], 0),
-                }
-            )
-        precedent = (seg, fin)
-    return {
-        "vide": False,
-        "mois": _MOIS_PAIRES,
-        "fond": "vert",
-        "label": "",
-        "segments": segments,
-        "today_pct": 0,
-        "bornes": bornes,
-        "periodes_phenologiques": [],
-        "regle_type": resultat.type,
-        "legende": [],
-        "dates_exemple": dates,
-    }
-
-
-def _calendriers(resultats, referentiel_pc) -> None:
-    """HTML du calendrier de chaque feuille (vue calendrier seulement) : le
-    gabarit du simulateur, statique ou jour par jour selon la feuille."""
-    from django.template.loader import render_to_string
-
-    from envergo.nitrates.templatetags.nitrates_tags import calendrier_epandage
-
-    for res in resultats:
-        for s in res.situations:
-            resultat = s["resultat"]
-            if _depend_des_dates(resultat):
-                branches = []
-                for p in s["profils"]:
-                    if p.branche and p.branche not in branches:
-                        branches.append(p.branche)
-                contexte = _calendrier_dynamique(resultat, branches, referentiel_pc)
-                s["dates_exemple"] = contexte["dates_exemple"]
-            else:
-                contexte = calendrier_epandage(resultat, referentiel_pc)
-            s["calendrier_html"] = render_to_string(
-                "nitrates/fragments/_calendrier.html", contexte
-            )
-
+# Parametres GET des filtres avances, prefixes comme dans la matrice pour
+# qu'un champ d'arbre n'entre pas en collision avec ceux du formulaire.
+PREFIXE_QC = "qc_"
+PREFIXE_SIG = "sig_"
 
 _RANG_SCOPE = {
     DecisionTree.SCOPE_NATIONAL: 0,
@@ -240,6 +135,73 @@ def _resume_hors(hors, compatibles) -> list[str]:
     return lignes
 
 
+def _volet_avance(rencontres: Rencontres, get) -> tuple[dict, dict, list, list]:
+    """Questions complementaires et zonages croises par les feuilles trouvees
+    (premiere passe, sans reponse), et les reponses du formulaire qui s'y
+    rapportent. Retourne (reponses {cle_question: cle_reponse}, zonages
+    {champ: valeur}, questions, zonages a afficher)."""
+    reponses, forces = {}, {}
+    questions = []
+    for entree in rencontres.questions.values():
+        champs = sorted(entree["champs"])
+        # La reponse arrive sous le nom de l'un des champs de la question.
+        brute = next(
+            (
+                get.get(PREFIXE_QC + c)
+                for c in champs
+                if (get.get(PREFIXE_QC + c) or "").strip()
+            ),
+            "",
+        )
+        choisi = next(
+            (c for c in entree["choix"] if cle_reponse(c) == cle_reponse(brute)),
+            "",
+        )
+        if choisi:
+            reponses[entree["cle"]] = cle_reponse(choisi)
+        questions.append(
+            {
+                "cle": entree["cle"],
+                "nom": PREFIXE_QC + champs[0],
+                "id": "cascade-qc-" + champs[0],
+                "libelle": entree["texte"],
+                "choix": entree["choix"],
+                "choisi": choisi,
+                "arbres": ", ".join(entree["arbres"]),
+                "champs": ", ".join(champs),
+            }
+        )
+    zonages = []
+    for entree in rencontres.zonages.values():
+        champ = entree["champ"]
+        booleen = all(isinstance(v, bool) for v in entree["valeurs"])
+        if booleen:
+            # « Non » existe meme sans branche : hors de la zone, la cascade
+            # passe a l'arbre inferieur.
+            options = [(True, "1", "Oui, dans la zone"), (False, "0", "Non, hors zone")]
+        else:
+            options = [
+                (v, str(v), entree["libelles"].get(repr(v)) or str(v))
+                for v in entree["valeurs"]
+            ]
+        brute = (get.get(PREFIXE_SIG + champ) or "").strip()
+        choisi = next((o for o in options if o[1] == brute), None)
+        if choisi is not None:
+            forces[champ] = choisi[0]
+        zonages.append(
+            {
+                "champ": champ,
+                "nom": PREFIXE_SIG + champ,
+                "id": "cascade-sig-" + champ,
+                "libelle": champ.replace("_", " ").capitalize(),
+                "options": [{"valeur": o[1], "libelle": o[2]} for o in options],
+                "choisi": choisi[1] if choisi else "",
+                "arbres": ", ".join(entree["arbres"]),
+            }
+        )
+    return reponses, forces, questions, zonages
+
+
 @staff_member_required
 @require_GET
 def cascade_index(request):
@@ -295,7 +257,36 @@ def cascade_index(request):
 
     compatibles = profils_compatibles(profils, selection)
     possibles = valeurs_possibles(profils, selection)
-    resultats = analyser(arbres, compatibles, actifs=actifs) if compatibles else []
+
+    # Premiere passe, sans reponse : toutes les feuilles de la selection, et
+    # les questions complementaires et zonages qu'elles croisent (volet
+    # « Avance »). Seconde passe avec les reponses choisies dans ce volet.
+    rencontres = Rencontres()
+    resultats = (
+        analyser(arbres, compatibles, actifs=actifs, rencontres=rencontres)
+        if compatibles
+        else []
+    )
+    reponses, forces, questions, zonages = _volet_avance(rencontres, request.GET)
+    if reponses or forces:
+        apres = Rencontres()
+        resultats = analyser(
+            arbres,
+            compatibles,
+            actifs=actifs,
+            reponses=reponses,
+            zonages=forces,
+            rencontres=apres,
+        )
+        # Une question que les autres reponses ont fait disparaitre reste
+        # affichee (sa reponse est toujours dans l'URL), grisee.
+        for q in questions:
+            q["rencontree"] = q["cle"] in apres.questions
+        for z in zonages:
+            z["rencontree"] = z["champ"] in apres.zonages
+    else:
+        for x in questions + zonages:
+            x["rencontree"] = True
 
     selects = []
     for cle in FILTRES:
@@ -339,20 +330,46 @@ def cascade_index(request):
         )
         res.hors = _resume_hors(res.profils_hors_arbre, compatibles)
 
+    # Dates lues par les feuilles (semis, fin du couvert, brunissement des
+    # soies…) : une valeur choisie vaut pour tous les calendriers.
     referentiel_pc = load_referentiels().get("codes_prescription", {})
+    choisies = dates_choisies(request.GET)
+    dates_panneau = []
     if vue == "calendrier":
-        _calendriers(resultats, referentiel_pc)
+        dates_panneau = calendriers(resultats, referentiel_pc, choisies)
+    feuilles_datees = {
+        ((s["arbre_feuille"] or res.tree).pk, s["regle_id"])
+        for res in resultats
+        for s in res.situations
+        if evenements(s["resultat"])
+    }
+    # Dates choisies pour des feuilles qui ne sont plus affichees : gardees
+    # dans le formulaire (champs caches) pour le retour a la selection.
+    affichees = {slug for d in dates_panneau for slug in d["slugs"]}
+    dates_cachees = [
+        (PREFIXE_DATE + slug, date)
+        for slug, date in sorted(choisies.items())
+        if slug not in affichees
+    ]
+    # Le lien « simulateur » d'une feuille emporte les dates choisies : le
+    # calendrier du simulateur lit ?<id de l'input>=JJ/MM.
+    dates_simulateur = dict(choisies)
+    for d in dates_panneau:
+        for slug in d["slugs"]:
+            if d["valeur"]:
+                dates_simulateur[slug] = d["valeur"]
 
     nb_cultures = len({p.culture or p.groupe for p in compatibles})
     nb_fertilisants = len({p.fertilisant for p in compatibles})
     par_cle = {s["cle"]: s for s in selects}
+    nb_reponses = sum(1 for x in questions + zonages if x["choisi"])
     contexte = {
         "blocs_selects": [
             ("Culture", [par_cle[c] for c in FILTRES_CULTURE]),
             ("Fertilisant", [par_cle[c] for c in FILTRES_FERTILISANT]),
         ],
         "selection": selection,
-        "a_filtre": any(selection.values()),
+        "a_filtre": any(selection.values()) or nb_reponses > 0,
         "vue": vue,
         "resultats": resultats,
         "nb_combinaisons": len(compatibles),
@@ -383,15 +400,30 @@ def cascade_index(request):
         ],
         "nb_brouillons": len(brouillons),
         "referentiel_pc": referentiel_pc,
+        "questions": questions,
+        "zonages": zonages,
+        "nb_reponses": nb_reponses,
+        "dates_panneau": dates_panneau,
+        "dates_cachees": dates_cachees,
+        "nb_dates_choisies": len(choisies),
+        "dates_invalides": saisies_invalides(request.GET),
+        "nb_feuilles_datees": len(feuilles_datees),
+        "dates_qs": urlencode(sorted(dates_simulateur.items())),
     }
     if not request.headers.get("HX-Request"):
         return render(request, "nitrates_admin/cascade/index.html", contexte)
     reponse = render(request, "nitrates_admin/cascade/_page.html", contexte)
-    # URL partageable sans les filtres vides que le formulaire envoie tous.
-    params = [(k, v) for k, v in request.GET.items() if k != "brouillon" and v]
+    # URL partageable reconstruite depuis l'etat retenu : sans les filtres
+    # vides que le formulaire envoie tous, ni les reponses devenues sans objet.
+    params = [(cle, selection[cle]) for cle in FILTRES if selection[cle]]
+    if vue != "arbre":
+        params.append(("vue", vue))
+    if territoire:
+        params.append(("territoire", territoire))
     params += [("brouillon", str(pk)) for pk in ids_brouillons]
-    if vue == "arbre":
-        params = [(k, v) for k, v in params if k != "vue"]
+    params += [(x["nom"], x["choisi"]) for x in questions + zonages if x["choisi"]]
+    params += [(d["nom"], d["valeur"]) for d in dates_panneau if d["valeur"]]
+    params += dates_cachees
     reponse["HX-Push-Url"] = request.path + ("?" + urlencode(params) if params else "")
     return reponse
 
@@ -410,4 +442,16 @@ def cascade_apercu(request):
     # Une valeur booleenne transite en texte : on retrouve la vraie.
     valeur = {"True": True, "False": False}.get(valeur, valeur)
     url = preview_url_regle(tree.contenu, chemin, valeur, tree.pk, tree.status)
-    return HttpResponseRedirect(url or "/simulateur/")
+    url = url or "/simulateur/"
+    # Dates choisies dans la vue cascade (?date_semis_couvert=01/09…) : le
+    # calendrier du simulateur les lit sous le nom de son input.
+    dates = [
+        (cle, date)
+        for cle, brute in request.GET.items()
+        if cle not in ("tree_id", "chemin", "valeur")
+        and _SLUG_DATE.match(cle)
+        and (date := date_saisie(brute))
+    ]
+    if dates:
+        url += ("&" if "?" in url else "?") + urlencode(dates)
+    return HttpResponseRedirect(url)

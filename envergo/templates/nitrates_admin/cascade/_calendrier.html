@@ -34,13 +34,17 @@ lisible a gauche, calendrier du simulateur (meme gabarit, compact) a droite.
             {% include "nitrates_admin/cascade/_liens_feuille.html" with liens=s.liens %}
           </div>
         </div>
-        <div>
+        <div class="cascade-cal__barre{% if s.deux_rangs %} cascade-cal__barre--2rangs{% endif %}">
           {{ s.calendrier_html }}
-          {% if s.dates_exemple %}
-            <p class="cascade-dates-exemple">
-              Calendrier calculé avec des dates d'exemple :
-              semis du couvert le {{ s.dates_exemple.date_semis_couvert }},
-              fin du couvert le {{ s.dates_exemple.date_destruction_couvert }}.
+          {% if s.dates_lues %}
+            <p class="cascade-dates-lues">
+              <span class="cascade-dates-lues__titre">Calculé avec :</span>
+              {% for d in s.dates_lues %}
+                <span class="cascade-date-lue cascade-date-lue--{{ d.statut }}">
+                  {{ d.court }} {{ d.valeur|default:"sans date" }}
+                  {% if d.note %}<small>{{ d.note }}</small>{% endif %}
+                </span>
+              {% endfor %}
             </p>
           {% endif %}
         </div>

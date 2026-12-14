@@ -14,13 +14,24 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 
 from envergo.nitrates.models import DecisionTree
+from envergo.nitrates.yaml_admin.cascade_calendriers import (
+    calendrier_dynamique,
+    calendriers,
+    dans_bornes,
+    date_saisie,
+    evenements,
+)
 from envergo.nitrates.yaml_admin.vue_cascade import (
     Profil,
+    Rencontres,
     analyser,
+    cle_question,
+    cle_reponse,
     construire_profils,
     profils_compatibles,
     valeurs_possibles,
 )
+from envergo.nitrates.yaml_tree.parcours import _faire_resultat
 
 pytestmark = pytest.mark.urls("config.urls_nitrates")
 
@@ -162,6 +173,31 @@ PAR = {
                 },
             ],
         }
+    }
+}
+
+
+# PAR qui ne traite le colza qu'« en zone X » (zonage oui / non).
+PAR_ZONE = {
+    "arbre": {
+        "noeud": _formulaire(
+            "q_sc_z",
+            "sous_culture",
+            "sous_culture",
+            [
+                {
+                    "valeur": "colza",
+                    "noeud": {
+                        "type_noeud": "catalogue",
+                        "source": "sig",
+                        "reference": "zone_x",
+                        "id": "n_zone_x",
+                        "champ": "zone_x",
+                        "branches": [{"valeur": True, **_regle("r_par_zone_x")}],
+                    },
+                }
+            ],
+        )
     }
 }
 
@@ -434,8 +470,15 @@ def test_vue_calendrier(staff_client, pan_actif):
     assert r.status_code == 200
     contenu = r.content.decode()
     assert "calendrier-epandage__bar" in contenu
-    # Feuilles calculatrice du couvert : dates d'exemple de la matrice.
-    assert "dates d&#x27;exemple" in contenu or "dates d'exemple" in contenu
+    # Feuilles calculatrice du couvert : calculees avec les dates par defaut
+    # du simulateur, reglables dans le panneau des dates.
+    assert "Dates lues par les calendriers" in contenu
+    assert "défaut du simulateur" in contenu
+    semis = next(
+        d for d in r.context["dates_panneau"] if "date_semis_couvert" in d["slugs"]
+    )
+    assert semis["valeur"] == ""
+    assert semis["defauts"][0]["date"] == "15/08"
 
 
 def test_brouillon_ajoute_juste_apres_l_actif_de_sa_zone(staff_client, pan_actif):
@@ -468,9 +511,6 @@ def test_apercu_redirige_vers_le_simulateur(staff_client, pan_actif):
 
 
 def test_calendrier_calcule_date_les_frontieres_comme_le_simulateur():
-    from envergo.nitrates.views_admin_cascade import _calendrier_dynamique
-    from envergo.nitrates.yaml_tree.parcours import _faire_resultat
-
     regle = {
         "id": "r_couvert",
         "type": "calculatrice",
@@ -479,18 +519,17 @@ def test_calendrier_calcule_date_les_frontieres_comme_le_simulateur():
             {"du": "date_semis_couvert", "au": "date_semis_couvert+10jours"},
         ],
     }
-    contexte = _calendrier_dynamique(
-        _faire_resultat(regle, []), ["cine_avant_3112"], {}
-    )
-    # Dates d'exemple de la matrice pour la branche : semis le 15/08.
-    assert contexte["dates_exemple"]["date_semis_couvert"] == "15/08"
+    lues = [{"slug": "date_semis_couvert", "court": "semis", "valeur": "15/08"}]
+    contexte = calendrier_dynamique(_faire_resultat(regle, []), lues, {})
     # Fin d'interdiction = dernier jour interdit (01/02), pas 02/02.
-    assert [b["label"] for b in contexte["bornes"]] == [
+    assert [b["label"] for b in contexte["bornes"] if not b["row"]] == [
         "15/08",
         "25/08",
         "15/10",
         "01/02",
     ]
+    # La date lue, en second rang.
+    assert [b["label"] for b in contexte["bornes"] if b["row"]] == ["semis 15/08"]
 
 
 def test_cascade_effective_renvoie_no_match_et_feuille_vide_a_l_arbre_inferieur():
@@ -528,31 +567,9 @@ def test_cascade_effective_hors_zonage_passe_a_l_arbre_inferieur():
     tombe sur le PAN. La situation du PAN garde l'etape « hors zone »."""
     from envergo.nitrates.yaml_admin.vue_cascade import cascade_effective
 
-    par_zone = {
-        "arbre": {
-            "noeud": _formulaire(
-                "q_sc_z",
-                "sous_culture",
-                "sous_culture",
-                [
-                    {
-                        "valeur": "colza",
-                        "noeud": {
-                            "type_noeud": "catalogue",
-                            "source": "sig",
-                            "reference": "zone_x",
-                            "id": "n_zone_x",
-                            "champ": "zone_x",
-                            "branches": [{"valeur": True, **_regle("r_par_zone_x")}],
-                        },
-                    }
-                ],
-            )
-        }
-    }
     pan = _tree(1, PAN)
     pan.weight = 1
-    par = _tree(2, par_zone, scope="region", region_code="44")
+    par = _tree(2, PAR_ZONE, scope="region", region_code="44")
     par.weight = 10
     resultats, restes = cascade_effective([pan, par], [COLZA_FUMIER])
     assert {s["regle_id"] for s in resultats[0].situations} == {"r_par_zone_x"}
@@ -560,3 +577,278 @@ def test_cascade_effective_hors_zonage_passe_a_l_arbre_inferieur():
     assert hors_zone["regle_id"] == "r_colza_I"
     assert [e["texte"] for e in hors_zone["libelles"]][:2] == ["colza", "zone_x : Non"]
     assert restes == []
+
+
+# ─── Volet « Avance » : reponses aux questions, zonages forces ─────────────
+
+
+def test_reponse_a_une_question_ne_garde_que_sa_branche():
+    reponses = {cle_question(Q_FERTIRRIGATION): cle_reponse("Oui")}
+    [res] = analyser([_tree(1, PAN)], [COLZA_LISIER], reponses=reponses)
+    assert set(_feuilles(res)) == {"r_colza_ferti"}
+    reponses = {cle_question(Q_FERTIRRIGATION): cle_reponse("non")}
+    [res] = analyser([_tree(1, PAN)], [COLZA_LISIER], reponses=reponses)
+    assert set(_feuilles(res)) == {"r_colza_autre"}
+
+
+def test_reponse_introuvable_laisse_toutes_les_branches():
+    reponses = {cle_question(Q_FERTIRRIGATION): cle_reponse("Peut-être")}
+    [res] = analyser([_tree(1, PAN)], [COLZA_LISIER], reponses=reponses)
+    assert {"r_colza_ferti", "r_colza_autre"} <= set(_feuilles(res))
+
+
+def test_rencontres_relevent_les_questions_et_zonages_croises():
+    rencontres = Rencontres()
+    analyser([_tree(1, PAN), _tree(3, PAR_ZONE)], [COLZA_LISIER], rencontres=rencontres)
+    [question] = rencontres.questions.values()
+    assert question["champs"] == ["fertirrigation"]
+    assert question["choix"] == ["Oui", "Non"]
+    assert question["arbres"] == ["A1"]
+    # Zone vulnerable : toujours vraie ici, jamais proposee.
+    assert list(rencontres.zonages) == ["zone_x"]
+    assert rencontres.zonages["zone_x"]["valeurs"] == [True]
+
+
+def test_zonage_force_comme_un_point_sur_la_carte():
+    [dedans] = analyser([_tree(3, PAR_ZONE)], [COLZA_FUMIER], zonages={"zone_x": True})
+    assert set(_feuilles(dedans)) == {"r_par_zone_x"}
+    rencontres = Rencontres()
+    [dehors] = analyser(
+        [_tree(3, PAR_ZONE)],
+        [COLZA_FUMIER],
+        zonages={"zone_x": False},
+        rencontres=rencontres,
+    )
+    assert dehors.situations == []
+    assert dehors.profils_hors_arbre == [COLZA_FUMIER]
+    # Un zonage force reste dans le volet, pour pouvoir revenir dessus.
+    assert "zone_x" in rencontres.zonages
+
+
+# ─── Dates lues par les calendriers ────────────────────────────────────────
+
+
+def test_dates_saisies_et_bornes():
+    assert date_saisie("1/9") == "01/09"
+    assert date_saisie(" 15/08 ") == "15/08"
+    assert date_saisie("29/02") is None
+    assert date_saisie("32/01") is None
+    assert date_saisie("abc") is None
+    fin_avant_3112 = {"max": "31/12"}
+    assert dans_bornes(fin_avant_3112, "01/11")
+    assert not dans_bornes(fin_avant_3112, "15/02")
+    # Ordre de l'annee agricole : 01/01 vient apres 31/12.
+    assert dans_bornes({"min": "01/01"}, "15/03")
+    assert not dans_bornes({"min": "01/01"}, "15/12")
+
+
+def test_evenements_lus_par_les_bornes_et_les_conditions():
+    regle = {
+        "id": "r",
+        "type": "calculatrice",
+        "periodes": [
+            {"du": "date_semis_couvert-15jours", "au": "31/01"},
+            {
+                "du": "01/03",
+                "au": "brunissement_des_soies",
+                "condition": "28/02 < date_semis_culture-15jours",
+            },
+        ],
+    }
+    assert evenements(_faire_resultat(regle, [])) == [
+        "date_semis_couvert",
+        "brunissement_des_soies",
+        "date_semis_culture",
+    ]
+
+
+def _situation(regle, profil=COLZA_LISIER):
+    return {
+        "resultat": _faire_resultat(regle, []),
+        "regle_id": regle["id"],
+        "profils": [profil],
+        "arbre_feuille": None,
+    }
+
+
+COUVERT_AVANT_3112 = {
+    "id": "r_cine_avant",
+    "type": "calculatrice",
+    "composant": "calendrier_dynamique_couvert",
+    "inputs_requis": [
+        {
+            "id": "date_semis_couvert",
+            "label": "Date prévue de semis du couvert",
+            "label_court": "semis",
+            "placeholder": "15/08",
+        },
+        {
+            "id": "date_destruction_couvert",
+            "label": "Date prévue de fin du couvert",
+            "label_court": "fin du couvert",
+            "placeholder": "01/11",
+            "max": "31/12",
+        },
+    ],
+    "periodes": [
+        {
+            "du": "date_semis_couvert",
+            "au": "date_destruction_couvert",
+            "regime": "interdiction",
+        },
+    ],
+}
+COUVERT_APRES_0101 = {
+    **COUVERT_AVANT_3112,
+    "id": "r_cine_apres",
+    "inputs_requis": [
+        {
+            "id": "date_destruction_prevue",
+            "label": "Date prévue de fin du couvert",
+            "label_court": "fin du couvert",
+            "placeholder": "15/01",
+            "min": "01/01",
+        },
+    ],
+    "periodes": [
+        {"du": "15/12", "au": "date_destruction_prevue", "regime": "interdiction"},
+    ],
+}
+
+
+@pytest.mark.django_db
+def test_une_date_choisie_vaut_pour_toutes_les_feuilles_dans_leurs_bornes():
+    avant, apres = _situation(COUVERT_AVANT_3112), _situation(COUVERT_APRES_0101)
+    res = SimpleNamespace(tree=_tree(1, PAN), situations=[avant, apres])
+
+    panneau = calendriers([res], {}, {})
+    par_libelle = {d["libelle"]: d for d in panneau}
+    # Meme libelle sous deux noms (date_destruction_couvert / _prevue) : un
+    # seul reglage, defauts du simulateur feuille par feuille.
+    fin = par_libelle["Date prévue de fin du couvert"]
+    assert fin["slugs"] == ["date_destruction_couvert", "date_destruction_prevue"]
+    assert sorted(d["date"] for d in fin["defauts"]) == ["01/11", "15/01"]
+    assert [d["statut"] for d in apres["dates_lues"]] == ["defaut"]
+
+    calendriers([res], {}, {"date_destruction_couvert": "15/02"})
+    # 15/02 : hors des bornes du couvert detruit avant le 31/12, qui garde son
+    # defaut ; applique au couvert encore en place apres le 01/01.
+    fin_avant = next(d for d in avant["dates_lues"] if d["court"] == "fin du couvert")
+    assert (fin_avant["statut"], fin_avant["valeur"]) == ("hors_bornes", "01/11")
+    assert (apres["dates_lues"][0]["statut"], apres["dates_lues"][0]["valeur"]) == (
+        "choisie",
+        "15/02",
+    )
+    assert "fin du couvert 15/02" in apres["calendrier_html"]
+
+
+@pytest.mark.django_db
+def test_mais_calendrier_statique_avec_la_date_du_brunissement():
+    """Comme le simulateur : calendrier statique, la periode posee en dernier
+    (sous conditions jusqu'au brunissement) se peint sur l'interdiction."""
+    regle = {
+        "id": "r_mais_irrigue",
+        "type": "mixte",
+        "periodes": [
+            {"du": "15/07", "au": "15/02", "regime": "interdiction"},
+            {
+                "du": "15/07",
+                "au": "brunissement_des_soies",
+                "regime": "autorisation_sous_condition",
+            },
+        ],
+    }
+    situation = _situation(regle, MAIS_LISIER)
+    res = SimpleNamespace(tree=_tree(1, PAN), situations=[situation])
+    [brunissement] = calendriers([res], {}, {"brunissement_des_soies": "10/09"})
+    assert brunissement["libelle"].startswith("Brunissement des soies")
+    assert situation["dynamique"] is False
+    html = situation["calendrier_html"]
+    assert "calendrier-epandage__zone--orange" in html
+    assert "brunissement des soies 10/09" in html
+    assert situation["dates_lues"][0]["statut"] == "choisie"
+
+
+# ─── Vue : volet Avance et dates ───────────────────────────────────────────
+
+
+def test_vue_volet_avance_filtre_par_reponse(staff_client, pan_actif):
+    params = {"groupe": "couvert_intercultures_longue", "type": "type_II"}
+    r = staff_client.get(reverse(URL), params)
+    questions = r.context["questions"]
+    question = next(q for q in questions if "ICPE" in q["libelle"])
+    avant = r.context["nb_feuilles"]
+
+    r = staff_client.get(
+        reverse(URL),
+        {**params, question["nom"]: question["choix"][0]},
+        HTTP_HX_REQUEST="true",
+    )
+    choisie = next(q for q in r.context["questions"] if q["cle"] == question["cle"])
+    assert choisie["choisi"] == question["choix"][0]
+    assert r.context["nb_reponses"] == 1
+    assert r.context["nb_feuilles"] < avant
+    assert question["nom"] + "=" in r["HX-Push-Url"]
+
+
+def test_vue_reponse_inconnue_ignoree(staff_client, pan_actif):
+    r = staff_client.get(
+        reverse(URL), {"culture": "colza", "qc_inexistant": "Oui", "sig_zone": "1"}
+    )
+    assert r.status_code == 200
+    assert r.context["nb_reponses"] == 0
+
+
+def test_vue_dates_choisies(staff_client, pan_actif):
+    params = {
+        "branche": "cine_avant_3112",
+        "vue": "calendrier",
+        "d_date_semis_couvert": "1/9",
+    }
+    r = staff_client.get(reverse(URL), params, HTTP_HX_REQUEST="true")
+    semis = next(
+        d for d in r.context["dates_panneau"] if "date_semis_couvert" in d["slugs"]
+    )
+    assert semis["valeur"] == "01/09"
+    lues = [
+        d
+        for res in r.context["resultats"]
+        for s in res.situations
+        for d in s.get("dates_lues") or []
+        if d["slug"] == "date_semis_couvert"
+    ]
+    assert lues and all(d["valeur"] == "01/09" for d in lues)
+    assert "d_date_semis_couvert=01%2F09" in r["HX-Push-Url"]
+    # Le lien « simulateur » emporte la date sous le nom de l'input.
+    assert "date_semis_couvert=01%2F09" in r.context["dates_qs"]
+
+    # Vue arbre : la date reste dans le formulaire (champ cache).
+    r = staff_client.get(reverse(URL), {**params, "vue": "arbre"})
+    assert ("d_date_semis_couvert", "01/09") in r.context["dates_cachees"]
+
+
+def test_vue_date_invalide_signalee(staff_client, pan_actif):
+    r = staff_client.get(
+        reverse(URL),
+        {
+            "branche": "cine_avant_3112",
+            "vue": "calendrier",
+            "d_date_semis_couvert": "45/13",
+        },
+    )
+    assert r.context["dates_invalides"] == {"date_semis_couvert": "45/13"}
+    assert "n&#x27;est pas un jour" in r.content.decode() or "n'est pas un jour" in (
+        r.content.decode()
+    )
+
+
+def test_apercu_emporte_les_dates(staff_client, pan_actif):
+    r = staff_client.get(reverse(URL), {"culture": "colza", "type": "type_Ia"})
+    [res_pan] = [x for x in r.context["resultats"] if x.tree.pk == pan_actif.pk]
+    lien = res_pan.situations[0]["liens"]["apercu"]
+    r = staff_client.get(
+        lien + "&date_semis_couvert=01/09&date_destruction_couvert=pas-une-date"
+    )
+    assert r.status_code == 302
+    assert "date_semis_couvert=01%2F09" in r["Location"]
+    assert "pas-une-date" not in r["Location"]

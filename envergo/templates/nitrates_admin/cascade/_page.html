@@ -6,7 +6,8 @@ d'un select (htmx), pour que les options des autres selects suivent.
   <form method="get"
         action="{% url 'nitrates_admin_cascade_index' %}"
         hx-get="{% url 'nitrates_admin_cascade_index' %}"
-        hx-trigger="change"
+        hx-trigger="change, submit"
+        hx-sync="this:queue last"
         hx-target="#cascade-page"
         hx-swap="outerHTML"
         hx-push-url="true">
@@ -99,13 +100,28 @@ d'un select (htmx), pour que les options des autres selects suivent.
           {% endfor %}
         </ul>
       </details>
-      {% if a_filtre or nb_brouillons or territoire %}
+      {% if a_filtre or nb_brouillons or territoire or nb_dates_choisies %}
         <a href="{% url 'nitrates_admin_cascade_index' %}{% if vue == 'calendrier' %}?vue=calendrier{% endif %}">Tout effacer</a>
       {% endif %}
       <noscript>
         <button type="submit">Afficher</button>
       </noscript>
     </div>
+
+    {% if questions or zonages %}
+      {% include "nitrates_admin/cascade/_avance.html" %}
+    {% endif %}
+
+    {% if vue == "calendrier" and dates_panneau %}
+      {% include "nitrates_admin/cascade/_dates.html" %}
+    {% elif vue == "arbre" and nb_feuilles_datees %}
+      <p class="cascade-dates__renvoi">
+        {{ nb_feuilles_datees }} feuille{{ nb_feuilles_datees|pluralize }}
+        dépend{{ nb_feuilles_datees|pluralize:"ent" }} d'une date saisie dans le simulateur (semis, fin du couvert…) :
+        en vue Calendrier, ces dates se règlent pour toutes les feuilles à la fois.
+      </p>
+    {% endif %}
+    {% for nom, valeur in dates_cachees %}<input type="hidden" name="{{ nom }}" value="{{ valeur }}">{% endfor %}
   </form>
 
   <p class="cascade-resume" role="status">
@@ -116,6 +132,7 @@ d'un select (htmx), pour que les options des autres selects suivent.
       ({{ nb_combinaisons }} combinaison{{ nb_combinaisons|pluralize }}) :
       {{ nb_feuilles }} feuille{{ nb_feuilles|pluralize }}
       dans {{ nb_arbres_touches }} arbre{{ nb_arbres_touches|pluralize }} sur {{ resultats|length }}.
+      {% if nb_reponses %}Avec {{ nb_reponses }} réponse{{ nb_reponses|pluralize }} du volet « Avancé ».{% endif %}
       {% if not a_filtre %}Aucun filtre : tous les arbres en entier.{% endif %}
     {% endif %}
   </p>

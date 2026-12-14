@@ -1,0 +1,61 @@
+{% comment %}
+Dates lues par les calendriers (#727) : une valeur choisie ici vaut pour
+toutes les feuilles qui lisent cette date. Champ vide : la date par defaut de
+chaque feuille, celle que montre le simulateur. Le curseur parcourt l'annee
+agricole (juillet a juin), comme les calendriers.
+{% endcomment %}
+<fieldset class="cascade-dates">
+  <legend>Dates lues par les calendriers</legend>
+  <p class="cascade-dates__aide">
+    {{ nb_feuilles_datees }} feuille{{ nb_feuilles_datees|pluralize }}
+    dépend{{ nb_feuilles_datees|pluralize:"ent" }} d'une date saisie dans le simulateur.
+    Faites glisser un curseur ou tapez une date (jj/mm) : tous les calendriers qui la lisent suivent.
+    Champ vide : la date par défaut de chaque feuille, celle du simulateur.
+  </p>
+  {% if dates_invalides %}
+    <p class="cascade-dates__erreur" role="alert">
+      Date ignorée :
+      {% for slug, brute in dates_invalides.items %}
+        « {{ brute }} »
+        {% if not forloop.last %},{% endif %}
+      {% endfor %}
+      n'est pas un jour au format jj/mm.
+    </p>
+  {% endif %}
+  <div class="cascade-dates__liste">
+    {% for d in dates_panneau %}
+      <div class="cascade-date">
+        <label for="{{ d.id }}">{{ d.libelle }}</label>
+        <div class="cascade-date__reglage">
+          <input type="text"
+                 id="{{ d.id }}"
+                 name="{{ d.nom }}"
+                 value="{{ d.valeur }}"
+                 placeholder="{{ d.placeholder }}"
+                 inputmode="numeric"
+                 maxlength="5"
+                 size="5"
+                 autocomplete="off"
+                 aria-describedby="{{ d.id }}-aide"
+                 class="cascade-date__saisie{% if d.valeur %} is-choisi{% endif %}">
+          <input type="range"
+                 id="{{ d.id }}-curseur"
+                 min="0"
+                 max="364"
+                 step="1"
+                 value="{{ d.jour }}"
+                 class="cascade-date__curseur"
+                 data-cascade-date="{{ d.id }}"
+                 aria-label="{{ d.libelle }} (curseur sur l'année agricole)"
+                 aria-valuetext="{% if d.valeur %}{{ d.valeur }}{% else %}{{ d.placeholder }}{% endif %}">
+          {% if d.valeur %}
+            <button type="button"
+                    class="cascade-date__defaut"
+                    data-cascade-date-defaut="{{ d.id }}">Revenir aux défauts</button>
+          {% endif %}
+        </div>
+        <small id="{{ d.id }}-aide" class="cascade-date__aide">{{ d.aide }}</small>
+      </div>
+    {% endfor %}
+  </div>
+</fieldset>

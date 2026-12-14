@@ -24,6 +24,13 @@ contexte, en reprenant le choix de branche du moteur (parcours.py) :
 Les renvoi_vers sont suivis (sous-arbre ou regle cible), les renvoi_arbre
 aussi (vers l'arbre actif du scope cible, depuis noeud_cible ou sa racine,
 avec remap_contexte et patch). Lecture seule, aucune ecriture.
+
+Filtres avances (volet « Avance » de la vue) : une reponse a une question
+complementaire ne garde, a chaque noeud qui la pose, que la branche de meme
+libelle (la meme question existe sous plusieurs champs, cf. cle_question) ;
+un zonage force entre dans le contexte de tous les profils, comme le ferait
+le point sur la carte. Les questions et zonages croises sont releves au
+passage (Rencontres) pour construire ce volet.
 """
 
 from __future__ import annotations
@@ -33,6 +40,7 @@ import functools
 from dataclasses import dataclass, field
 
 from envergo.nitrates.constants import SCOPE_NATIONAL, SCOPE_ZAR
+from envergo.nitrates.matrice import _normaliser_texte, cle_affichage
 from envergo.nitrates.yaml_tree.expression import evaluer_expression
 from envergo.nitrates.yaml_tree.parcours import (
     ParcoursError,
@@ -252,6 +260,83 @@ def _valeur_branche(branche: dict):
     return valeurs[0] if valeurs else None
 
 
+def libelle_choix(branche: dict) -> str:
+    """Reponse telle que l'agriculteur la lit : libelle de la branche, sinon
+    Oui / Non pour un booleen, sinon la valeur."""
+    if branche.get("libelle"):
+        return str(branche["libelle"])
+    valeur = _valeur_branche(branche)
+    if isinstance(valeur, bool):
+        return "Oui" if valeur else "Non"
+    return str(valeur)
+
+
+def cle_question(noeud: dict) -> tuple:
+    """Identite d'une question complementaire, la meme que dans la matrice
+    (texte normalise + nombre de choix) : la meme question existe sous
+    plusieurs noms de champ d'un arbre a l'autre (fertilisant_iaa, icpe_ed…)."""
+    branches = [b for b in noeud.get("branches") or [] if isinstance(b, dict)]
+    texte = noeud.get("texte") or noeud.get("champ") or ""
+    return cle_affichage({"texte": texte, "choix": branches})
+
+
+def cle_reponse(libelle: str) -> str:
+    """Libelle de reponse compare sans casse ni ponctuation."""
+    return _normaliser_texte(libelle)
+
+
+@dataclass
+class Rencontres:
+    """Questions complementaires et zonages croises pendant l'elagage : de
+    quoi proposer leurs reponses en filtres. Ordre = premier passage."""
+
+    questions: dict = field(default_factory=dict)  # cle_question -> entree
+    zonages: dict = field(default_factory=dict)  # champ -> entree
+
+    def question(self, noeud: dict, branches: list[dict], tree) -> None:
+        cle = cle_question(noeud)
+        entree = self.questions.setdefault(
+            cle,
+            {
+                "cle": cle,
+                "texte": noeud.get("texte") or noeud.get("champ") or "",
+                "champs": [],
+                "choix": [],
+                "arbres": [],
+            },
+        )
+        champ = noeud.get("champ")
+        if champ and champ not in entree["champs"]:
+            entree["champs"].append(champ)
+        for branche in branches:
+            libelle = libelle_choix(branche)
+            if libelle not in entree["choix"]:
+                entree["choix"].append(libelle)
+        nom = getattr(tree, "name", "")
+        if nom and nom not in entree["arbres"]:
+            entree["arbres"].append(nom)
+
+    def zonage(self, noeud: dict, branches: list[dict], tree) -> None:
+        champ = noeud.get("champ")
+        entree = self.zonages.setdefault(
+            champ, {"champ": champ, "valeurs": [], "libelles": {}, "arbres": []}
+        )
+        for branche in branches:
+            if "valeurs" in branche and "valeur" not in branche:
+                valeurs = list(branche.get("valeurs") or [])
+            else:
+                valeurs = [branche.get("valeur")]
+            for valeur in valeurs:
+                if valeur is None or valeur in entree["valeurs"]:
+                    continue
+                entree["valeurs"].append(valeur)
+                if len(valeurs) == 1 and branche.get("libelle"):
+                    entree["libelles"][repr(valeur)] = str(branche["libelle"])
+        nom = getattr(tree, "name", "")
+        if nom and nom not in entree["arbres"]:
+            entree["arbres"].append(nom)
+
+
 def _libelle(noeud: dict, branche: dict) -> dict:
     """Etape du chemin : texte lisible de la branche (une reponse Oui/Non
     seule ne dit pas a quelle question elle repond, on la prefixe du champ),
@@ -332,12 +417,26 @@ class _Elagueur:
     """Elague un arbre pour un ensemble d'etats. `cibles` : {scope: (tree,
     contenu)} des arbres actifs vises par les renvoi_arbre."""
 
-    def __init__(self, tree, contenu: dict, cibles: dict, champs_questions: set):
+    def __init__(
+        self,
+        tree,
+        contenu: dict,
+        cibles: dict,
+        champs_questions: set,
+        reponses: dict | None = None,
+        forces: frozenset = frozenset(),
+        rencontres: Rencontres | None = None,
+    ):
         self.tree = tree
         self.contenu = contenu or {}
         self.index = _build_id_index(self.contenu)
         self.cibles = cibles
         self.champs_questions = champs_questions
+        # {cle_question: cle_reponse} : reponses aux questions complementaires.
+        self.reponses = reponses or {}
+        # Zonages forces dans le contexte (a relever quand meme).
+        self.forces = forces
+        self.rencontres = rencontres
         self.situations: list[dict] = []
         self.nb_vides = 0
         # Etats que le moteur envoie a l'arbre suivant de la cascade : pas de
@@ -416,6 +515,25 @@ class _Elagueur:
             return par_branche, perdus
 
         complement = noeud.get("niveau") == "complement"
+        catalogue = noeud.get("type_noeud") == "catalogue"
+        ouverte = any(e.contexte.get(champ) is None for e in etats)
+        if self.rencontres is not None and champ != CHAMP_ZV:
+            if complement and ouverte:
+                self.rencontres.question(noeud, branches, self.tree)
+            elif catalogue and (ouverte or champ in self.forces):
+                self.rencontres.zonage(noeud, branches, self.tree)
+        # Reponse donnee a cette question (volet « Avance ») : seule la
+        # branche de meme libelle reste ouverte. Libelle introuvable (question
+        # reformulee dans cet arbre) : toutes, plutot que de perdre la feuille.
+        ouvertes = range(len(branches))
+        voulue = self.reponses.get(cle_question(noeud)) if complement else None
+        if voulue is not None:
+            retenues = [
+                i
+                for i, b in enumerate(branches)
+                if cle_reponse(libelle_choix(b)) == voulue
+            ]
+            ouvertes = retenues or ouvertes
         for etat in etats:
             valeur = etat.contexte.get(champ)
             if valeur is not None:
@@ -429,8 +547,10 @@ class _Elagueur:
                     continue
                 if not complement:
                     # Pas de branche pour ce profil : no-match, la cascade
-                    # passe a l'arbre inferieur.
-                    perdus.append((etat, None))
+                    # passe a l'arbre inferieur. Pour un zonage force, l'etape
+                    # « hors zone » reste dans le chemin.
+                    etape = _libelle(noeud, {"valeur": valeur}) if catalogue else None
+                    perdus.append((etat, etape))
                     continue
                 # QC dont la reponse connue n'existe pas (ou plus) : le
                 # moteur repose la question -> toutes les branches.
@@ -440,15 +560,16 @@ class _Elagueur:
                 # pose jamais en question, aucune branche.
                 continue
             # Reponse inconnue : question posee ou zonage SIG, chaque branche
-            # est possible et sa reponse entre dans le contexte.
-            for i, branche in enumerate(branches):
+            # (ou celle de la reponse donnee) est possible et sa reponse
+            # entre dans le contexte.
+            for i in ouvertes:
                 ctx = dict(etat.contexte)
-                ctx[champ] = _valeur_branche(branche)
+                ctx[champ] = _valeur_branche(branches[i])
                 par_branche[i].append(_Etat(etat.profil, ctx, etat.amont))
             # Zonage oui / non dont une seule reponse a sa branche (ex « en
             # zone 1 » seulement) : hors de la zone, no-match, la parcelle
             # passe a l'arbre inferieur.
-            if noeud.get("type_noeud") == "catalogue":
+            if catalogue:
                 for manquante in _booleens_manquants(branches):
                     ctx = dict(etat.contexte)
                     ctx[champ] = manquante
@@ -643,7 +764,13 @@ class _Elagueur:
         cle = tree_cible.pk
         if cle not in self._sous_elagueurs:
             self._sous_elagueurs[cle] = _Elagueur(
-                tree_cible, contenu_cible, {}, self.champs_questions
+                tree_cible,
+                contenu_cible,
+                {},
+                self.champs_questions,
+                reponses=self.reponses,
+                forces=self.forces,
+                rencontres=self.rencontres,
             )
         sous = self._sous_elagueurs[cle]
         remap = branche.get("remap_contexte") or {}
@@ -745,15 +872,34 @@ def cibles_renvoi(tree, actifs) -> dict:
     return cibles
 
 
-def analyser(arbres, profils, actifs=None) -> list[ResultatArbre]:
+def analyser(
+    arbres,
+    profils,
+    actifs=None,
+    reponses: dict | None = None,
+    zonages: dict | None = None,
+    rencontres: Rencontres | None = None,
+) -> list[ResultatArbre]:
     """Elague chaque arbre de `arbres` pour `profils`. `actifs` : arbres
-    actifs (cibles des renvoi_arbre), par defaut ceux de `arbres`."""
+    actifs (cibles des renvoi_arbre), par defaut ceux de `arbres`.
+    `reponses` : {cle_question: cle_reponse} ; `zonages` : {champ: valeur}
+    poses dans le contexte de chaque profil ; `rencontres` : collecteur des
+    questions et zonages croises."""
     actifs = list(actifs if actifs is not None else arbres)
     questions = champs_questions([t.contenu for t in list(arbres) + actifs])
+    zonages = dict(zonages or {})
     resultats = []
     for tree in arbres:
-        elagueur = _Elagueur(tree, tree.contenu, cibles_renvoi(tree, actifs), questions)
-        etats = [_Etat(p, dict(p.contexte)) for p in profils]
+        elagueur = _Elagueur(
+            tree,
+            tree.contenu,
+            cibles_renvoi(tree, actifs),
+            questions,
+            reponses=reponses,
+            forces=frozenset(zonages),
+            rencontres=rencontres,
+        )
+        etats = [_Etat(p, {**p.contexte, **zonages}) for p in profils]
         racine = elagueur.racine(etats)
         atteints = set()
         for situation in elagueur.situations:
@@ -771,19 +917,22 @@ def analyser(arbres, profils, actifs=None) -> list[ResultatArbre]:
     return resultats
 
 
-def cascade_effective(arbres, profils, actifs=None):
+def cascade_effective(
+    arbres, profils, actifs=None, reponses=None, zonages=None, rencontres=None
+):
     """Feuilles reellement appliquees par la cascade du simulateur pour une
     pile d'arbres d'un meme point (ex ZAR, PAR, PAN) : chaque arbre recoit les
     etats que le precedent lui renvoie (no-match, feuille vide, hors d'un
     zonage), avec les reponses deja donnees ; les etapes deja parcourues
     precedent celles de l'arbre dans le chemin des situations. Retourne
     (resultats par arbre, etats restes sans feuille), arbres par poids
-    decroissant."""
+    decroissant. `reponses`, `zonages`, `rencontres` : cf. analyser."""
     arbres = sorted(arbres, key=lambda t: -(t.weight or 0))
     actifs = list(actifs if actifs is not None else arbres)
     questions = champs_questions([t.contenu for t in list(arbres) + actifs])
+    zonages = dict(zonages or {})
     # {cle des etapes amont: (etapes amont, etats)}
-    groupes = {(): ((), [_Etat(p, dict(p.contexte)) for p in profils])}
+    groupes = {(): ((), [_Etat(p, {**p.contexte, **zonages}) for p in profils])}
     resultats = []
     for tree in arbres:
         if not groupes:
@@ -792,7 +941,15 @@ def cascade_effective(arbres, profils, actifs=None):
         res = ResultatArbre(tree=tree, racine=None)
         suivants: dict = {}
         for amont, etats in groupes.values():
-            elagueur = _Elagueur(tree, tree.contenu, cibles, questions)
+            elagueur = _Elagueur(
+                tree,
+                tree.contenu,
+                cibles,
+                questions,
+                reponses=reponses,
+                forces=frozenset(zonages),
+                rencontres=rencontres,
+            )
             racine = elagueur.racine(etats, libelles=amont)
             res.racine = res.racine or racine
             res.situations.extend(elagueur.situations)

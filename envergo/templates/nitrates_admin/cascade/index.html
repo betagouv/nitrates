@@ -12,10 +12,6 @@
   <link href="{% static_v 'nitrates_admin/yaml_tree.css' %}" rel="stylesheet">
   <link href="{% static_v 'nitrates/calendrier.css' %}" rel="stylesheet">
   <style>
-    .cascade {
-      max-width: 1400px;
-    }
-
     .cascade__entete {
       display: flex;
       flex-wrap: wrap;
@@ -343,12 +339,40 @@
     }
 
     .cascade-cal .calendrier-epandage__period {
-      height: 18px;
+      height: 14px;
       margin-top: 2px;
+    }
+
+    /* Second rang : les dates saisies (« semis 15/08 »), en italique. */
+    .cascade-cal .cascade-cal__barre--2rangs .calendrier-epandage__period {
+      height: 27px;
     }
 
     .cascade-cal .calendrier-epandage__period-date {
       font-size: 10px;
+      line-height: 12px;
+    }
+
+    /* Dates lues (« semis 15/08 ») : la couleur de calendrier.css, reprise ici
+       pour que le theme sombre l'eclaircisse (trait compris, currentcolor). */
+    .cascade-cal .calendrier-epandage__period-date--phenologique {
+      color: #161616;
+    }
+
+    /* Traits des bornes : ceux du simulateur montent de 8 + 46 px (marge et
+       barre pleine taille). Ici la marge fait 2 px et la barre 24 px : sans
+       ces hauteurs, les traits depassaient au-dessus de la barre, dans la
+       ligne des mois. */
+    .cascade-cal .calendrier-epandage .calendrier-epandage__period .calendrier-epandage__period-date::before {
+      height: 26px;
+    }
+
+    .cascade-cal .calendrier-epandage .calendrier-epandage__period .calendrier-epandage__period-date--row2 {
+      top: 13px;
+    }
+
+    .cascade-cal .calendrier-epandage .calendrier-epandage__period .calendrier-epandage__period-date--row2::before {
+      height: 39px;
     }
 
     .cascade-cal .calendrier-epandage__months {
@@ -361,10 +385,208 @@
       border-radius: 5px;
     }
 
-    .cascade-dates-exemple {
-      margin: 0.1rem 0 0;
+    /* « Calcule avec : semis 15/08 » sous un calendrier a dates. */
+    .cascade-dates-lues {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.1rem 0.7rem;
+      margin: 0.15rem 0 0;
+      font-size: 0.75rem;
+      color: #555;
+    }
+
+    .cascade-dates-lues__titre {
+      color: #777;
+    }
+
+    .cascade-date-lue--choisie {
+      color: #1f4789;
+      font-weight: 700;
+    }
+
+    .cascade-date-lue--hors_bornes {
+      color: #8a4b00;
+    }
+
+    /* Volet « Avance » : questions complementaires et zonages. */
+    .cascade-avance {
+      margin: 0 0 0.75rem;
+      border: 1px solid #d5d9e2;
+      border-radius: 6px;
+    }
+
+    .cascade-avance>summary {
+      padding: 0.45rem 0.9rem;
+      cursor: pointer;
+      color: #1f4789;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .cascade-avance__compte {
+      color: #555;
+      font-weight: 400;
+    }
+
+    .cascade-avance__corps {
+      padding: 0 0.9rem 0.8rem;
+    }
+
+    .cascade-avance__aide {
+      margin: 0 0 0.5rem;
+      font-size: 0.85rem;
+      color: #555;
+    }
+
+    .cascade-avance fieldset {
+      margin: 0 0 0.6rem;
+      padding: 0.4rem 0.9rem 0.7rem;
+      border: 1px solid #e3e6ee;
+      border-radius: 6px;
+    }
+
+    .cascade-avance legend {
+      padding: 0 0.3rem;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .cascade-avance__grille {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 0.6rem 1.5rem;
+    }
+
+    /* Une question : libelle (2 lignes au plus, texte entier au survol),
+       arbres qui la posent, puis la liste des reponses. */
+    .cascade-qc {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 0.2rem;
+      font-size: 0.86rem;
+    }
+
+    .cascade-qc label {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cascade-qc__texte {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .cascade-qc small {
       font-size: 0.75rem;
       color: #666;
+    }
+
+    .cascade-qc select {
+      width: 100%;
+      min-width: 0;
+      padding: 0.2rem 0.3rem;
+      font: inherit;
+    }
+
+    .cascade-qc select.is-choisi {
+      outline: 2px solid #1f4789;
+    }
+
+    .cascade-qc--absente label {
+      color: #888;
+    }
+
+    /* Dates lues par les calendriers : une valeur pour toutes les feuilles. */
+    .cascade-dates {
+      margin: 0 0 0.75rem;
+      padding: 0.5rem 0.9rem 0.8rem;
+      border: 1px solid #1f4789;
+      border-radius: 6px;
+      background: #f6f8fd;
+    }
+
+    .cascade-dates legend {
+      padding: 0 0.3rem;
+      color: #1f4789;
+      font-weight: 700;
+    }
+
+    .cascade-dates__aide {
+      margin: 0 0 0.4rem;
+      font-size: 0.85rem;
+      color: #444;
+    }
+
+    .cascade-dates__erreur {
+      margin: 0 0 0.4rem;
+      font-size: 0.85rem;
+      color: #ce0500;
+    }
+
+    .cascade-dates__liste {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 0.5rem 1.5rem;
+    }
+
+    .cascade-date label {
+      display: block;
+      margin-bottom: 0.3rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .cascade-date__reglage {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .cascade-date__saisie {
+      width: 4.4rem;
+      padding: 0.2rem 0.3rem;
+      font: inherit;
+      text-align: center;
+      background: #fff;
+      border: 1px solid #929292;
+      border-radius: 3px;
+    }
+
+    .cascade-date__saisie.is-choisi {
+      font-weight: 700;
+      outline: 2px solid #1f4789;
+    }
+
+    .cascade-date__curseur {
+      flex: 1;
+      min-width: 8rem;
+      accent-color: #1f4789;
+    }
+
+    .cascade-date__defaut {
+      padding: 0.1rem 0.5rem;
+      font: inherit;
+      font-size: 0.8rem;
+      color: #1f4789;
+      background: none;
+      border: 1px solid #1f4789;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .cascade-date__aide {
+      display: block;
+      font-size: 0.78rem;
+      color: #666;
+    }
+
+    .cascade-dates__renvoi {
+      margin: 0 0 0.75rem;
+      font-size: 0.85rem;
+      color: #444;
     }
 
     .cascade-cal .calendrier-epandage__today-label {
@@ -390,18 +612,69 @@
 {% block extra_js %}
   <script src="{% static_v 'nitrates_admin/pc_apercu.js' %}" defer></script>
   <script nonce="{{ csp_nonce }}">
-    // La liste des brouillons reste ouverte apres le rechargement htmx
-    // declenche par une case cochee (sinon elle se referme a chaque clic).
+    // Les volets (brouillons, avance) gardent leur etat ouvert / ferme apres
+    // le rechargement htmx declenche par un de leurs champs.
     (function () {
-      let ouverts = [];
+      let etats = {};
       document.addEventListener('htmx:beforeSwap', function () {
-        ouverts = Array.from(document.querySelectorAll('details[data-cascade-garder-ouvert][open]')).map(function (d) { return d.id; });
+        etats = {};
+        document.querySelectorAll('details[data-cascade-garder-ouvert]').forEach(function (d) {
+          etats[d.id] = d.open;
+        });
       });
       document.addEventListener('htmx:afterSwap', function () {
-        ouverts.forEach(function (id) {
+        Object.keys(etats).forEach(function (id) {
           const d = document.getElementById(id);
-          if (d) d.open = true;
+          if (d) d.open = etats[id];
         });
+      });
+    })();
+
+    // Curseurs de dates : l'annee agricole (0 = 1er juillet) en jj/mm dans le
+    // champ voisin pendant le glissement ; la requete part au relacher
+    // (evenement change du formulaire).
+    (function () {
+      const JOURS = [31, 31, 30, 31, 30, 31, 31, 28, 31, 30, 31, 30];
+      const MOIS = [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6];
+
+      function jjmm(jour) {
+        let reste = jour;
+        for (let i = 0; i < 12; i++) {
+          if (reste < JOURS[i]) {
+            return String(reste + 1).padStart(2, '0') + '/' + String(MOIS[i]).padStart(2, '0');
+          }
+          reste -= JOURS[i];
+        }
+        return '30/06';
+      }
+
+      document.addEventListener('input', function (e) {
+        const curseur = e.target.closest('[data-cascade-date]');
+        if (!curseur) return;
+        const valeur = jjmm(parseInt(curseur.value, 10));
+        const saisie = document.getElementById(curseur.dataset.cascadeDate);
+        if (saisie) {
+          saisie.value = valeur;
+          saisie.classList.add('is-choisi');
+        }
+        curseur.setAttribute('aria-valuetext', valeur);
+      });
+
+      // Entree dans un champ date : la date part une fois (evenement change
+      // au depart du champ), pas en double avec l'envoi du formulaire.
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' || !e.target.classList.contains('cascade-date__saisie')) return;
+        e.preventDefault();
+        e.target.blur();
+      });
+
+      document.addEventListener('click', function (e) {
+        const bouton = e.target.closest('[data-cascade-date-defaut]');
+        if (!bouton) return;
+        const saisie = document.getElementById(bouton.dataset.cascadeDateDefaut);
+        if (!saisie) return;
+        saisie.value = '';
+        saisie.dispatchEvent(new Event('change', { bubbles: true }));
       });
     })();
   </script>
