@@ -1,0 +1,345 @@
+PAR 7 Normandie (arrêté préfectoral régional n° 25-030 du 21 mars 2025) : dispositif de surveillance des reliquats azotés.
+Extraits : article 3-I 3° à 5° (pages 4 et 5 de l'arrêté), annexe 3 (bilan azoté post-récolte), annexe 4 (formulaire, cas 1), annexe 5 (protocole des reliquats).
+
+=== Article 3-I 3° à 5° ===
+         I-3°- en cas d’épandage de fertilisants azotés en période d’interdiction sur les couverts végétaux
+         d’interculture longue, et dans les conditions précisées dans les notes (1), (2) et (3) du tableau du I
+         de l’annexe I de l’arrêté du 19 décembre 2011 modifié susvisé, l’épandage est possible sous
+         réserve que l’agriculteur mette en place dans le périmètre d’épandage et avant épandage, un
+         dispositif de surveillance des reliquats azotés sous le couvert installé.
+
+         L’agriculteur :
+              • réalise un reliquat sur le ou les îlots concernés par l’épandage dérogatoire ;
+              • informe l’administration via le formulaire de l’annexe 4 (Cas 1-1) ;
+              • tient à disposition, les justificatifs prévus par le programme d'actions régional, lors du
+                  contrôle : résultat d’analyse des reliquats, copie du formulaire de l’annexe 4 (Cas 1-1) de
+                  déclaration à l’administration ou calcul du bilan post-récolte
+
+         Les dates à respecter pour les prélèvements de reliquats et l’information de l’administration sont
+         les suivantes :
+                                             Dates à respecter pour les prélèvements                    Information de
+                  Situations I-3°
+                                                  de reliquats avant épandage                          l’administration
+         Effluents de type I.a, type I.b,
+                                                          15 jours avant épandage                     Avant le 31 janvier
+               type II et type III
+
+         Le protocole à respecter pour l’analyse des reliquats est précisé dans l’annexe 5. En cas de sol
+         impropres à la réalisation du reliquat (voir article 2 : définitions), l’agriculteur devra effectuer un
+         bilan post récolte (annexe 3).
+
+
+
+I-4°- en cas d’épandage de fertilisants azotés sur luzerne après la dernière coupe de l'année, et
+dans les conditions précisées dans la note (12) du tableau du I de l’annexe I de l’arrêté du 19
+décembre 2011 modifié susvisé, l’épandage est possible dans le cadre d'un plan d'épandage soumis
+à autorisation et à étude d'impact ou d'incidence, sous réserve que cette dernière démontre
+l’innocuité d’une telle pratique et que l’agriculteur mette en place dans le périmètre d’épandage
+et avant épandage, un dispositif de surveillance des reliquats azotés.
+
+L’agriculteur :
+     • réalise un reliquat sur le ou les îlots concernés par l’épandage dérogatoire ;
+     • informe l’administration via le formulaire de l’annexe 4 (Cas 1-2) ;
+     • tient à disposition, les justificatifs prévus par le programme d'actions régional, lors du
+         contrôle : résultat d’analyse des reliquats, copie du formulaire de l’annexe 4 (Cas 1-2) de
+         déclaration à l’administration ou calcul du bilan post-récolte
+
+Les épandages ne pourront pas être réalisés avant d’avoir obtenu les résultats d’analyses. Les dates
+à respecter pour les prélèvements de reliquats et l’information de l’administration sont les
+suivantes :
+             Dates à respecter pour les prélèvements de reliquats
+Situation                                                         Information de l’administration
+                               avant épandage
+   I-4°       Dans le 15 jours après la date de la dernière récolte        Avant la fin de l’année
+
+Le protocole à respecter pour l’analyse des reliquats est précisé dans l’annexe 5. En cas de sol
+impropres à la réalisation du reliquat (voir article 2 : définitions), l’agriculteur devra effectuer un
+bilan post récolte (annexe 3).
+
+
+I-5°- en cas d’épandage de fertilisants azotés de type III sur colza, comme culture principale,
+récolté l’année suivante et dans les conditions précisées dans la note (13) du tableau du I de
+l’annexe I de l’arrêté du 19 décembre 2011 modifié susvisé entre le 1er septembre et le 15 octobre,
+l'agriculteur tient à disposition, les justificatifs prévus par le programme d'actions national lors du
+contrôle dans le cahier d’enregistrement des pratiques.
+
+Afin de limiter les pertes par volatilisation, un apport sous forme de granulés est recommandé.
+
+=== Annexe 3 ===
+                             Annexe 3 : Méthode de calcul du bilan azoté post récolte (azote total)
+
+     Le calcul du bilan azoté post récolte est obligatoire sur la parcelle culturale en interculture longue sur lequel, en
+     application des adaptations régionales retenues dans le PAR, la couverture des sols n'est pas assurée pendant
+     l’interculture (g du 5° du VII de l'annexe I de l'arrêté du 19 décembre 2011 modifié).
+
+     Le PAN précise que "le bilan azoté post récolte est la différence entre les apports d'azote réalisés sur l'îlot
+     cultural et les exportations en azote par la culture (organes récoltés)."
+
+     Le bilan azoté post-récolte est calculé pour une campagne culturale. Ainsi le bilan calculé suite à la récolte de
+     la culture principale de l’année N tient compte :
+          •   de l’ensemble des apports d’azote réalisés entre la récolte de la culture principale précédente (année
+              N-1) et la récolte de la culture principale de l’année N,
+          •   et des exportations en azote liées à la récolte de la culture principale de l’année N et le cas échéant
+              des exportations en azote de la culture dérobée implantée entre la récolte de la culture principale
+              précédente (année N-1) et la récolte de la culture principale de l’année N.
+
+     Les données à utiliser dans ce calcul sont :
+         •  les quantités d’azote total des apports réalisés sur la culture principale et le cas échéant pendant
+            l’interculture précédent la culture principale
+         •  les rendements (et le cas échéant les teneurs en protéines) de la culture principale et le cas échéant de
+            la culture dérobée la précédent
+         •  la teneur en azote des organes récoltés fixés par la brochure COMIFER 2013 (TENEURS EN AZOTE DES
+            ORGANES VEGETAUX RECOLTES pour les cultures de plein champ, les principaux fourrages et la vigne-
+            TABLEAU DE REFERENCE 2013) : https://comifer.asso.fr/les-brochures/
+
+     Cette prescription a été conçue comme un outil pédagogique de sensibilisation sur les quantités d'azote non
+     utilisées, utile pour montrer l'intérêt de la couverture des sols et de la prise en compte des arrières effets des
+     apports des années précédentes lors du calcul du bilan prévisionnel. Le solde du bilan reflète à la fois les pertes
+     potentielles vers l'eau et vers l'air et les variations de stock d'azote du sol.
+
+
+     Cultures fourragères (hors prairies) et non fourragères
+
+
+                                                                                Apports d’azote
+
+                                    Teneur en N                                                                   Solde du bilan azoté
+                          Rendement des organes Azote exporté                                 par les                post-récolte
+                Surface                                                                       engrais
+îlot(s)                    (q/ha ou   récoltés   par la culture     par les     par les                                 (kgN/ha)
+        Culture  (ha)                                                                      organiques
+ (fac.)                     tMS/ha)  (kgN/q ou     (kgN/ha)        effluents    engrais                    Total (Total des apports –
+                  (S)                                                                     autres que les
+                              (R)    kgN/tMS)   (Nexp=R*TN)       d’élevage    minéraux                  (kgN/ha) Azote exporté par la
+                                        (TN)                                                 effluents                  culture)
+                                                                   (kgN/ha)    (kgN/ha)
+                                                                                            d’élevage
+                                                                                             (kgN/ha)
+
+                                                        0                                                     0            0
+                                                        0                                                     0            0
+                                                        0                                                     0            0
+                                                        0                                                     0            0
+                                                        0                                                     0            0
+
+=== Annexe 4 (cas 1) ===
+                   Annexe 4 : Formulaire d’information et/ou de demande à l’administration
+
+Ce formulaire est à utiliser en cas d’information et/ou de demande à l’administration dans les cas suivants :
+
+    •   lors de la réalisation d’une analyse de reliquats azotés → Cas 1
+Le PAN 73 mentionne que lorsqu’un dispositif de surveillance des reliquats azotés est mis en place, les îlots
+concernés font l’objet d’un suivi d’indicateurs de risque de lixiviation dont les résultats sont transmis à
+l’administration.
+
+    •   lors d’une demande de dérogation au maintien des prairies permanentes en référence à l’article 3-V-3°
+        ou à l’article 3-V-4° du PAR 7 → Cas 2
+Le programme d’action régional précise qu’en cas de dérogation au maintien des prairies permanentes en
+référence à l’article 3-V-3° ou à l’article 3-V-4°, une demande motivée est effectuée à l’administration.
+
+    •   lors d’une demande de dérogation au maintien des prairies permanentes en ZAR en référence à
+        l’article 4-II-1°-c) du PAR 7 → Cas 3
+Le programme d’action régional précise qu’en cas de dérogation au maintien des prairies permanentes en ZAR,
+une demande motivée est effectuée à l’administration.
+
+
+
+Un exemplaire est à retourner à l’adresse du département concerné soit par messagerie ou par voie postale :
+
+
+                 DDTM du Calvados - Service eau et biodiversité
+Calvados         10 Bd Vanier CS 75224                                             ddtm@calvados.gouv.fr
+                 Cedex 4 - 14052 Caen
+                 DDTM de l’Eure - Service Economie Agricole
+                                                                                      ddtm@eure.gouv.fr
+Eure             1 Avenue du Maréchal Foch
+                 CS 20018 - 27020 Evreux
+                 DDTM de la Manche - Service Economie Agricole
+Manche           Boulevard de la Dollée                                             ddtm@manche.gouv.fr
+                 BP 60355 - 50015 SAINT-LO
+                 DDT de l’Orne - Service Economie Agricole
+Orne             Cité Administrative - Place BONET                                     ddt@orne.gouv.fr
+                 CS 20537 - 61007 ALENCON
+               DDTM de la Seine-Maritime - Service Economie Agricole
+                                                                                    ddtm-sea-btae@seine-
+Seine-Maritime Cite Administrative
+                                                                                      maritime.gouv.fr
+               76032 ROUEN CEDEX
+
+
+
+
+3   PAN 7 : Arrêté du 19 décembre 2011 modifié relatif au programme d’actions national (PAN) à mettre en
+    œuvre dans les zones vulnérables afin de réduire la pollution des eaux par les nitrates d’origine agricole,
+
+
+
+     Cas 1 → Information de l’administration lors d’une analyse de reliquats azotés 4
+   I. Informations relatives à l’exploitant.e
+
+
+    Identification de l’exploitant :
+     (Nom, prénom, raison sociale
+
+           Numéro pacage :
+
+   Numéro SIRET (le plus récent) :
+  Adresse du siège de l’exploitation
+             (facultatif)
+
+   II. Pour quelles situations devez-vous réaliser un reliquat azoté ? (3 situations possibles)
+
+
+   Cas 1-1. Est-ce pour l’épandage de fertilisants azotés sur des couverts végétaux d’intercultures longues en
+   périodes d’interdiction en référence à l’article 3-I-3° du PAR 7 ?
+   Oui / Non (barrer la mention inutile)
+
+ Si Oui, veuillez préciser le cas correspondant à votre situation (barrer les mentions inutiles) :
+     • Epandage de fertilisants de type Ib ou II issus d'IAA ou d'industries de viti-vinification soumises à
+         autorisation (note [1] de l’annexe I-I du PAN 7)
+     • Epandage de fertilisants issus d'IAA ou de d'industries de viti-vinification soumises à déclaration ou
+         enregistrement (note [2] de l’annexe de l’annexe I-I du PAN 7)
+    •    Epandage d'effluents d'élevage (note [3] de l’annexe de l’annexe I-I du PAN 7)
+
+
+   Cas 1-2. Est-ce pour l’épandage de fertilisants azotés sur luzerne en référence à l’article 3-I-4° du PAR 7 ?
+   Oui / Non (barrer la mention inutile)
+
+ Si Oui, votre situation correspond à la note [12] de l’annexe I-I du PAN 7
+
+
+   Cas 1-3. Est-ce lors d’une adaptation régionale lorsque la couverture des sols n’est pas assurée en référence
+   à l’article 3-III-3°-e) du PAR 7 ?
+   Oui / Non (barrer la mention inutile)
+
+ Si Oui, veuillez préciser le cas correspondant à votre situation (barrer les mentions inutiles) :
+     •   Cas d’une récolte tardive du précédent en référence à l’article 3-III-3° -a) du PAR 7
+     •   Cas où un travail du sol doit être réalisé pendant la période d’implantation du couvert végétal
+         d’interculture ou des repousses en référence à l’article 3- III-3° -b) du PAR 7
+            ◦Faux-semis
+            ◦Sols à forte teneur en argile > 31 %
+     •   Cas d’un épandage de boues de papeterie en référence à l’article 3-III-3° -c) du PAR 7
+     •   Cas de maintien des cannes de maïs grain ou sorgho grain sans broyage, sans enfouissement des
+         résidus en référence à l’article 3-III-3° -d) du PAR 7
+ Si Oui, veuillez préciser :
+     •   La surface de l’exploitation concernée par cette adaptation (ha) :
+     •   Le nombre de reliquats réalisés :
+ Les colonnes de la partie III suivante sont à compléter pour chaque analyse de reliquats réalisés
+
+
+
+
+4 Page 1/2 du f ormulaire d’information de l’administration de l’annexe 4 de l’arrêté établissant le programme d'actions
+régional en vue de la protection des eaux contre la pollution par les nitrates d'origine agricole de la région Normandie
+
+
+
+   III. Veuillez compléter les informations suivantes relatives aux reliquats réalisés56
+
+                              Reliquats                                    Reliquat n°   Reliquat n°     Reliquat n°
+ Résultat de l’analyse      Valeur du reliquat (kgN/ha)
+
+                            Teneur en ammonium (kg/ha)
+
+                    Date prélèvement (JJ/MM/AAAA)
+
+                    Date d’envoi au laboratoire (JJ/MM/AAAA)
+                    Date de réception des résultats par
+                    l’exploitant (JJ/MM/AAAA)
+                    Type de préleveur
+ Méthode de         (Préciser : laboratoire, coopérative/négoce,
+ prélèvement        CDA, exploitant ou autres)
+                    Nombre de prélèvements élémentaires par
+                    échantillon
+                    Nombre moyen d’horizons prélevés
+                    Si non transmission des résultats sur les 3
+                    horizons : % cailloux
+ Conditions de Echantillons congelés (Préciser oui/non)
+ conservations
+des échantillons Echantillons réfrigérés (Préciser oui/non)
+                    Numéro de parcelle
+
+                    Coordonnées X
+
+                    Coordonnées Y
+  Informations
+                    Code INSEE de la commune où se situe la
+   relatives à la
+                    parcelle ou Nom de la commune
+     parcelle
+                    Type de sol dominant
+                    (préciser par argileux, argilo – calcaires, argilo –
+                    limoneux, argilo – sableux, limoneux, sablo-
+                    argileux, sableux, marais ou autres, ...)
+
+                    Culture précédente
+
+                    Date de récolte (JJ/MM/AAAA)
+                    Fertilisation organique de la culture
+ Informations       précédente (kgN/ha)
+  relatives à la    Fertilisation minérale de la culture
+     culture        précédente (kgN/ha)
+  précédente        Objectif de rendement de la culture
+                    précédente (q/ha)
+                    Rendement effectif de la culture
+                    précédente (q/ha)
+
+Fait en 2 exemplaires, à
+le
+Cachet signature
+
+
+
+5 Joindre les relevés d’analyses
+
+6 Page 2/2 du formulaire d’information de l’administration de l’annexe 4 de l’arrêté établissant le programme d'actions
+régional en vue de la protection des eaux contre la pollution par les nitrates d'origine agricole de la région Normandie
+
+
+=== Annexe 5 ===
+        Annexe 5 : Suivi d’indicateurs de risque de lixiviation : protocole à respecter pour la réalisation des reliquats
+
+L’indicateur de risque de lixiviation est défini comme le reliquat azoté avant épandage, lorsque cette mesure
+est possible. Une analyse est réalisée pour chaque îlot cultural représentatif concerné.
+
+Protocole à respecter pour la réalisation des mesures de reliquats :
+    •   Prélèvements réalisés dans la plus grande zone homogène de la parcelle,
+    •   L’échantillon représentatif est constitué d’un minimum de 14 carottages élémentaires répartis sur un
+        cercle de 20 à 30 m de diamètre,
+    •   Les carottages élémentaires sont effectués :
+        ◦ sur deux horizons pour les sols de 30 à 60 cm,
+        ◦ sur trois horizons pour les sols de plus de 60 cm,
+    •   A défaut de prescriptions relatives au calcul du reliquat définies par le laboratoire, le calcul de la valeur
+        du reliquat intègre les valeurs de l’azote ammoniacal (NH4) et nitrique (NO3-) du premier horizon,
+    •   Les prélèvements sont effectués avant tout épandage de fertilisant azoté prévu pendant la période
+        d’interdiction,
+    •   A défaut de prescriptions relatives au transport des échantillons, définies par le laboratoire,
+        l’échantillon représentatif doit être réfrigéré rapidement et transmis dans les 3 jours, ou bien être
+        préalablement congelés,
+    •   Le laboratoire qui réalise les analyses est agréé par le ministère en charge de l’agriculture ou de
+        l’environnement,
+
+Îlots culturaux représentatifs :
+     •    Le nombre de mesures de reliquat à réaliser est au minimum d’une mesure par tranche de 20 ha de
+          surface réceptrice des épandages,
+     •    Il y a au moins une mesure de reliquat par exploitation agricole distincte et par type de précédent
+          cultural selon les familles suivantes : céréales d’hiver, cultures de printemps et pseudo-céréales,
+          oléagineux et légumineuses, légumes et fruits, autres.
+
+Transmission des résultats :
+
+    •     Les résultats des mesures du reliquat azoté sont transmis à la direction départementale des territoires
+          avant le 31 décembre de l’année en cours. Ils sont accompagnés, pour chaque point de mesure, des
+          informations à compléter sur le formulaire de l’annexe 4
+    •     Les justificatifs sont tenus à dispositions en cas de contrôle. Le cas échéant, Les bilans azotés post
+          récolte sont transmis dans les mêmes délais pour les îlots concernés,
+
+Sols impropres à la réalisation de reliquats :
+
+    •     Sont considérés comme sols impropres à la réalisation de reliquats azotés, les sols dont la profondeur
+          d’atteinte du substrat rocheux est situé à 30 cm ou moins,
+    •     Les justificatifs pédologiques sont tenus à dispositions en cas de contrôle (analyses de sols,
+          photographies, ...).
+
+En cas de parcelles inondées, la réalisation des prélèvements s’avère impossible (photos, ..), il conviendra de
+reporter les prélèvements à une date ultérieure lorsque la parcelle ne sera plus inondée.
