@@ -150,6 +150,9 @@ def test_catalog_pour_js_donnee_indisponible():
         "zone_grand_est_2": False,
         "en_bretagne": False,
         "zone_mais_bretagne": "",
+        "en_normandie": False,
+        "zone_selune_couesnon_normandie": False,
+        "zone_territoire_normandie": "",
     }
 
 
