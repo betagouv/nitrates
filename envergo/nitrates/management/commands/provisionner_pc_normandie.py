@@ -1,23 +1,17 @@
 """Provisionne les PC du PAR 7 Normandie (arrêté n° 25-030 du 21/03/2025).
 
-Source : `specs/pc_normandie.json` (un lien de référence + 14 PC, toutes en
-scope region / region_code 28). Quatre familles :
+Source : `specs/pc_normandie.json` (un lien de référence + 4 PC, toutes en
+scope region / region_code 28) :
 
-  - déclinaisons de PC nationales (`variante_de`), résolues automatiquement à
-    la place de la PC nationale pour une parcelle normande, y compris sur une
-    feuille du PAN : pc3, pc4, pc10 (dispositif de surveillance des reliquats,
-    art. 3-I 3° et 4°), pc11 (colza, sols à faible disponibilité en azote,
-    art. 2-VI et 3-I 5°), pc14 et pc15 (plafond régional en azote efficace sur
-    couvert exporté, art. 3-I 2° et référentiel régional), et les rédactions
-    fusionnées pc2_pc12, pc2_pc13, pc1_pc14, pc2_pc14 ;
-  - une PC régionale autonome, pc_12_cie_normandie : le plafond des couverts
-    exportés en place après le 1er janvier. pc12 étant partagée avec les
-    couverts non exportés, c'est l'arbre région 28 qui la pose sur la seule
-    branche des couverts exportés (renvoi au PAN avec remplacement de pc12) ;
-  - ses deux rédactions fusionnées, pc1_pc12_cie_normandie et
-    pc2_pc12_cie_normandie (`composants_fusion`) ;
+  - pc_normandie_reliquats_couvert et pc_normandie_reliquats_luzerne : dispositif
+    de surveillance des reliquats (art. 3-I 3° et 4°), PC autonomes que l'arbre
+    région 28 AJOUTE par patch aux feuilles du PAN des 4 couverts d'interculture
+    longue et de la luzerne ;
+  - pc11_normandie : déclinaison de pc11 (colza, art. 2-VI et 3-I 5°) ;
   - pc_normandie_fractionnement (art. 3-II 2°, mesure 3) : fournie prête, mais
-    aucun arbre ne la référence, le simulateur portant les mesures 1 et 6.
+    aucun arbre ne la référence.
+
+`pc_retirees` : PC d'une version précédente, supprimées si présentes.
 
 Sans effet hors Normandie. Avec l'import des arbres en revue
 `specs/arbres_en_revue/region_28.yaml` et `zar_28.yaml`, c'est ce qui allume
@@ -44,6 +38,8 @@ Usage :
     python manage.py provisionner_pc_normandie --dry-run
     python manage.py provisionner_pc_normandie
     python manage.py provisionner_pc_normandie --maj
+
+Idempotent sur les retraits aussi : une PC de `pc_retirees` absente est ignorée.
 """
 
 import json
@@ -153,9 +149,23 @@ class Command(BaseCommand):
                 crees += 1
                 self.stdout.write(f"  + {identifiant} créée")
 
+        retirees = 0
+        for identifiant in data.get("pc_retirees", []):
+            pc = CodePrescription.objects.filter(identifiant=identifiant).first()
+            if pc is None:
+                continue
+            if dry_run:
+                self.stdout.write(f"  - {identifiant} (dry-run)")
+                continue
+            pc.composants_fusion.clear()
+            pc.delete()
+            retirees += 1
+            self.stdout.write(f"  - {identifiant} retirée")
+
         self.stdout.write(
             self.style.SUCCESS(
                 f"PC Normandie : {crees} créée(s), {mises_a_jour} mise(s) à jour, "
+                f"{retirees} retirée(s), "
                 f"{inchangees} inchangée(s). Redémarrer le web (cache référentiels)."
             )
         )
