@@ -1134,7 +1134,9 @@ def _check_references_referentiels(arbre: dict, referentiels: dict) -> list[str]
             cible = f"renvoi_arbre '{branche.get('renvoi_arbre')}'"
         else:
             cible = f"renvoi_vers '{(branche or {}).get('renvoi_vers')}'"
-        for src, dst in remap.items():
+        ajouts = (patch or {}).get("ajouter_code_prescription") or []
+        paires = list(remap.items()) + [(pc, pc) for pc in ajouts]
+        for src, dst in paires:
             for pc in (src, dst):
                 if pc not in codes_pc:
                     errors.append(

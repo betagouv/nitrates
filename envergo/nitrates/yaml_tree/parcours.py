@@ -682,9 +682,11 @@ def appliquer_patch(res: "Resultat", patch: dict) -> None:
     """Applique un patch d'une branche renvoi_vers ou renvoi_arbre sur la
     feuille atteinte.
 
-    Aujourd'hui : remap des codes de prescription par valeur
-    (`patch['code_prescription'] = {pc12: pc14}`). On ne touche que si la
-    feuille porte un code present dans le mapping ; les autres restent intacts.
+    Remap des codes de prescription par valeur
+    (`patch['code_prescription'] = {pc12: pc14}`) : on ne touche que si la
+    feuille porte un code present dans le mapping, les autres restent intacts.
+    Puis ajout de codes (`patch['ajouter_code_prescription'] = [pcX]`) sur la
+    feuille, quelle qu'elle soit, sans doublon.
     """
     remap = (patch or {}).get("code_prescription") or {}
     if remap and res.codes_prescription:
@@ -701,6 +703,9 @@ def appliquer_patch(res: "Resultat", patch: dict) -> None:
             )
             for p in res.periodes
         ]
+    for code in (patch or {}).get("ajouter_code_prescription") or []:
+        if code and code not in res.codes_prescription:
+            res.codes_prescription = [*res.codes_prescription, code]
 
 
 def _collecter_questions(

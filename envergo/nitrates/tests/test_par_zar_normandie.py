@@ -50,7 +50,7 @@ def pc_normandie():
 
 def test_cree_les_pc_normandie_en_region_28(pc_normandie):
     pcs = CodePrescription.objects.filter(identifiant__in=_identifiants())
-    assert pcs.count() == 14
+    assert pcs.count() == 4
     assert set(pcs.values_list("scope", "region_code").distinct()) == {("region", "28")}
     assert all(pc.blocs and pc.sources_reglementaires for pc in pcs)
     assert LienReference.objects.filter(
@@ -58,35 +58,16 @@ def test_cree_les_pc_normandie_en_region_28(pc_normandie):
     ).exists()
 
 
-def test_declinaisons_et_fusions(pc_normandie):
+def test_seule_pc11_est_une_declinaison(pc_normandie):
+    """Le dispositif de reliquats passe par des PC autonomes posées en patch,
+    pas par des déclinaisons des PC nationales des notes 1 à 3 et 12."""
     variantes = {
         pc.identifiant: pc.variante_de.identifiant
         for pc in CodePrescription.objects.filter(
             identifiant__in=_identifiants(), variante_de__isnull=False
         )
     }
-    assert variantes == {
-        "pc3_normandie": "pc3",
-        "pc4_normandie": "pc4",
-        "pc10_normandie": "pc10",
-        "pc11_normandie": "pc11",
-        "pc14_normandie": "pc14",
-        "pc15_normandie": "pc15",
-        "pc2_pc12_normandie": "pc2_pc12",
-        "pc2_pc13_normandie": "pc2_pc13",
-        "pc1_pc14_normandie": "pc1_pc14",
-        "pc2_pc14_normandie": "pc2_pc14",
-    }
-    autonome = CodePrescription.objects.get(identifiant="pc_12_cie_normandie")
-    assert autonome.plafond and autonome.variante_de is None
-    for fusion, composants in (
-        ("pc1_pc12_cie_normandie", {"pc1", "pc_12_cie_normandie"}),
-        ("pc2_pc12_cie_normandie", {"pc2", "pc_12_cie_normandie"}),
-    ):
-        pc = CodePrescription.objects.get(identifiant=fusion)
-        assert set(pc.composants_fusion.values_list("identifiant", flat=True)) == (
-            composants
-        )
+    assert variantes == {"pc11_normandie": "pc11"}
 
 
 def test_reference_dans_le_champ_pas_dans_le_texte():
@@ -95,20 +76,6 @@ def test_reference_dans_le_champ_pas_dans_le_texte():
     for pc in _spec()["pc"]:
         assert pc["sources_reglementaires"], pc["identifiant"]
         assert trouver_reference_legacy(pc["blocs"]) is None, pc["identifiant"]
-
-
-def test_titres_standards():
-    """Les PC gardent les titres nationaux : pas de titre propre à la région."""
-    titres = {
-        pc["identifiant"]: pc["blocs"]["blocs"][0]["data"]["texte"]
-        for pc in _spec()["pc"]
-    }
-    assert set(titres.values()) == {
-        "Conditions à respecter pour épandre en période d'autorisation sous condition",
-        "Plafonnement des apports azotés pour les couverts d'interculture",
-        "Le principe",
-        "Fractionnement des apports azotés",
-    }
 
 
 def _codes_des_arbres():
@@ -123,6 +90,7 @@ def _codes_des_arbres():
                 codes.update(code)
             elif isinstance(code, dict):  # patch d'un renvoi : {ancien: nouveau}
                 codes.update(code.values())
+            codes.update(noeud.get("ajouter_code_prescription") or [])
             for valeur in noeud.values():
                 visiter(valeur)
         elif isinstance(noeud, list):
@@ -134,25 +102,29 @@ def _codes_des_arbres():
     return codes
 
 
-def test_fractionnement_fourni_mais_rattache_a_aucun_arbre():
-    """Le fractionnement de l'art. 3-II 2° relève de la mesure 3 : la PC est
-    fournie, aucun arbre ne la pose (le simulateur porte les mesures 1 et 6)."""
+def test_codes_poses_par_les_arbres():
+    """Le fractionnement (mesure 3) est fourni mais posé par aucun arbre."""
     assert "pc_normandie_fractionnement" in _identifiants()
-    assert _codes_des_arbres() == {"pc6", "pc11", "pc14", "pc_12_cie_normandie"}
+    assert _codes_des_arbres() == {
+        "pc6",
+        "pc11",
+        "pc_normandie_reliquats_couvert",
+        "pc_normandie_reliquats_luzerne",
+    }
 
 
 def test_idempotent_sans_ecraser_une_retouche(pc_normandie):
-    CodePrescription.objects.filter(identifiant="pc4_normandie").update(
+    CodePrescription.objects.filter(identifiant="pc11_normandie").update(
         mots_cles="retouche juriste"
     )
     call_command("provisionner_pc_normandie")
     assert (
-        CodePrescription.objects.get(identifiant="pc4_normandie").mots_cles
+        CodePrescription.objects.get(identifiant="pc11_normandie").mots_cles
         == "retouche juriste"
     )
     call_command("provisionner_pc_normandie", maj=True)
     assert (
-        CodePrescription.objects.get(identifiant="pc4_normandie").mots_cles
+        CodePrescription.objects.get(identifiant="pc11_normandie").mots_cles
         != "retouche juriste"
     )
 
@@ -164,8 +136,8 @@ def test_dry_run_ne_cree_rien():
 
 
 def test_selection_des_pc_en_normandie(pc_normandie):
-    """Sur une feuille du PAN, une parcelle normande voit la rédaction
-    normande ; ailleurs, la rédaction nationale."""
+    """pc11 est déclinée en Normandie ; la PC des reliquats s'ajoute aux PC du
+    PAN de la feuille sans les remplacer."""
     from envergo.nitrates.yaml_tree import load_referentiels
 
     referentiel = load_referentiels()["codes_prescription"]
@@ -173,13 +145,13 @@ def test_selection_des_pc_en_normandie(pc_normandie):
     def affiches(codes, region):
         return resoudre_codes_prescription(codes, referentiel, region_code=region)
 
-    assert affiches(["pc4", "pc14"], "28") == ["pc4_normandie", "pc14_normandie"]
-    assert affiches(["pc2", "pc13"], "28") == ["pc2_pc13_normandie"]
-    assert affiches(["pc2", "pc_12_cie_normandie"], "28") == ["pc2_pc12_cie_normandie"]
-    assert affiches(["pc1", "pc_12_cie_normandie"], "28") == ["pc1_pc12_cie_normandie"]
-    # Couvert non exporté : le plafond national pc12 n'est pas décliné.
-    assert affiches(["pc4", "pc12"], "28") == ["pc4_normandie", "pc12"]
-    assert affiches(["pc4", "pc14"], "11") == ["pc4", "pc14"]
+    assert affiches(["pc11"], "28") == ["pc11_normandie"]
+    assert affiches(["pc11"], "44") != ["pc11_normandie"]
+    assert affiches(["pc4", "pc13", "pc_normandie_reliquats_couvert"], "28") == [
+        "pc4",
+        "pc13",
+        "pc_normandie_reliquats_couvert",
+    ]
 
 
 # ─── Arbres ─────────────────────────────────────────────────────────────
@@ -260,39 +232,61 @@ def test_par_cas_non_vises_retombent_sur_le_pan(champs):
         )
 
 
-def test_par_couverts_exportes():
-    arbre = _arbre(ARBRE_PAR)
-    couvert = dict(occupation_sol="couvert_intercultures")
-    for sous_culture, regle in (
-        ("cie_avant_3112", "r_cie_avant_3112_type_III"),
-        ("cie_apres_0101", "r_cie_apres_0101_type_III"),
-    ):
-        res = parcours(
-            arbre,
-            _contexte(
-                sous_culture=sous_culture, type_fertilisant="type_III", **couvert
-            ),
-        )
-        assert res.regle_id == regle
-        assert [(p["du"], p["au"]) for p in res.periodes] == [
-            ("01/07", "date_semis_couvert"),
-            ("date_semis_couvert+15jours", "15/02"),
-        ]
-    # Autres types sur couvert exporté en place après le 1er janvier : renvoi au
-    # PAN, avec le plafond des couverts exportés à la place de pc12.
+@pytest.mark.parametrize(
+    "occupation_sol, sous_culture, cible, pc",
+    [
+        (
+            "couvert_intercultures",
+            "cie_avant_3112",
+            "q_cie_avant_3112_fertilisant",
+            "pc_normandie_reliquats_couvert",
+        ),
+        (
+            "couvert_intercultures",
+            "cie_apres_0101",
+            "q_cie_apres_0101",
+            "pc_normandie_reliquats_couvert",
+        ),
+        (
+            "couvert_intercultures",
+            "cine_avant_3112",
+            "q_cine_avant_3112_fertilisant",
+            "pc_normandie_reliquats_couvert",
+        ),
+        (
+            "couvert_intercultures",
+            "cine_apres_0101",
+            "q_cine_apres_0101_fertilisant",
+            "pc_normandie_reliquats_couvert",
+        ),
+        (
+            "culture_principale",
+            "luzerne",
+            "q_luzerne_fertilisant",
+            "pc_normandie_reliquats_luzerne",
+        ),
+    ],
+)
+def test_par_reliquats_renvoi_au_pan_avec_ajout_de_pc(
+    occupation_sol, sous_culture, cible, pc
+):
+    """Art. 3-I 3° et 4° : périodes et PC du PAN inchangées, la PC régionale
+    du dispositif de reliquats est ajoutée sur toutes les feuilles."""
     res = parcours(
-        arbre,
-        _contexte(sous_culture="cie_apres_0101", type_fertilisant="type_II", **couvert),
+        _arbre(ARBRE_PAR),
+        _contexte(occupation_sol=occupation_sol, sous_culture=sous_culture),
     )
     assert isinstance(res, RenvoiArbre)
-    assert (res.scope_cible, res.noeud_cible) == ("national", "q_cie_apres_0101")
-    assert res.patch == {"code_prescription": {"pc12": "pc_12_cie_normandie"}}
-    # Couverts non exportés : rien dans le PAR.
+    assert (res.scope_cible, res.noeud_cible) == ("national", cible)
+    assert res.patch == {"ajouter_code_prescription": [pc]}
+
+
+def test_par_couverts_courts_non_vises():
     with pytest.raises(ParcoursError):
         parcours(
-            arbre,
+            _arbre(ARBRE_PAR),
             _contexte(
-                sous_culture="cine_apres_0101", type_fertilisant="type_II", **couvert
+                occupation_sol="couvert_intercultures", sous_culture="cie_courte"
             ),
         )
 
@@ -435,3 +429,18 @@ def test_zar_ouest_cas_non_vises(champs):
             _arbre(ARBRE_ZAR),
             _contexte(occupation_sol="couvert_intercultures", **champs),
         )
+
+
+def test_retire_les_pc_d_une_version_precedente():
+    ancienne = CodePrescription.objects.create(
+        identifiant="pc_12_cie_normandie", scope="region", region_code="28"
+    )
+    fusion = CodePrescription.objects.create(
+        identifiant="pc1_pc12_cie_normandie", scope="region", region_code="28"
+    )
+    fusion.composants_fusion.set([ancienne])
+    call_command("provisionner_pc_normandie")
+    assert not CodePrescription.objects.filter(
+        identifiant__in=["pc_12_cie_normandie", "pc1_pc12_cie_normandie"]
+    ).exists()
+    call_command("provisionner_pc_normandie")  # idempotent

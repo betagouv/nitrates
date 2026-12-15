@@ -108,6 +108,13 @@ arbre:
                           regime: interdiction
                         code_prescription: pc11
                         source_juridique: "Arrêté préfectoral régional du 21/03/2025 établissant le PAR 7 Normandie, art. 3-I 1° (pages 3 et 4) et annexe 2 : bassins versants de la Sélune et du Couesnon, colza récolté l'année suivante, types II et III : allongement en fin de période d'interdiction, du 1er au 15 février inclus ; PAN : arrêté du 19/12/2011 modifié, annexe I (type III : interdiction du 1er septembre au 31 janvier, avec l'apport minéral de la note 13 possible sous conditions du 1er septembre au 15 octobre, pc11, inchangés) ; Arrêté préfectoral régional du 21/03/2025 établissant le PAR 7 Normandie, art. 3-I 5° (page 5) et art. 2-VI (page 3) : justificatifs de la note 13 et sols à faible disponibilité en azote, portés par la déclinaison régionale de pc11"
+            - valeur: luzerne
+              libelle: Luzerne
+              renvoi_arbre: national
+              noeud_cible: q_luzerne_fertilisant
+              patch:
+                ajouter_code_prescription:
+                - pc_normandie_reliquats_luzerne
         - valeur: couvert_intercultures
           libelle: Couvert végétal d'interculture
           noeud:
@@ -119,100 +126,38 @@ arbre:
             branches:
             - valeur: cie_avant_3112
               libelle: Couvert exporté (dérobée, CIVE) récolté avant le 31 décembre
-              noeud:
-                id: q_cie_avant_3112_fertilisant
-                champ: type_fertilisant
-                texte: Quel type de fertilisant est utilisé ?
-                niveau: type_fertilisant
-                type_noeud: formulaire
-                branches:
-                - valeur: type_III
-                  libelle: Type III
-                  regle:
-                    id: r_cie_avant_3112_type_III
-                    type: calculatrice
-                    periodes:
-                    - du: 01/07
-                      au: date_semis_couvert
-                      regime: interdiction
-                    - du: date_semis_couvert+15jours
-                      au: 15/02
-                      regime: interdiction
-                    composant: calendrier_dynamique_couvert
-                    inputs_requis:
-                    - id: date_semis_couvert
-                      type: date
-                      label: Date prévue de semis du couvert
-                      label_court: semis
-                      placeholder: 15/08
-                      max: 31/12
-                    code_prescription: pc14
-                    source_juridique: "PAN : arrêté du 19/12/2011 modifié, annexe I, tableau du I, type III sur couvert exporté avant la fin de l'année : « Apports possibles uniquement dans les conditions fixées par l'arrêté référentiel régional ou, par défaut, au semis ou dans les 15 jours suivant le semis », interdiction jusqu'au 15 février ; Arrêté préfectoral régional du 05/08/2026 établissant le référentiel régional de fertilisation azotée de Normandie, annexe 3, tableau A3-2, note * (pages 48 et 49) : « type III autorisé à l'implantation du couvert d'interculture exporté (CIE) et après le 15 février » ; Arrêté préfectoral régional du 21/03/2025 établissant le PAR 7 Normandie, art. 3-I 2° (page 4) : plafonds de dose sur couvert exporté renvoyés au référentiel régional"
+              renvoi_arbre: national
+              noeud_cible: q_cie_avant_3112_fertilisant
+              patch:
+                ajouter_code_prescription:
+                - pc_normandie_reliquats_couvert
             - valeur: cie_apres_0101
               libelle: Couvert exporté (dérobée, CIVE) toujours en place après le 1er janvier
-              noeud:
-                id: q_cie_apres_0101_fertilisant
-                champ: type_fertilisant
-                texte: Quel type de fertilisant est utilisé ?
-                niveau: type_fertilisant
-                type_noeud: formulaire
-                branches:
-                - valeur: type_0
-                  libelle: Type 0
-                  renvoi_arbre: national
-                  noeud_cible: q_cie_apres_0101
-                  patch:
-                    code_prescription:
-                      pc12: pc_12_cie_normandie
-                - valeur: type_Ia
-                  libelle: Type I.a
-                  renvoi_arbre: national
-                  noeud_cible: q_cie_apres_0101
-                  patch:
-                    code_prescription:
-                      pc12: pc_12_cie_normandie
-                - valeur: type_Ib
-                  libelle: Type I.b
-                  renvoi_arbre: national
-                  noeud_cible: q_cie_apres_0101
-                  patch:
-                    code_prescription:
-                      pc12: pc_12_cie_normandie
-                - valeur: type_II
-                  libelle: Type II
-                  renvoi_arbre: national
-                  noeud_cible: q_cie_apres_0101
-                  patch:
-                    code_prescription:
-                      pc12: pc_12_cie_normandie
-                - valeur: type_III
-                  libelle: Type III
-                  regle:
-                    id: r_cie_apres_0101_type_III
-                    type: calculatrice
-                    periodes:
-                    - du: 01/07
-                      au: date_semis_couvert
-                      regime: interdiction
-                    - du: date_semis_couvert+15jours
-                      au: 15/02
-                      regime: interdiction
-                      condition: date_semis_couvert+15jours < 15/02
-                    composant: calendrier_dynamique_couvert
-                    inputs_requis:
-                    - id: date_semis_couvert
-                      type: date
-                      label: Date prévue de semis du couvert
-                      label_court: semis
-                      placeholder: 15/08
-                    code_prescription: pc_12_cie_normandie
-                    source_juridique: "PAN : arrêté du 19/12/2011 modifié, annexe I, tableau du I, type III sur couvert exporté l'année suivante : « Apports possibles uniquement sur CIE dans les conditions fixées par l'arrêté référentiel régional ou, par défaut, au semis ou dans les 15 jours suivant le semis », interdiction jusqu'au 31 janvier au PAN, portée au 15 février par la note du référentiel régional ; Arrêté préfectoral régional du 05/08/2026 établissant le référentiel régional de fertilisation azotée de Normandie, annexe 3, tableau A3-2, note * (pages 48 et 49) : « type III autorisé à l'implantation du couvert d'interculture exporté (CIE) et après le 15 février » ; Arrêté préfectoral régional du 21/03/2025 établissant le PAR 7 Normandie, art. 3-I 2° (page 4) : plafonds de dose sur couvert exporté renvoyés au référentiel régional"
+              renvoi_arbre: national
+              noeud_cible: q_cie_apres_0101
+              patch:
+                ajouter_code_prescription:
+                - pc_normandie_reliquats_couvert
+            - valeur: cine_avant_3112
+              libelle: Couvert non exporté (CIPAN) plus en place après le 31 décembre
+              renvoi_arbre: national
+              noeud_cible: q_cine_avant_3112_fertilisant
+              patch:
+                ajouter_code_prescription:
+                - pc_normandie_reliquats_couvert
+            - valeur: cine_apres_0101
+              libelle: Couvert non exporté (CIPAN) toujours en place après le 1er janvier
+              renvoi_arbre: national
+              noeud_cible: q_cine_apres_0101_fertilisant
+              patch:
+                ajouter_code_prescription:
+                - pc_normandie_reliquats_couvert
 metadata:
   scope: region
   region: '28'
   source: PAR 7 Normandie, arrêté n° 25-030 du 21/03/2025 (en vigueur au 01/09/2025). Pré-travail du 10/12/2026, diff du PAN actif.
-  version: 0.1.0-draft
-  source_juridique: 'Arrêté préfectoral régional du 21/03/2025 établissant le PAR 7 Normandie : art. 3-I 1° et annexe 2 (bassins versants de la Sélune et du Couesnon), art. 3-I 2° (couverts exportés, avec le référentiel régional du 05/08/2026). Les art. 3-I 3° à 5° (dispositif de reliquats, luzerne, colza) sont portés par les déclinaisons régionales des prescriptions.'
+  version: 0.2.0-draft
+  source_juridique: "Arrêté préfectoral régional du 21/03/2025 établissant le PAR 7 Normandie : art. 3-I 1° et annexe 2 (bassins versants de la Sélune et du Couesnon) ; art. 3-I 3° (pages 4 et 5) : dispositif de surveillance des reliquats sur les 4 couverts d'interculture longue, PC pc_normandie_reliquats_couvert ajoutée par patch sur le PAN ; art. 3-I 4° (page 5) : idem sur la luzerne, PC pc_normandie_reliquats_luzerne ; art. 3-I 5° : déclinaison régionale de pc11."
 rappels_dates:
 - sous_cultures:
   - cine_avant_3112

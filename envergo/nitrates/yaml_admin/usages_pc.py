@@ -79,6 +79,9 @@ def _patcher(codes: list[str], patches: tuple) -> list[str]:
         remap = (patch or {}).get("code_prescription") or {}
         if isinstance(remap, dict) and remap:
             codes = [remap.get(c, c) for c in codes]
+        for code in (patch or {}).get("ajouter_code_prescription") or []:
+            if code and code not in codes:
+                codes = [*codes, code]
     return codes
 
 
