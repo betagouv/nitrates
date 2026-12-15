@@ -815,7 +815,13 @@ class EditBrancheView(View):
         # Patch existant (remap code_prescription) : on l'expose en texte
         # 'src -> dst' (une ligne par remap) pour pre-remplir le textarea.
         patch_remap = (branche.get("patch") or {}).get("code_prescription") or {}
-        patch_pc_text = "\n".join(f"{src} -> {dst}" for src, dst in patch_remap.items())
+        patch_ajouts = (branche.get("patch") or {}).get(
+            "ajouter_code_prescription"
+        ) or []
+        patch_pc_text = "\n".join(
+            [f"{src} -> {dst}" for src, dst in patch_remap.items()]
+            + [f"+ {pc}" for pc in patch_ajouts]
+        )
         return render(
             request,
             "nitrates_admin/yaml_tree/forms/_branche_form.html",
@@ -984,9 +990,9 @@ class EditBrancheView(View):
             # format 'pcX -> pcY'. Plusieurs lignes = plusieurs remaps. Vide =
             # pas de patch (on retire la cle si elle existait).
             if "renvoi_vers" in branche:
-                remap = _parse_patch_pc(request.POST.get("patch_pc", ""))
-                if remap:
-                    branche["patch"] = {"code_prescription": remap}
+                patch = _parse_patch(request.POST.get("patch_pc", ""))
+                if patch:
+                    branche["patch"] = patch
                 else:
                     branche.pop("patch", None)
             # renvoi_arbre : arbre cible, noeud d'atterrissage et patch des
@@ -1001,9 +1007,9 @@ class EditBrancheView(View):
                     branche["noeud_cible"] = noeud_cible
                 else:
                     branche.pop("noeud_cible", None)
-                remap = _parse_patch_pc(request.POST.get("patch_pc", ""))
-                if remap:
-                    branche["patch"] = {"code_prescription": remap}
+                patch = _parse_patch(request.POST.get("patch_pc", ""))
+                if patch:
+                    branche["patch"] = patch
                 else:
                     branche.pop("patch", None)
             tree.contenu_yaml_brut = editor._dump_yaml(tree.contenu)
@@ -1137,6 +1143,25 @@ def _normalise_pc(token: str) -> str:
 
 
 _SCOPES_RENVOI_ARBRE = ("national", "region", "zar")
+
+
+def _parse_patch(raw: str) -> dict:
+    """Patch complet saisi dans le textarea : les lignes 'pcX -> pcY'
+    remappent, les lignes '+ pcX' ajoutent un code a la feuille atteinte."""
+    patch: dict = {}
+    remap = _parse_patch_pc(raw)
+    if remap:
+        patch["code_prescription"] = remap
+    ajouts = []
+    for line in (raw or "").splitlines():
+        line = line.strip()
+        if line.startswith("+"):
+            pc = _normalise_pc(line[1:])
+            if pc and pc not in ajouts:
+                ajouts.append(pc)
+    if ajouts:
+        patch["ajouter_code_prescription"] = ajouts
+    return patch
 
 
 def _parse_patch_pc(raw: str) -> dict:

@@ -260,6 +260,12 @@ BRANCHE_SCHEMA = {
                     "type": "object",
                     "additionalProperties": {"type": "string"},
                 },
+                # Codes AJOUTES a la feuille atteinte (ex PC regionale posee
+                # sur toutes les feuilles d'une branche du PAN).
+                "ajouter_code_prescription": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                },
             },
         },
         # Renvoi explicite vers un autre arbre de la cascade (region|national).

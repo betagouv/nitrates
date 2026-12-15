@@ -48,7 +48,10 @@ def _parcourir(noeud, chemin, visite):
         if not isinstance(branche, dict):
             continue
         patch = branche.get("patch")
-        if isinstance(patch, dict) and isinstance(patch.get("code_prescription"), dict):
+        if isinstance(patch, dict) and (
+            isinstance(patch.get("code_prescription"), dict)
+            or isinstance(patch.get("ajouter_code_prescription"), list)
+        ):
             visite("patch", patch, ici, branche, noeud)
         if isinstance(branche.get("regle"), dict):
             visite("regle", branche["regle"], ici, branche, noeud)
@@ -94,7 +97,18 @@ def emplacements(contenu, ident) -> list[dict]:
                         }
                     )
         else:
-            remap = porteur["code_prescription"]
+            if ident in (porteur.get("ajouter_code_prescription") or []):
+                trouves.append(
+                    {
+                        "quoi": "ajout d'un renvoi",
+                        "regle_id": None,
+                        "branche": branche.get("valeur"),
+                        "chemin_ids": chemin,
+                        "avant": [f"+ {ident}"],
+                        "note": "",
+                    }
+                )
+            remap = porteur.get("code_prescription") or {}
             paires = [(s, d) for s, d in remap.items() if ident in (s, d)]
             if paires:
                 trouves.append(
@@ -145,14 +159,20 @@ def retirer(contenu, ident) -> int:
                     else:
                         params["code_prescription"] = nouveau
         else:
-            remap = porteur["code_prescription"]
+            ajouts = porteur.get("ajouter_code_prescription") or []
+            if ident in ajouts:
+                ajouts.remove(ident)
+                compte += 1
+                if not ajouts:
+                    porteur.pop("ajouter_code_prescription", None)
+            remap = porteur.get("code_prescription") or {}
             for src in [s for s, d in remap.items() if ident in (s, d)]:
                 del remap[src]
                 compte += 1
             if not remap:
                 porteur.pop("code_prescription", None)
-                if not porteur:
-                    branche.pop("patch", None)
+            if not porteur:
+                branche.pop("patch", None)
 
     _parcourir(_racine(contenu), (), visite)
     return compte
