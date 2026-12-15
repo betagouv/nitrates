@@ -31,6 +31,10 @@ from envergo.nitrates.zonage_montagne import (
     note_7_vs_note_6_pour_commune,
     zonage_montagne_pour_commune,
 )
+from envergo.nitrates.zonage_normandie import (
+    est_zone_selune_couesnon_normandie,
+    territoire_normandie,
+)
 from envergo.nitrates.zonage_note_5 import zone_note_5_pour_commune
 from envergo.nitrates.zonage_zones_est import est_zone_grand_est_1, est_zone_grand_est_2
 from envergo.nitrates.zonage_zones_mais_bretagne import zone_mais_bretagne
@@ -113,6 +117,14 @@ def _resolve_zone_grand_est_2(ctx: ResolveContext) -> Any:
 
 def _resolve_zone_mais_bretagne(ctx: ResolveContext) -> Any:
     return zone_mais_bretagne(ctx.code_insee)
+
+
+def _resolve_zone_selune_couesnon_normandie(ctx: ResolveContext) -> Any:
+    return est_zone_selune_couesnon_normandie(ctx.code_insee)
+
+
+def _resolve_zone_territoire_normandie(ctx: ResolveContext) -> Any:
+    return territoire_normandie(ctx.code_insee)
 
 
 # ─── Registre ─────────────────────────────────────────────────────────
@@ -229,6 +241,36 @@ CATALOGUE_RESOLVERS: tuple[CatalogueResolver, ...] = (
         champ="zone_mais_bretagne",
         valeurs_branches=("zone_1", "zone_2"),
         resolve=_resolve_zone_mais_bretagne,
+    ),
+    CatalogueResolver(
+        reference="zone_selune_couesnon_normandie",
+        label="Bassins versants Sélune / Couesnon (PAR Normandie)",
+        description=(
+            "Vrai si la commune est dans le sous-zonage des bassins versants de "
+            "la Sélune et du Couesnon (art. 3-I 1° et annexe 2 du PAR 7 "
+            "Normandie du 21/03/2025 : 56 communes de la Manche). Allongement "
+            "des périodes d'interdiction des types II et III sur les cultures "
+            "principales récoltées l'année suivante et sur colza. Résolu via le "
+            "code INSEE."
+        ),
+        champ="zone_selune_couesnon_normandie",
+        valeurs_branches=("True", "False"),
+        resolve=_resolve_zone_selune_couesnon_normandie,
+    ),
+    CatalogueResolver(
+        reference="zone_territoire_normandie",
+        label="Territoire Est / Ouest (PAR Normandie)",
+        description=(
+            "Territoire des petites régions agricoles « Est » ou « Ouest » du "
+            "PAR 7 Normandie (art. 2-IV et annexe 1) : est (Eure, "
+            "Seine-Maritime, une partie du Calvados et de l'Orne) ou ouest "
+            "(Manche, Bocage du Calvados, Bocage ornais). Les mesures des zones "
+            "d'actions renforcées en dépendent (art. 4-II 2° et 3°). Résolu via "
+            "le code INSEE ; aucune valeur hors Normandie."
+        ),
+        champ="zone_territoire_normandie",
+        valeurs_branches=("est", "ouest"),
+        resolve=_resolve_zone_territoire_normandie,
     ),
 )
 

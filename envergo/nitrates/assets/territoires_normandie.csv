@@ -1,0 +1,911 @@
+territoire,code_departement,code_insee,nom_commune,portee
+est,27,,Eure,departement
+est,76,,Seine-Maritime,departement
+ouest,50,,Manche,departement
+est,14,14001,Ablon,commune
+est,14,14003,Agy,commune
+est,14,14005,Valambray,commune
+est,14,14006,Amayé-sur-Orne,commune
+ouest,14,14007,Amayé-sur-Seulles,commune
+est,14,14009,Amfreville,commune
+est,14,14012,Angerville,commune
+est,14,14014,Colomby-Anguerny,commune
+est,14,14015,Anisy,commune
+est,14,14016,Annebault,commune
+est,14,14019,Arganchy,commune
+est,14,14020,Argences,commune
+est,14,14021,Arromanches-les-Bains,commune
+est,14,14022,Asnelles,commune
+est,14,14023,Asnières-en-Bessin,commune
+est,14,14024,Auberville,commune
+est,14,14025,Aubigny,commune
+est,14,14026,Audrieu,commune
+ouest,14,14027,Les Monts d'Aunay,commune
+est,14,14030,Authie,commune
+est,14,14032,Les Authieux-sur-Calonne,commune
+est,14,14033,Auvillars,commune
+est,14,14034,Avenay,commune
+est,14,14035,Balleroy-sur-Drôme,commune
+est,14,14036,Banneville-la-Campagne,commune
+ouest,14,14037,Malherbe-sur-Ajon,commune
+est,14,14038,Banville,commune
+est,14,14039,Barbery,commune
+est,14,14040,Barbeville,commune
+est,14,14041,Barneville-la-Bertran,commune
+est,14,14042,Baron-sur-Odon,commune
+est,14,14043,Barou-en-Auge,commune
+est,14,14044,Basly,commune
+est,14,14045,Basseneville,commune
+est,14,14046,Bavent,commune
+est,14,14047,Bayeux,commune
+est,14,14049,Bazenville,commune
+ouest,14,14050,La Bazoque,commune
+est,14,14053,Beaumais,commune
+ouest,14,14054,Beaumesnil,commune
+est,14,14055,Beaumont-en-Auge,commune
+est,14,14057,Bellengreville,commune
+est,14,14059,Benerville-sur-Mer,commune
+est,14,14060,Bénouville,commune
+ouest,14,14061,Souleuvre en Bocage,commune
+est,14,14062,Bény-sur-Mer,commune
+est,14,14063,Bernesq,commune
+est,14,14064,Bernières-d'Ailly,commune
+est,14,14066,Bernières-sur-Mer,commune
+est,14,14068,Biéville-Beuville,commune
+est,14,14069,Beuvillers,commune
+est,14,14070,Beuvron-en-Auge,commune
+est,14,14076,Blainville-sur-Orne,commune
+est,14,14077,Blangy-le-Château,commune
+est,14,14078,Blay,commune
+est,14,14079,Blonville-sur-Mer,commune
+ouest,14,14080,Le Bô,commune
+est,14,14082,La Boissière,commune
+est,14,14083,Bonnebosq,commune
+ouest,14,14084,Bonnemaison,commune
+est,14,14085,Bonneville-la-Louvet,commune
+est,14,14086,Bonneville-sur-Touques,commune
+ouest,14,14087,Bonnœil,commune
+est,14,14088,Bons-Tassilly,commune
+est,14,14089,Bougy,commune
+est,14,14090,Boulon,commune
+est,14,14091,Bourgeauville,commune
+est,14,14092,Bourguébus,commune
+est,14,14093,Branville,commune
+ouest,14,14096,Brémoy,commune
+est,14,14097,Bretteville-le-Rabet,commune
+est,14,14098,Thue et Mue,commune
+est,14,14100,Bretteville-sur-Laize,commune
+est,14,14101,Bretteville-sur-Odon,commune
+est,14,14102,Le Breuil-en-Auge,commune
+est,14,14103,Le Breuil-en-Bessin,commune
+est,14,14104,Le Brévedent,commune
+est,14,14106,Bréville-les-Monts,commune
+est,14,14107,Bricqueville,commune
+est,14,14110,Brucourt,commune
+est,14,14111,Bucéels,commune
+est,14,14116,Le Bû-sur-Rouvres,commune
+est,14,14117,Cabourg,commune
+est,14,14118,Caen,commune
+est,14,14119,Cagny,commune
+ouest,14,14120,Cahagnes,commune
+est,14,14121,Cahagnolles,commune
+ouest,14,14122,La Caine,commune
+est,14,14123,Cairon,commune
+est,14,14124,La Cambe,commune
+est,14,14125,Cambes-en-Plaine,commune
+est,14,14126,Cambremer,commune
+ouest,14,14127,Campagnolles,commune
+est,14,14130,Campigny,commune
+est,14,14131,Canapville,commune
+est,14,14132,Canchy,commune
+est,14,14134,Canteloup,commune
+est,14,14135,Carcagny,commune
+est,14,14136,Cardonville,commune
+est,14,14137,Carpiquet,commune
+est,14,14138,Cartigny-l'Épinay,commune
+est,14,14140,Castillon,commune
+est,14,14141,Castillon-en-Auge,commune
+ouest,14,14143,Caumont-sur-Aure,commune
+est,14,14145,Cauvicourt,commune
+ouest,14,14146,Cauville,commune
+est,14,14147,Cernay,commune
+est,14,14149,Cesny-aux-Vignes,commune
+est,14,14150,Cesny-les-Sources,commune
+est,14,14159,Chouain,commune
+est,14,14160,Cintheaux,commune
+est,14,14161,Clarbec,commune
+ouest,14,14162,Clécy,commune
+est,14,14163,Cléville,commune
+est,14,14165,Colleville-sur-Mer,commune
+est,14,14166,Colleville-Montgomery,commune
+est,14,14167,Colombelles,commune
+est,14,14168,Colombières,commune
+est,14,14169,Colombiers-sur-Seulles,commune
+ouest,14,14171,Combray,commune
+est,14,14172,Commes,commune
+est,14,14173,Condé-sur-Ifs,commune
+ouest,14,14174,Condé-en-Normandie,commune
+est,14,14175,Condé-sur-Seulles,commune
+est,14,14177,Coquainvilliers,commune
+est,14,14179,Cordebugle,commune
+est,14,14180,Cordey,commune
+est,14,14181,Cormelles-le-Royal,commune
+ouest,14,14182,Cormolain,commune
+ouest,14,14183,Cossesseville,commune
+est,14,14184,Cottun,commune
+est,14,14190,Courcy,commune
+est,14,14191,Courseulles-sur-Mer,commune
+est,14,14193,Courtonne-la-Meurdrac,commune
+est,14,14194,Courtonne-les-Deux-Églises,commune
+ouest,14,14195,Courvaudon,commune
+est,14,14196,Crépon,commune
+est,14,14197,Cresserons,commune
+est,14,14198,Cresseveuille,commune
+est,14,14200,Creully sur Seulles,commune
+est,14,14202,Cricquebœuf,commune
+est,14,14203,Cricqueville-en-Auge,commune
+est,14,14204,Cricqueville-en-Bessin,commune
+est,14,14205,Cristot,commune
+est,14,14206,Crocy,commune
+ouest,14,14207,Croisilles,commune
+est,14,14209,Crouay,commune
+ouest,14,14211,Culey-le-Patry,commune
+est,14,14214,Cussy,commune
+est,14,14215,Cuverville,commune
+est,14,14216,Damblainville,commune
+est,14,14218,Danestal,commune
+est,14,14220,Deauville,commune
+est,14,14221,Démouville,commune
+ouest,14,14223,Le Détroit,commune
+est,14,14224,Deux-Jumeaux,commune
+est,14,14225,Dives-sur-Mer,commune
+ouest,14,14226,Donnay,commune
+est,14,14227,Douville-en-Auge,commune
+est,14,14228,Douvres-la-Délivrande,commune
+est,14,14229,Dozulé,commune
+est,14,14230,Drubec,commune
+est,14,14231,Beaufour-Druval,commune
+est,14,14232,Ducy-Sainte-Marguerite,commune
+est,14,14236,Ellon,commune
+est,14,14237,Émiéville,commune
+est,14,14238,Englesqueville-en-Auge,commune
+est,14,14239,Englesqueville-la-Percée,commune
+est,14,14240,Épaney,commune
+ouest,14,14241,Épinay-sur-Odon,commune
+est,14,14242,Épron,commune
+est,14,14243,Équemauville,commune
+est,14,14244,Eraines,commune
+est,14,14245,Ernes,commune
+est,14,14246,Escoville,commune
+est,14,14248,Espins,commune
+est,14,14249,Esquay-Notre-Dame,commune
+est,14,14250,Esquay-sur-Seulles,commune
+ouest,14,14251,Esson,commune
+est,14,14252,Estrées-la-Campagne,commune
+est,14,14254,Éterville,commune
+est,14,14256,Étréham,commune
+est,14,14257,Évrecy,commune
+est,14,14258,Falaise,commune
+est,14,14260,Fauguernon,commune
+est,14,14261,Le Faulq,commune
+est,14,14266,Feuguerolles-Bully,commune
+est,14,14269,Fierville-les-Parcs,commune
+est,14,14270,Firfol,commune
+est,14,14271,Fleury-sur-Orne,commune
+est,14,14272,La Folie,commune
+est,14,14273,La Folletière-Abenon,commune
+est,14,14274,Fontaine-Étoupefour,commune
+est,14,14275,Fontaine-Henry,commune
+est,14,14276,Fontaine-le-Pin,commune
+est,14,14277,Fontenay-le-Marmion,commune
+est,14,14278,Fontenay-le-Pesnel,commune
+est,14,14280,Formentin,commune
+est,14,14281,Formigny La Bataille,commune
+est,14,14282,Foulognes,commune
+est,14,14283,Fourches,commune
+ouest,14,14284,Fourneaux-le-Val,commune
+est,14,14285,Le Fournet,commune
+est,14,14286,Fourneville,commune
+est,14,14287,Frénouville,commune
+est,14,14288,Le Fresne-Camilly,commune
+est,14,14289,Fresné-la-Mère,commune
+est,14,14290,Fresney-le-Puceux,commune
+est,14,14291,Fresney-le-Vieux,commune
+est,14,14293,Fumichon,commune
+est,14,14297,Gavrus,commune
+est,14,14298,Géfosse-Fontenay,commune
+est,14,14299,Genneville,commune
+est,14,14301,Giberville,commune
+est,14,14302,Glanville,commune
+est,14,14303,Glos,commune
+est,14,14304,Gonneville-sur-Honfleur,commune
+est,14,14305,Gonneville-sur-Mer,commune
+est,14,14306,Gonneville-en-Auge,commune
+est,14,14308,Goustranville,commune
+est,14,14309,Gouvix,commune
+est,14,14310,Grainville-Langannerie,commune
+est,14,14311,Grainville-sur-Odon,commune
+est,14,14312,Grandcamp-Maisy,commune
+est,14,14316,Grangues,commune
+est,14,14318,Graye-sur-Mer,commune
+est,14,14319,Grentheville,commune
+ouest,14,14320,Grimbosq,commune
+est,14,14322,Guéron,commune
+est,14,14325,Hermanville-sur-Mer,commune
+est,14,14326,Hermival-les-Vaux,commune
+est,14,14327,Hérouville-Saint-Clair,commune
+est,14,14328,Hérouvillette,commune
+est,14,14329,Heuland,commune
+est,14,14332,La Hoguette,commune
+est,14,14333,Honfleur,commune
+est,14,14334,L'Hôtellerie,commune
+est,14,14335,Hotot-en-Auge,commune
+est,14,14336,Hottot-les-Bagues,commune
+est,14,14337,La Houblonnière,commune
+est,14,14338,Houlgate,commune
+est,14,14341,Ifs,commune
+est,14,14342,Isigny-sur-Mer,commune
+ouest,14,14343,Les Isles-Bardel,commune
+est,14,14344,Janville,commune
+est,14,14345,Jort,commune
+est,14,14346,Juaye-Mondaye,commune
+ouest,14,14347,Dialan sur Chaîne,commune
+est,14,14348,Juvigny-sur-Seulles,commune
+est,14,14349,Laize-Clinchamps,commune
+ouest,14,14352,Landelles-et-Coupigny,commune
+ouest,14,14353,Landes-sur-Ajon,commune
+est,14,14354,Langrune-sur-Mer,commune
+est,14,14355,Ponts sur Seulles,commune
+ouest,14,14357,Terres de Druance,commune
+est,14,14358,Léaupartie,commune
+est,14,14360,Leffard,commune
+est,14,14362,Lessard-et-le-Chêne,commune
+est,14,14364,Lingèvres,commune
+est,14,14365,Lion-sur-Mer,commune
+est,14,14366,Lisieux,commune
+est,14,14367,Lison,commune
+est,14,14368,Lisores,commune
+ouest,14,14369,Litteau,commune
+est,14,14370,Le Molay-Littry,commune
+est,14,14371,Livarot-Pays-d'Auge,commune
+ouest,14,14374,Les Loges,commune
+ouest,14,14375,Les Loges-Saulces,commune
+est,14,14377,Longues-sur-Mer,commune
+est,14,14378,Longueville,commune
+ouest,14,14379,Longvillers,commune
+est,14,14380,Loucelles,commune
+est,14,14381,Louvagny,commune
+est,14,14383,Louvigny,commune
+est,14,14384,Luc-sur-Mer,commune
+est,14,14385,Magny-en-Bessin,commune
+ouest,14,14389,Maisoncelles-Pelvey,commune
+ouest,14,14390,Maisoncelles-sur-Ajon,commune
+est,14,14391,Maisons,commune
+est,14,14393,Maizet,commune
+est,14,14394,Maizières,commune
+est,14,14396,Maltot,commune
+est,14,14397,Mandeville-en-Bessin,commune
+est,14,14398,Manerbe,commune
+est,14,14399,Manneville-la-Pipard,commune
+est,14,14400,Le Manoir,commune
+est,14,14401,Manvieux,commune
+est,14,14402,Le Marais-la-Chapelle,commune
+est,14,14403,Marolles,commune
+est,14,14404,Martainville,commune
+est,14,14405,Martigny-sur-l'Ante,commune
+est,14,14406,Moulins-en-Bessin,commune
+est,14,14407,Mathieu,commune
+est,14,14408,Saint-Martin-de-May,commune
+est,14,14409,Merville-Franceville-Plage,commune
+est,14,14410,Méry-Bissières-en-Auge,commune
+ouest,14,14411,Meslay,commune
+ouest,14,14412,Le Mesnil-au-Grain,commune
+est,14,14419,Le Mesnil-Eudes,commune
+est,14,14421,Le Mesnil-Guillaume,commune
+ouest,14,14424,Le Mesnil-Robert,commune
+est,14,14425,Le Mesnil-Simon,commune
+est,14,14426,Le Mesnil-sur-Blangy,commune
+ouest,14,14427,Le Mesnil-Villement,commune
+est,14,14430,Meuvaines,commune
+est,14,14431,Mézidon Vallée d'Auge,commune
+est,14,14435,Les Monceaux,commune
+est,14,14436,Monceaux-en-Bessin,commune
+est,14,14437,Mondeville,commune
+est,14,14438,Mondrainville,commune
+est,14,14439,Monfréville,commune
+ouest,14,14445,Montfiquet,commune
+ouest,14,14446,Montigny,commune
+est,14,14448,Montreuil-en-Auge,commune
+ouest,14,14449,Monts-en-Bessin,commune
+est,14,14452,Morteaux-Coulibœuf,commune
+est,14,14453,Mosles,commune
+est,14,14454,Mouen,commune
+est,14,14455,Moulines,commune
+est,14,14456,Moult-Chicheboville,commune
+est,14,14457,Les Moutiers-en-Auge,commune
+ouest,14,14458,Les Moutiers-en-Cinglais,commune
+est,14,14460,Moyaux,commune
+est,14,14461,Mutrécy,commune
+est,14,14465,Nonant,commune
+est,14,14466,Norolles,commune
+est,14,14467,Noron-l'Abbaye,commune
+est,14,14468,Noron-la-Poterie,commune
+est,14,14469,Norrey-en-Auge,commune
+est,14,14473,Notre-Dame-de-Livaye,commune
+est,14,14474,Notre-Dame-d'Estrées-Corbon,commune
+ouest,14,14475,Val d'Arry,commune
+est,14,14476,Olendon,commune
+est,14,14478,Orbec,commune
+est,14,14480,Osmanville,commune
+est,14,14482,Ouézy,commune
+ouest,14,14483,Ouffières,commune
+est,14,14484,Ouilly-du-Houley,commune
+est,14,14486,Ouilly-le-Tesson,commune
+est,14,14487,Ouilly-le-Vicomte,commune
+est,14,14488,Ouistreham,commune
+ouest,14,14491,Parfouru-sur-Odon,commune
+est,14,14492,Pennedepie,commune
+est,14,14494,Périers-en-Auge,commune
+est,14,14495,Périers-sur-le-Dan,commune
+ouest,14,14496,Périgny,commune
+est,14,14497,Perrières,commune
+est,14,14498,Pertheville-Ners,commune
+est,14,14499,Petiville,commune
+est,14,14500,Pierrefitte-en-Auge,commune
+ouest,14,14501,Pierrefitte-en-Cinglais,commune
+ouest,14,14502,Pierrepont,commune
+est,14,14504,Le Pin,commune
+est,14,14506,Planquery,commune
+est,14,14509,Plumetot,commune
+ouest,14,14510,La Pommeraye,commune
+ouest,14,14511,Pont-Bellanger,commune
+ouest,14,14512,Pontécoulant,commune
+est,14,14514,Pont-l'Évêque,commune
+est,14,14515,Port-en-Bessin-Huppain,commune
+est,14,14516,Potigny,commune
+ouest,14,14519,Préaux-Bocage,commune
+est,14,14520,Le Pré-d'Auge,commune
+est,14,14522,Prêtreville,commune
+est,14,14524,Putot-en-Auge,commune
+est,14,14527,Belle Vie en Auge,commune
+est,14,14528,Quetteville,commune
+est,14,14529,Ranchy,commune
+est,14,14530,Ranville,commune
+ouest,14,14531,Rapilly,commune
+est,14,14533,Repentigny,commune
+est,14,14534,Reux,commune
+est,14,14535,Reviers,commune
+est,14,14536,La Rivière-Saint-Sauveur,commune
+est,14,14538,Castine-en-Plaine,commune
+est,14,14540,Rocques,commune
+est,14,14541,La Roque-Baignard,commune
+est,14,14542,Rosel,commune
+est,14,14543,Rots,commune
+est,14,14546,Rouvres,commune
+est,14,14547,Rubercy,commune
+est,14,14550,Rumesnil,commune
+est,14,14552,Ryes,commune
+est,14,14554,Le Castelet,commune
+est,14,14555,Saint-André-d'Hébertot,commune
+est,14,14556,Saint-André-sur-Orne,commune
+est,14,14557,Saint-Arnoult,commune
+est,14,14558,Saint-Aubin-d'Arquenay,commune
+ouest,14,14559,Saint-Aubin-des-Bois,commune
+est,14,14562,Saint-Aubin-sur-Mer,commune
+est,14,14563,Saint-Benoît-d'Hébertot,commune
+est,14,14565,Saint-Côme-de-Fresné,commune
+est,14,14566,Saint-Contest,commune
+est,14,14569,Sainte-Croix-sur-Mer,commune
+est,14,14570,Valorbiquet,commune
+est,14,14571,Saint-Denis-de-Mailloc,commune
+ouest,14,14572,Saint-Denis-de-Méré,commune
+est,14,14574,Saint-Désir,commune
+est,14,14575,Saint-Étienne-la-Thillaye,commune
+est,14,14576,Val-de-Vie,commune
+est,14,14578,Saint-Gatien-des-Bois,commune
+ouest,14,14579,Seulline,commune
+ouest,14,14581,Aurseulles,commune
+est,14,14582,Saint-Germain-de-Livet,commune
+est,14,14586,Saint-Germain-du-Pert,commune
+est,14,14587,Saint-Germain-la-Blanche-Herbe,commune
+est,14,14588,Saint-Germain-Langot,commune
+est,14,14589,Saint-Germain-le-Vasson,commune
+est,14,14590,Sainte-Honorine-de-Ducy,commune
+est,14,14591,Aure sur Mer,commune
+ouest,14,14592,Sainte-Honorine-du-Fay,commune
+est,14,14593,Saint-Hymer,commune
+est,14,14595,Saint-Jean-de-Livet,commune
+est,14,14598,Saint-Jouin,commune
+est,14,14601,Saint-Julien-sur-Calonne,commune
+ouest,14,14602,Saint-Lambert,commune
+est,14,14603,Saint-Laurent-de-Condel,commune
+est,14,14605,Saint-Laurent-sur-Mer,commune
+est,14,14606,Saint-Léger-Dubosq,commune
+ouest,14,14607,Saint-Louet-sur-Seulles,commune
+est,14,14609,Saint-Loup-Hors,commune
+est,14,14610,Saint-Manvieu-Norrey,commune
+est,14,14613,Saint-Marcouf,commune
+est,14,14614,Sainte-Marguerite-d'Elle,commune
+ouest,14,14619,Sainte-Marie-Outre-l'Eau,commune
+est,14,14620,Saint-Martin-aux-Chartrains,commune
+est,14,14621,Saint-Martin-de-Bienfaite-la-Cressonnière,commune
+est,14,14622,Saint-Martin-de-Blagny,commune
+est,14,14625,Saint-Martin-de-la-Lieue,commune
+est,14,14626,Saint-Martin-de-Mailloc,commune
+est,14,14627,Saint-Martin-de-Mieux,commune
+est,14,14630,Saint-Martin-des-Entrées,commune
+ouest,14,14635,Saint-Omer,commune
+est,14,14637,Saint-Ouen-du-Mesnil-Oger,commune
+est,14,14639,Saint-Ouen-le-Pin,commune
+est,14,14640,Saint-Pair,commune
+est,14,14643,Saint-Paul-du-Vernay,commune
+est,14,14644,Saint-Philbert-des-Champs,commune
+est,14,14645,Saint-Pierre-Azif,commune
+est,14,14646,Saint-Pierre-Canivet,commune
+est,14,14648,Saint-Pierre-des-Ifs,commune
+est,14,14649,Saint-Pierre-du-Bû,commune
+ouest,14,14650,Saint-Pierre-du-Fresne,commune
+est,14,14651,Saint-Pierre-du-Jonquet,commune
+est,14,14652,Saint-Pierre-du-Mont,commune
+est,14,14654,Saint-Pierre-en-Auge,commune
+ouest,14,14656,Saint-Rémy,commune
+est,14,14657,Saint-Samson,commune
+ouest,14,14658,Noues de Sienne,commune
+est,14,14659,Saint-Sylvain,commune
+est,14,14660,Saint-Vaast-en-Auge,commune
+est,14,14661,Saint-Vaast-sur-Seulles,commune
+est,14,14663,Saint-Vigor-le-Grand,commune
+ouest,14,14664,Sallen,commune
+est,14,14665,Sallenelles,commune
+est,14,14666,Sannerville,commune
+est,14,14667,Saon,commune
+est,14,14668,Saonnet,commune
+est,14,14669,Sassy,commune
+ouest,14,14672,Val de Drôme,commune
+est,14,14674,Soignolles,commune
+est,14,14675,Soliers,commune
+est,14,14676,Sommervieu,commune
+est,14,14677,Soulangy,commune
+est,14,14678,Soumont-Saint-Quentin,commune
+est,14,14679,Subles,commune
+est,14,14680,Sully,commune
+est,14,14681,Surrain,commune
+est,14,14682,Surville,commune
+est,14,14684,Tessel,commune
+est,14,14685,Thaon,commune
+est,14,14687,Le Theil-en-Auge,commune
+ouest,14,14689,Thury-Harcourt-le-Hom,commune
+est,14,14692,Tilly-sur-Seulles,commune
+est,14,14694,Le Torquesne,commune
+est,14,14698,Touffréville,commune
+est,14,14699,Touques,commune
+est,14,14700,Tour-en-Bessin,commune
+est,14,14701,Tourgéville,commune
+est,14,14705,Tournières,commune
+est,14,14706,Tourville-en-Auge,commune
+est,14,14707,Tourville-sur-Odon,commune
+ouest,14,14708,Tracy-Bocage,commune
+est,14,14709,Tracy-sur-Mer,commune
+ouest,14,14710,Tréprel,commune
+est,14,14711,Trévières,commune
+est,14,14712,Troarn,commune
+ouest,14,14713,Montillières-sur-Orne,commune
+est,14,14714,Le Tronquay,commune
+est,14,14715,Trouville-sur-Mer,commune
+est,14,14716,Trungy,commune
+est,14,14719,Urville,commune
+est,14,14720,Ussy,commune
+ouest,14,14721,Vacognes-Neuilly,commune
+est,14,14723,Valsemé,commune
+est,14,14724,Varaville,commune
+ouest,14,14726,Valdallière,commune
+est,14,14728,Vaucelles,commune
+est,14,14731,Vauville,commune
+est,14,14732,Vaux-sur-Aure,commune
+est,14,14733,Vaux-sur-Seulles,commune
+est,14,14734,Vendes,commune
+est,14,14735,Vendeuvre,commune
+est,14,14737,Versainville,commune
+est,14,14738,Verson,commune
+est,14,14739,Ver-sur-Mer,commune
+est,14,14740,La Vespière-Friardel,commune
+ouest,14,14741,Le Vey,commune
+est,14,14742,Vicques,commune
+est,14,14743,Victot-en-Auge,commune
+est,14,14744,Vienne-en-Bessin,commune
+est,14,14745,Vierville-sur-Mer,commune
+est,14,14747,Vieux,commune
+est,14,14748,Vieux-Bourg,commune
+est,14,14751,Vignats,commune
+ouest,14,14752,Villers-Bocage,commune
+est,14,14753,Villers-Canivet,commune
+est,14,14754,Villers-sur-Mer,commune
+est,14,14755,Villerville,commune
+ouest,14,14756,La Villette,commune
+est,14,14758,Villons-les-Buissons,commune
+est,14,14759,Villy-lez-Falaise,commune
+ouest,14,14760,Villy-Bocage,commune
+est,14,14761,Vimont,commune
+ouest,14,14762,Vire Normandie,commune
+ouest,14,14764,Pont-d'Ouilly,commune
+est,61,61001,Alençon,commune
+est,61,61002,Almenêches,commune
+est,61,61005,Appenai-sous-Bellême,commune
+est,61,61006,Argentan,commune
+ouest,61,61007,Athis-Val de Rouvre,commune
+est,61,61008,Aube,commune
+est,61,61010,Aubry-le-Panthou,commune
+ouest,61,61011,Aubusson,commune
+est,61,61012,Auguaise,commune
+est,61,61013,Aunay-les-Bois,commune
+est,61,61014,Aunou-le-Faucon,commune
+est,61,61015,Aunou-sur-Orne,commune
+est,61,61018,Avernes-Saint-Gourgon,commune
+ouest,61,61020,Avoine,commune
+ouest,61,61021,Avrilly,commune
+est,61,61023,Bailleul,commune
+ouest,61,61024,Banvou,commune
+est,61,61026,Barville,commune
+ouest,61,61028,Bazoches-au-Houlme,commune
+est,61,61029,Bazoches-sur-Hoëne,commune
+ouest,61,61030,La Bazoque,commune
+est,61,61032,Beaufai,commune
+est,61,61034,Beaulieu,commune
+ouest,61,61035,Beauvain,commune
+ouest,61,61036,Belfonds,commune
+est,61,61037,Bellavilliers,commune
+est,61,61038,Bellême,commune
+ouest,61,61039,La Bellière,commune
+ouest,61,61040,Bellou-en-Houlme,commune
+est,61,61041,Bellou-le-Trichard,commune
+est,61,61043,Berd'huis,commune
+ouest,61,61044,Berjou,commune
+est,61,61046,Bizou,commune
+est,61,61048,Boëcé,commune
+est,61,61049,Boissei-la-Lande,commune
+est,61,61050,Cour-Maugis sur Huisne,commune
+est,61,61051,Boitron,commune
+est,61,61052,Bonnefoi,commune
+est,61,61053,Bonsmoulins,commune
+est,61,61054,Le Bosc-Renoult,commune
+ouest,61,61055,Boucé,commune
+ouest,61,61056,Le Bouillon,commune
+est,61,61060,Brethel,commune
+est,61,61061,Bretoncelles,commune
+est,61,61062,Brieux,commune
+ouest,61,61063,Briouze,commune
+est,61,61064,Brullemail,commune
+est,61,61066,Buré,commune
+est,61,61067,Bures,commune
+est,61,61068,Bursard,commune
+ouest,61,61069,Cahan,commune
+ouest,61,61070,Caligny,commune
+est,61,61071,Camembert,commune
+est,61,61072,Canapville,commune
+ouest,61,61074,Carrouges,commune
+ouest,61,61075,Ceaucé,commune
+ouest,61,61076,Le Cercueil,commune
+est,61,61077,Cerisé,commune
+ouest,61,61078,Cerisy-Belle-Étoile,commune
+est,61,61079,Ceton,commune
+ouest,61,61080,Chahains,commune
+est,61,61081,Chailloué,commune
+est,61,61082,Le Chalange,commune
+ouest,61,61084,Champcerie,commune
+ouest,61,61085,Le Champ-de-la-Pierre,commune
+est,61,61086,Les Champeaux,commune
+est,61,61087,Champeaux-sur-Sarthe,commune
+est,61,61088,Champ-Haut,commune
+est,61,61089,Champosoult,commune
+ouest,61,61091,Champsecret,commune
+est,61,61092,Chandai,commune
+ouest,61,61093,Chanu,commune
+ouest,61,61094,La Chapelle-au-Moine,commune
+ouest,61,61095,La Chapelle-Biche,commune
+ouest,61,61096,Rives d'Andaine,commune
+est,61,61097,La Chapelle-Montligeon,commune
+ouest,61,61098,La Chapelle-près-Sées,commune
+est,61,61099,La Chapelle-Souëf,commune
+est,61,61100,La Chapelle-Viel,commune
+est,61,61101,Le Château-d'Almenêches,commune
+ouest,61,61102,Le Châtellier,commune
+est,61,61103,Chaumont,commune
+ouest,61,61104,La Chaux,commune
+est,61,61105,Chemilli,commune
+ouest,61,61107,Ciral,commune
+est,61,61108,Cisai-Saint-Aubin,commune
+est,61,61111,Colombiers,commune
+est,61,61113,Comblot,commune
+est,61,61114,Commeaux,commune
+est,61,61116,Sablons sur Huisne,commune
+ouest,61,61117,Condé-sur-Sarthe,commune
+est,61,61118,Corbon,commune
+est,61,61120,Coudehard,commune
+est,61,61121,Coulimer,commune
+est,61,61122,Coulmer,commune
+est,61,61123,Coulonces,commune
+ouest,61,61124,La Coulonche,commune
+est,61,61126,Coulonges-sur-Sarthe,commune
+est,61,61129,Courgeon,commune
+est,61,61130,Courgeoût,commune
+est,61,61133,Courtomer,commune
+ouest,61,61137,Craménil,commune
+est,61,61138,Croisilles,commune
+est,61,61139,Crouttes,commune
+est,61,61140,Crulai,commune
+est,61,61141,Cuissai,commune
+est,61,61142,Dame-Marie,commune
+est,61,61143,Damigny,commune
+ouest,61,61145,Domfront en Poiraie,commune
+ouest,61,61146,Dompierre,commune
+ouest,61,61148,Durcet,commune
+ouest,61,61149,Échalou,commune
+est,61,61150,Échauffour,commune
+est,61,61151,Écorcei,commune
+est,61,61152,Écorches,commune
+est,61,61153,Écouché-les-Vallées,commune
+est,61,61156,Essay,commune
+ouest,61,61158,Faverolles,commune
+est,61,61159,Fay,commune
+est,61,61160,Feings,commune
+est,61,61162,La Ferrière-au-Doyen,commune
+ouest,61,61163,La Ferrière-aux-Étangs,commune
+ouest,61,61164,La Ferrière-Béchet,commune
+ouest,61,61165,La Ferrière-Bochard,commune
+est,61,61166,Ferrières-la-Verrerie,commune
+est,61,61167,La Ferté-en-Ouche,commune
+ouest,61,61168,La Ferté Macé,commune
+ouest,61,61169,Flers,commune
+est,61,61170,Fleuré,commune
+est,61,61171,Fontaine-les-Bassets,commune
+ouest,61,61176,Francheville,commune
+est,61,61178,La Fresnaie-Fayel,commune
+est,61,61180,Fresnay-le-Samson,commune
+est,61,61181,Gacé,commune
+ouest,61,61182,Gandelain,commune
+est,61,61183,Gâprée,commune
+est,61,61187,Les Genettes,commune
+ouest,61,61189,Giel-Courteilles,commune
+est,61,61190,Ginai,commune
+est,61,61193,La Gonfrière,commune
+est,61,61194,Monts-sur-Orne,commune
+ouest,61,61195,Le Grais,commune
+est,61,61196,Belforêt-en-Perche,commune
+est,61,61197,Guêprei,commune
+est,61,61198,Guerquesalles,commune
+ouest,61,61199,Habloville,commune
+est,61,61202,Hauterive,commune
+ouest,61,61203,Héloup,commune
+est,61,61206,L'Hôme-Chamondot,commune
+est,61,61207,Igé,commune
+est,61,61208,Irai,commune
+ouest,61,61209,Joué-du-Bois,commune
+est,61,61210,Joué-du-Plain,commune
+ouest,61,61211,Juvigny Val d'Andaine,commune
+est,61,61212,Juvigny-sur-Orne,commune
+ouest,61,61213,Lalacelle,commune
+est,61,61214,L'Aigle,commune
+est,61,61215,Laleu,commune
+ouest,61,61216,La Lande-de-Goult,commune
+ouest,61,61217,La Lande-de-Lougé,commune
+ouest,61,61218,La Lande-Patry,commune
+ouest,61,61219,La Lande-Saint-Siméon,commune
+ouest,61,61221,Landigou,commune
+ouest,61,61222,Landisacq,commune
+est,61,61224,Larré,commune
+est,61,61225,Lignères,commune
+ouest,61,61227,Lignou,commune
+ouest,61,61228,L'Orée-d'Écouves,commune
+est,61,61229,Loisail,commune
+est,61,61230,Longny les Villages,commune
+ouest,61,61232,Lonlay-l'Abbaye,commune
+ouest,61,61233,Lonlay-le-Tesson,commune
+est,61,61234,Lonrai,commune
+ouest,61,61237,Lougé-sur-Maire,commune
+est,61,61238,Louvières-en-Auge,commune
+est,61,61240,Macé,commune
+est,61,61241,La Madeleine-Bouvet,commune
+est,61,61242,Le Mage,commune
+ouest,61,61243,Magny-le-Désert,commune
+est,61,61244,Mahéru,commune
+ouest,61,61248,Mantilly,commune
+est,61,61251,Marchemaisons,commune
+est,61,61252,Mardilly,commune
+est,61,61255,Mauves-sur-Huisne,commune
+est,61,61256,Médavy,commune
+ouest,61,61257,Méhoudin,commune
+est,61,61258,Le Mêle-sur-Sarthe,commune
+est,61,61259,Le Ménil-Bérard,commune
+ouest,61,61260,Le Ménil-de-Briouze,commune
+est,61,61261,Le Ménil-Broût,commune
+ouest,61,61262,Le Ménil-Ciboult,commune
+est,61,61263,Ménil-Erreux,commune
+est,61,61264,Ménil-Froger,commune
+ouest,61,61265,Ménil-Gondouin,commune
+est,61,61266,Le Ménil-Guyon,commune
+ouest,61,61267,Ménil-Hermei,commune
+est,61,61268,Ménil-Hubert-en-Exmes,commune
+ouest,61,61269,Ménil-Hubert-sur-Orne,commune
+ouest,61,61271,Le Ménil-Scelleur,commune
+est,61,61272,Le Ménil-Vicomte,commune
+ouest,61,61273,Ménil-Vin,commune
+est,61,61274,Les Menus,commune
+est,61,61275,Merlerault-le-Pin,commune
+est,61,61276,Merri,commune
+est,61,61277,La Mesnière,commune
+ouest,61,61278,Messei,commune
+ouest,61,61279,Mieuxcé,commune
+ouest,61,61281,Moncy,commune
+est,61,61283,Montabard,commune
+est,61,61284,Montchevrel,commune
+est,61,61286,Montgaudry,commune
+ouest,61,61287,Montilly-sur-Noireau,commune
+ouest,61,61288,Montmerrei,commune
+est,61,61289,Mont-Ormel,commune
+ouest,61,61290,Montreuil-au-Houlme,commune
+est,61,61291,Montreuil-la-Cambe,commune
+ouest,61,61292,Montsecret-Clairefougère,commune
+est,61,61293,Mortagne-au-Perche,commune
+est,61,61294,Mortrée,commune
+ouest,61,61295,La Motte-Fouquet,commune
+est,61,61297,Moulins-la-Marche,commune
+est,61,61298,Moulins-sur-Orne,commune
+est,61,61300,Moutiers-au-Perche,commune
+est,61,61301,Neauphe-sous-Essai,commune
+est,61,61302,Neauphe-sur-Dive,commune
+est,61,61303,Nécy,commune
+est,61,61304,Neuilly-le-Bisson,commune
+est,61,61307,Neuville-sur-Touques,commune
+est,61,61308,Neuvy-au-Houlme,commune
+est,61,61309,Perche en Nocé,commune
+est,61,61314,Occagnes,commune
+est,61,61316,Ommoy,commune
+est,61,61317,Orgères,commune
+est,61,61319,Origny-le-Roux,commune
+ouest,61,61321,Pacé,commune
+est,61,61322,Parfondeval,commune
+est,61,61323,Le Pas-Saint-l'Homer,commune
+ouest,61,61324,Passais Villages,commune
+ouest,61,61326,Perrou,commune
+est,61,61327,Pervenchères,commune
+est,61,61328,Le Pin-au-Haras,commune
+est,61,61329,Le Pin-la-Garenne,commune
+est,61,61330,Planches,commune
+est,61,61331,Le Plantis,commune
+ouest,61,61332,Pointel,commune
+est,61,61333,Pontchardon,commune
+est,61,61336,Pouvrai,commune
+ouest,61,61339,Putanges-le-Lac,commune
+est,61,61341,Écouves,commune
+est,61,61342,Rai,commune
+ouest,61,61344,Rânes,commune
+est,61,61345,Rémalard en Perche,commune
+est,61,61346,Le Renouard,commune
+est,61,61347,Résenlieu,commune
+est,61,61348,Réveillon,commune
+est,61,61349,Ri,commune
+ouest,61,61350,La Roche-Mabile,commune
+est,61,61351,Roiville,commune
+est,61,61352,Rônai,commune
+ouest,61,61357,Rouperroux,commune
+est,61,61358,Sai,commune
+est,61,61360,Saint-Agnan-sur-Sarthe,commune
+ouest,61,61361,Saint-André-de-Briouze,commune
+ouest,61,61362,Saint-André-de-Messei,commune
+est,61,61363,Saint-Aquilin-de-Corbion,commune
+est,61,61365,Saint-Aubin-d'Appenai,commune
+est,61,61366,Saint-Aubin-de-Bonneval,commune
+est,61,61367,Saint-Aubin-de-Courteraie,commune
+ouest,61,61369,Saint-Bômer-les-Forges,commune
+ouest,61,61370,Saint-Brice,commune
+ouest,61,61371,Saint-Brice-sous-Rânes,commune
+ouest,61,61372,Saint-Céneri-le-Gérei,commune
+est,61,61373,Sainte-Céronne-lès-Mortagne,commune
+ouest,61,61374,Saint-Christophe-de-Chaulieu,commune
+est,61,61375,Boischampré,commune
+ouest,61,61376,Saint-Clair-de-Halouze,commune
+est,61,61379,Saint-Cyr-la-Rosière,commune
+est,61,61381,Saint-Denis-sur-Huisne,commune
+ouest,61,61382,Saint-Denis-sur-Sarthon,commune
+ouest,61,61384,Saint-Ellier-les-Bois,commune
+est,61,61385,Saint-Evroult-de-Montfort,commune
+est,61,61386,Saint-Evroult-Notre-Dame-du-Bois,commune
+ouest,61,61387,Saint-Fraimbault,commune
+est,61,61388,Saint-Fulgent-des-Ormes,commune
+est,61,61389,Sainte-Gauburge-Sainte-Colombe,commune
+ouest,61,61390,Saint-Georges-d'Annebecq,commune
+ouest,61,61391,Saint-Georges-des-Groseillers,commune
+est,61,61392,Saint-Germain-d'Aunay,commune
+est,61,61393,Saint-Germain-de-Clairefeuille,commune
+est,61,61394,Saint-Germain-de-la-Coudre,commune
+est,61,61395,Saint-Germain-des-Grois,commune
+est,61,61396,Saint-Germain-de-Martigny,commune
+est,61,61397,Saint-Germain-du-Corbéis,commune
+est,61,61398,Saint-Germain-le-Vieux,commune
+est,61,61399,Saint-Gervais-des-Sablons,commune
+ouest,61,61400,Saint-Gervais-du-Perron,commune
+ouest,61,61401,Saint-Gilles-des-Marais,commune
+ouest,61,61402,Saint-Hilaire-de-Briouze,commune
+est,61,61404,Saint-Hilaire-le-Châtel,commune
+est,61,61405,Saint-Hilaire-sur-Erre,commune
+est,61,61406,Saint-Hilaire-sur-Risle,commune
+ouest,61,61407,Sainte-Honorine-la-Chardonne,commune
+ouest,61,61408,Sainte-Honorine-la-Guillaume,commune
+est,61,61411,Saint-Jouin-de-Blavou,commune
+est,61,61412,Saint-Julien-sur-Sarthe,commune
+est,61,61413,Saint-Lambert-sur-Dive,commune
+est,61,61414,Saint-Langis-lès-Mortagne,commune
+est,61,61415,Saint-Léger-sur-Sarthe,commune
+est,61,61416,Saint-Léonard-des-Parcs,commune
+est,61,61418,Saint-Mard-de-Réno,commune
+ouest,61,61419,Sainte-Marguerite-de-Carrouges,commune
+ouest,61,61420,Sainte-Marie-la-Robert,commune
+ouest,61,61421,Saint-Mars-d'Égrenne,commune
+est,61,61422,Les Aspres,commune
+est,61,61423,Saint-Martin-d'Écublei,commune
+ouest,61,61424,Saint-Martin-des-Landes,commune
+est,61,61425,Saint-Martin-des-Pézerits,commune
+est,61,61426,Saint-Martin-du-Vieux-Bellême,commune
+ouest,61,61427,Saint-Martin-l'Aiguillon,commune
+est,61,61429,Charencey,commune
+est,61,61432,Saint-Michel-Tubœuf,commune
+ouest,61,61433,Saint-Nicolas-des-Bois,commune
+est,61,61435,Saint-Nicolas-de-Sommaire,commune
+ouest,61,61436,Sainte-Opportune,commune
+est,61,61438,Saint-Ouen-de-Sécherouvre,commune
+ouest,61,61439,Saint-Ouen-le-Brisoult,commune
+est,61,61440,Saint-Ouen-sur-Iton,commune
+ouest,61,61442,Saint-Patrice-du-Désert,commune
+ouest,61,61443,Saint-Paul,commune
+ouest,61,61444,Saint-Philbert-sur-Orne,commune
+ouest,61,61445,Saint-Pierre-d'Entremont,commune
+est,61,61446,Saint-Pierre-des-Loges,commune
+ouest,61,61447,Saint-Pierre-du-Regard,commune
+est,61,61448,Saint-Pierre-la-Bruyère,commune
+est,61,61450,Saint-Quentin-de-Blavou,commune
+ouest,61,61451,Saint-Quentin-les-Chardonnets,commune
+ouest,61,61452,Saint-Roch-sur-Égrenne,commune
+ouest,61,61453,Saint-Sauveur-de-Carrouges,commune
+est,61,61454,Sainte-Scolasse-sur-Sarthe,commune
+est,61,61456,Saint-Sulpice-sur-Risle,commune
+est,61,61457,Saint-Symphorien-des-Bruyères,commune
+ouest,61,61459,Saires-la-Verrerie,commune
+est,61,61460,Sap-en-Auge,commune
+est,61,61461,Le Sap-André,commune
+est,61,61462,Sarceaux,commune
+ouest,61,61463,Les Monts d'Andaine,commune
+est,61,61464,Sées,commune
+ouest,61,61466,La Selle-la-Forge,commune
+est,61,61467,Semallé,commune
+est,61,61472,Sévigny,commune
+est,61,61473,Sevrai,commune
+est,61,61474,Gouffern en Auge,commune
+est,61,61475,Soligny-la-Trappe,commune
+est,61,61476,Suré,commune
+est,61,61479,Tanques,commune
+ouest,61,61480,Tanville,commune
+est,61,61481,Tellières-le-Plessis,commune
+ouest,61,61482,Tessé-Froulay,commune
+ouest,61,61483,Bagnoles de l'Orne Normandie,commune
+est,61,61484,Val-au-Perche,commune
+est,61,61485,Ticheville,commune
+ouest,61,61486,Tinchebray-Bocage,commune
+ouest,61,61487,Torchamp,commune
+est,61,61488,Touquettes,commune
+est,61,61490,Tournai-sur-Dive,commune
+est,61,61491,Tourouvre au Perche,commune
+est,61,61492,Trémont,commune
+est,61,61493,La Trinité-des-Laitiers,commune
+est,61,61494,Trun,commune
+est,61,61497,Valframbert,commune
+est,61,61498,Vaunoise,commune
+est,61,61499,Les Ventes-de-Bourse,commune
+est,61,61500,La Ventrouze,commune
+est,61,61501,Verrières,commune
+est,61,61502,Vidai,commune
+ouest,61,61503,Vieux-Pont,commune
+est,61,61505,Villedieu-lès-Bailleul,commune
+est,61,61507,Villiers-sous-Mortagne,commune
+est,61,61508,Vimoutiers,commune
+est,61,61510,Vitrai-sous-Laigle,commune
+ouest,61,61512,Les Yveteaux,commune

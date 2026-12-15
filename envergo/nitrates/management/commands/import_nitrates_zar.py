@@ -11,6 +11,8 @@ Régions couvertes (cf. `REGIONS` ci-dessous) :
     visuelle de la carte** : il n'y a pas de PAR ZAR spécifique en HdF, donc
     aucun arbre ZAR ne leur est rattaché. Un point en ZAR HdF retombe sur
     l'arbre PAR Hauts-de-France, ou sur le PAN à défaut. C'est voulu.
+  - `auvergne-rhone-alpes` : ZAR du PAR 7 Auvergne-Rhône-Alpes.
+  - `normandie` : ZAR du PAR 7 Normandie (annexe 7), couche de la DREAL.
 
 Source : shapefile fourni par la DREAL, déposé sur le bucket S3 (Cellar) du
 projet. La commande télécharge depuis l'URL S3 par défaut (marche sur tous
@@ -129,6 +131,24 @@ REGIONS = {
         "archive": "zar_par7_auvergne-rhone-alpes_20241218.zip",
         "url": f"{BUCKET}/zar_par7_auvergne-rhone-alpes_20241218.zip",
         "cle_naturelle": "nom",
+        "departements": None,
+    },
+    "normandie": {
+        "map_name": "zar_par7_normandie",
+        "display_name": "Zones d'action renforcée — Normandie (PAR 7)",
+        "description": (
+            "Zones d'action renforcée du PAR 7 Normandie (arrêté n° 25-030 du "
+            "21/03/2025, art. 4-I et annexe 7) : aires d'alimentation de "
+            "captage, zones de protection et périmètres de protection éloignée "
+            "des 42 ZAR de l'annexe 7, plus les 2 ZAR de Centre-Val de Loire "
+            "qui débordent au sud de l'Eure (identifiants ext-1 et ext-2). "
+            "Source : couche drealnorm_par7_zar_s_r28 de la DREAL Normandie "
+            "(data.gouv.fr, révision du 24/09/2025)."
+        ),
+        "version": "2025",
+        "archive": "zar_par7_normandie_20250924.zip",
+        "url": f"{BUCKET}/zar_par7_normandie_20250924.zip",
+        "cle_naturelle": "id_zar",
         "departements": None,
     },
 }

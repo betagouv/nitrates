@@ -122,6 +122,28 @@ _POINTS = {
         "lng": "-3.1503",
         "code_insee": "22070",
     },
+    # ─── Zonages du PAR Normandie (annexes 1, 2 et 7) ────────────────────────
+    "zone_selune_couesnon_normandie": {
+        # Ducey-Les Chéris (50168), Manche : ZV oui, region 28, sous-zonage
+        # Sélune / Couesnon (annexe 2), territoire Ouest, hors ZAR.
+        "lat": "48.619952",
+        "lng": "-1.270908",
+        "code_insee": "50168",
+    },
+    "zar_normandie_est": {
+        # Terres-de-Caux (76258), Seine-Maritime : ZV oui, ZAR 76-2
+        # (Fauville-en-Caux), territoire Est.
+        "lat": "49.634235",
+        "lng": "0.596668",
+        "code_insee": "76258",
+    },
+    "zar_normandie_ouest": {
+        # Carentan-les-Marais (50099), Manche : ZV oui, ZAR 50-2 (Les Veys),
+        # territoire Ouest.
+        "lat": "49.306859",
+        "lng": "-1.167870",
+        "code_insee": "50099",
+    },
     # ─── Points PAR par region (metropole) ───────────────────────────────────
     # Un PAR regional s'active par region (ZV + region), et son point de preview
     # doit tomber DANS la region de l'arbre (accuracy demandee). Points generes
@@ -202,6 +224,7 @@ _POINT_PAR_REGION = {
 # region n'a pas de point ZAR dedie, on retombe sur le ZAR Grand Est (aucun
 # autre ZAR n'existe -> pas de regression).
 _POINT_ZAR_REGION = {
+    "28": "zar_normandie_est",
     "44": "zar_grand_est",
 }
 _POINT_ZAR_DEFAUT = "zar_grand_est"
@@ -266,6 +289,14 @@ _SIG_RESOLVERS = [
     # point (avec code_insee) dans la bonne zone.
     (lambda c: c.get("zone_mais_bretagne") == "zone_1", "zone_mais_bretagne_1"),
     (lambda c: c.get("zone_mais_bretagne") == "zone_2", "zone_mais_bretagne_2"),
+    # Zonages du PAR Normandie : sous-zonage Sélune / Couesnon (arbre PAR),
+    # territoire Est / Ouest (arbre ZAR : le point doit aussi être en ZAR).
+    (
+        lambda c: _traverse_true_ou_defaut(c, "zone_selune_couesnon_normandie"),
+        "zone_selune_couesnon_normandie",
+    ),
+    (lambda c: c.get("zone_territoire_normandie") == "ouest", "zar_normandie_ouest"),
+    (lambda c: c.get("zone_territoire_normandie") == "est", "zar_normandie_est"),
     # En ZAR (couche zar_par7_grand_est) traverse / choisi.
     (lambda c: _traverse_true_ou_defaut(c, "en_zar"), "zar_grand_est"),
     # 2. Une branche traversee porte une valeur en *note_7 (ex: montagne_note_7,

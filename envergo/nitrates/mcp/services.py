@@ -630,6 +630,12 @@ def contexte_geographique(
         zonages["zone_grand_est_2"] = bool(catalog.get("zone_grand_est_2"))
     if catalog.get("zone_mais_bretagne"):
         zonages["zone_mais_bretagne"] = catalog["zone_mais_bretagne"]
+    if catalog.get("region_code") == "28":
+        zonages["zone_selune_couesnon_normandie"] = bool(
+            catalog.get("zone_selune_couesnon_normandie")
+        )
+        if catalog.get("zone_territoire_normandie"):
+            zonages["zone_territoire_normandie"] = catalog["zone_territoire_normandie"]
 
     en_zv = bool(catalog.get("en_zone_vulnerable"))
     contexte = {

@@ -30,6 +30,8 @@ from envergo.nitrates.connexion import staff_member_required
 TOUT = "tout"
 ZONE_PAR_DEFAUT = {
     "zone_mais_bretagne": "r53",
+    "zone_selune_couesnon_normandie": "r28",
+    "zone_territoire_normandie": "r28",
     "zone_grand_est_1": "r44",
     "zone_grand_est_2": "r44",
     "zone_note_5": TOUT,
@@ -92,6 +94,15 @@ def departements_du_zonage(reference):
         from envergo.nitrates.zonage_zones_mais_bretagne import _mapping
 
         deps = {c[:2] for c in _mapping()}
+    elif reference == "zone_selune_couesnon_normandie":
+        from envergo.nitrates.zonage_normandie import _communes_selune_couesnon
+
+        deps = {c[:2] for c in _communes_selune_couesnon()}
+    elif reference == "zone_territoire_normandie":
+        from envergo.nitrates.zonage_normandie import _territoires
+
+        data = _territoires()
+        deps = set(data["departements"]) | {c[:2] for c in data["communes"]}
     elif reference in REFERENCES_MONTAGNE:
         from envergo.nitrates.zonage_montagne import _mapping
 
@@ -362,6 +373,14 @@ def codes_source(reference):
 
         zone = "est_1" if reference.endswith("_1") else "est_2"
         return set(_mapping()[zone]["communes"])
+    if reference == "zone_selune_couesnon_normandie":
+        from envergo.nitrates.zonage_normandie import _communes_selune_couesnon
+
+        return set(_communes_selune_couesnon())
+    if reference == "zone_territoire_normandie":
+        from envergo.nitrates.zonage_normandie import _territoires
+
+        return set(_territoires()["communes"])
     if reference in REFERENCES_MONTAGNE:
         from envergo.nitrates.zonage_montagne import _mapping
 

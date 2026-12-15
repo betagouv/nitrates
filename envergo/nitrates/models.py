@@ -38,6 +38,10 @@ from envergo.nitrates.zonage_montagne import (
     est_zone_montagne_d113_14,
     zonage_montagne_pour_commune,
 )
+from envergo.nitrates.zonage_normandie import (
+    est_zone_selune_couesnon_normandie,
+    territoire_normandie,
+)
 from envergo.nitrates.zonage_note_5 import zone_note_5_pour_commune
 from envergo.nitrates.zonage_zones_est import est_zone_grand_est_1, est_zone_grand_est_2
 from envergo.nitrates.zonage_zones_mais_bretagne import zone_mais_bretagne
@@ -649,6 +653,12 @@ class MoulinetteNitrates(Moulinette):
             catalog["zone_grand_est_2"] = est_zone_grand_est_2(code_insee)
             # Zones maïs 1 / 2 du PAR Bretagne (cf. zonage_zones_mais_bretagne).
             catalog["zone_mais_bretagne"] = zone_mais_bretagne(code_insee)
+            # Zonages du PAR Normandie (cf. zonage_normandie) : sous-zonage
+            # Selune / Couesnon et territoire Est / Ouest.
+            catalog["zone_selune_couesnon_normandie"] = (
+                est_zone_selune_couesnon_normandie(code_insee)
+            )
+            catalog["zone_territoire_normandie"] = territoire_normandie(code_insee)
 
         return catalog
 
