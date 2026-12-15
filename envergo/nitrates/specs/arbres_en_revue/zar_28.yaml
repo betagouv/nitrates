@@ -1,0 +1,278 @@
+arbre:
+  noeud:
+    id: n_en_zone_vulnerable
+    champ: en_zone_vulnerable
+    source: sig
+    reference: zone_vulnerable_nitrates
+    type_noeud: catalogue
+    branches:
+    - valeur: false
+      libelle: Non
+      regle:
+        id: r_hors_zvn
+        type: non_applicable
+        message: La parcelle n'est pas en zone vulnérable aux nitrates. La réglementation nitrates ne s'applique pas.
+        source_juridique: 'PAN : arrêté du 19/12/2011 modifié, annexe I ; Arrêté préfectoral régional du 21/03/2025 établissant le PAR 7 Normandie, art. 1 (zones vulnérables de la région Normandie)'
+    - valeur: true
+      libelle: Oui
+      noeud:
+        id: q_occupation_sol
+        champ: occupation_sol
+        texte: Est-ce que la culture en place est une culture principale ou un couvert végétal d'interculture ?
+        niveau: culture
+        type_noeud: formulaire
+        branches:
+        - valeur: culture_principale
+          libelle: Culture principale
+          noeud:
+            id: q_sous_culture
+            champ: sous_culture
+            texte: Quelle est la culture principale ?
+            niveau: sous_culture
+            type_noeud: formulaire
+            branches:
+            - valeur: culture_hiver_hors_colza
+              libelle: Culture principale d'hiver autre que colza
+              noeud:
+                id: n_zar_hiver_territoire
+                champ: zone_territoire_normandie
+                source: sig
+                reference: zone_territoire_normandie
+                type_noeud: catalogue
+                branches:
+                - valeur: est
+                  libelle: Territoire des petites régions agricoles « Est » (annexe 1)
+                  noeud:
+                    id: n_zar_est_hiver_prairie
+                    champ: resolution_prairie_moins_6_mois_automne
+                    type_noeud: catalogue_parametre
+                    branches:
+                    - valeur: prairie_moins_6_mois_automne
+                      libelle: Prairie de moins de six mois implantée à l'automne ou en fin d'été
+                      expression: sous_culture_form == 'prairie_moins_6_mois_automne'
+                      feuille_vide: true
+                    - valeur: hors_prairie_moins_6_mois_automne
+                      libelle: Autre culture principale récoltée l'année suivante
+                      expression: sous_culture_form != 'prairie_moins_6_mois_automne'
+                      noeud:
+                        id: q_zar_est_hiver_fertilisant
+                        champ: type_fertilisant
+                        texte: Quel type de fertilisant est utilisé ?
+                        niveau: type_fertilisant
+                        type_noeud: formulaire
+                        branches:
+                        - valeur: type_II
+                          libelle: Type II
+                          regle:
+                            id: r_zar_est_hiver_type_II
+                            type: interdiction
+                            periodes:
+                            - du: 01/10
+                              au: 15/02
+                            source_juridique: "Arrêté préfectoral régional du 21/03/2025 établissant le PAR 7 Normandie, art. 4-II 3° a (page 11) : zone d'actions renforcées du territoire des petites régions agricoles « Est », périodes d'interdiction des types II et III allongées jusqu'au 15 février sur les cultures principales (hors prairies) autres que colza ; PAN : arrêté du 19/12/2011 modifié, annexe I (type II sur culture principale autre que colza récoltée l'année suivante : début de l'interdiction au 1er octobre, inchangé)"
+                        - valeur: type_III
+                          libelle: Type III
+                          regle:
+                            id: r_zar_est_hiver_type_III
+                            type: interdiction
+                            periodes:
+                            - du: 01/09
+                              au: 15/02
+                            source_juridique: "Arrêté préfectoral régional du 21/03/2025 établissant le PAR 7 Normandie, art. 4-II 3° a (page 11) : zone d'actions renforcées du territoire des petites régions agricoles « Est », périodes d'interdiction des types II et III allongées jusqu'au 15 février sur les cultures principales (hors prairies) autres que colza ; PAN : arrêté du 19/12/2011 modifié, annexe I (type III sur culture principale autre que colza récoltée l'année suivante : début de l'interdiction au 1er septembre, inchangé)"
+            - valeur: culture_printemps
+              libelle: Culture de printemps
+              noeud:
+                id: n_zar_printemps_territoire
+                champ: zone_territoire_normandie
+                source: sig
+                reference: zone_territoire_normandie
+                type_noeud: catalogue
+                branches:
+                - valeur: est
+                  libelle: Territoire des petites régions agricoles « Est » (annexe 1)
+                  noeud:
+                    id: n_zar_est_printemps_prairie
+                    champ: resolution_prairie_moins_6_mois_printemps
+                    type_noeud: catalogue_parametre
+                    branches:
+                    - valeur: prairie_moins_6_mois_printemps
+                      libelle: Prairie de moins de six mois implantée au printemps
+                      expression: sous_culture_form == 'prairie_moins_6_mois_printemps'
+                      feuille_vide: true
+                    - valeur: hors_prairie_moins_6_mois_printemps
+                      libelle: Autre culture principale récoltée avant la fin de l'année
+                      expression: sous_culture_form != 'prairie_moins_6_mois_printemps'
+                      noeud:
+                        id: q_zar_est_printemps_fertilisant
+                        champ: type_fertilisant
+                        texte: Quel type de fertilisant est utilisé ?
+                        niveau: type_fertilisant
+                        type_noeud: formulaire
+                        branches:
+                        - valeur: type_II
+                          libelle: Type II
+                          noeud:
+                            id: q_zar_est_printemps_II_fertirrigation
+                            champ: fertirrigation
+                            texte: Épandez-vous des effluents peu chargés en fertirrigation ?
+                            niveau: complement
+                            type_noeud: formulaire
+                            branches:
+                            - valeur: true
+                              libelle: Oui
+                              regle:
+                                id: r_zar_est_printemps_II_fertirrig
+                                type: mixte
+                                periodes:
+                                - du: 01/07
+                                  au: 31/08
+                                  regime: autorisation_sous_condition
+                                - du: 31/08
+                                  au: 15/02
+                                  regime: interdiction
+                                code_prescription: pc6
+                                source_juridique: "Arrêté préfectoral régional du 21/03/2025 établissant le PAR 7 Normandie, art. 4-II 3° a (page 11) : zone d'actions renforcées du territoire des petites régions agricoles « Est », périodes d'interdiction des types II et III allongées jusqu'au 15 février sur les cultures principales (hors prairies) autres que colza ; PAN : arrêté du 19/12/2011 modifié, annexe I (type II sur culture principale récoltée avant la fin de l'année : début au 1er juillet et fertirrigation d'effluents peu chargés possible jusqu'au 31 août, note 8, pc6, inchangés)"
+                            - valeur: false
+                              libelle: Non
+                              regle:
+                                id: r_zar_est_printemps_II_sans_fertirrig
+                                type: interdiction
+                                periodes:
+                                - du: 01/07
+                                  au: 15/02
+                                source_juridique: "Arrêté préfectoral régional du 21/03/2025 établissant le PAR 7 Normandie, art. 4-II 3° a (page 11) : zone d'actions renforcées du territoire des petites régions agricoles « Est », périodes d'interdiction des types II et III allongées jusqu'au 15 février sur les cultures principales (hors prairies) autres que colza ; PAN : arrêté du 19/12/2011 modifié, annexe I (type II sur culture principale récoltée avant la fin de l'année : début de l'interdiction au 1er juillet, inchangé)"
+            - valeur: autres_cultures
+              libelle: Autres cultures (pérennes-vergers, vignes, cultures maraîchères, culture porte-graine)
+              noeud:
+                id: n_zar_autres_territoire
+                champ: zone_territoire_normandie
+                source: sig
+                reference: zone_territoire_normandie
+                type_noeud: catalogue
+                branches:
+                - valeur: est
+                  libelle: Territoire des petites régions agricoles « Est » (annexe 1)
+                  noeud:
+                    id: q_zar_est_autres_fertilisant
+                    champ: type_fertilisant
+                    texte: Quel type de fertilisant est utilisé ?
+                    niveau: type_fertilisant
+                    type_noeud: formulaire
+                    branches:
+                    - valeur: type_II
+                      libelle: Type II
+                      regle:
+                        id: r_zar_est_autres_type_II
+                        type: interdiction
+                        periodes:
+                        - du: 15/12
+                          au: 15/02
+                        source_juridique: "Arrêté préfectoral régional du 21/03/2025 établissant le PAR 7 Normandie, art. 4-II 3° a (page 11) : zone d'actions renforcées du territoire des petites régions agricoles « Est », périodes d'interdiction des types II et III allongées jusqu'au 15 février sur les cultures principales (hors prairies) autres que colza ; PAN : arrêté du 19/12/2011 modifié, annexe I (autres cultures : pérennes, vergers, vignes, maraîchères, porte-graines : début de l'interdiction au 15 décembre, inchangé)"
+                    - valeur: type_III
+                      libelle: Type III
+                      regle:
+                        id: r_zar_est_autres_type_III
+                        type: interdiction
+                        periodes:
+                        - du: 15/12
+                          au: 15/02
+                        source_juridique: "Arrêté préfectoral régional du 21/03/2025 établissant le PAR 7 Normandie, art. 4-II 3° a (page 11) : zone d'actions renforcées du territoire des petites régions agricoles « Est », périodes d'interdiction des types II et III allongées jusqu'au 15 février sur les cultures principales (hors prairies) autres que colza ; PAN : arrêté du 19/12/2011 modifié, annexe I (autres cultures : pérennes, vergers, vignes, maraîchères, porte-graines : début de l'interdiction au 15 décembre, inchangé)"
+        - valeur: couvert_intercultures
+          libelle: Couvert végétal d'interculture
+          noeud:
+            id: q_couvert_sous_culture
+            champ: sous_culture
+            texte: Quel type de couvert d'interculture ?
+            niveau: sous_culture
+            type_noeud: formulaire
+            branches:
+            - valeur: cine_avant_3112
+              libelle: Couvert non exporté (CIPAN) plus en place après le 31 décembre
+              noeud:
+                id: n_zar_cine_avant_3112_territoire
+                champ: zone_territoire_normandie
+                source: sig
+                reference: zone_territoire_normandie
+                type_noeud: catalogue
+                branches:
+                - valeur: ouest
+                  libelle: Territoire des petites régions agricoles « Ouest » (annexe 1)
+                  noeud:
+                    id: q_zar_ouest_cine_avant_3112_fertilisant
+                    champ: type_fertilisant
+                    texte: Quel type de fertilisant est utilisé ?
+                    niveau: type_fertilisant
+                    type_noeud: formulaire
+                    branches:
+                    - valeur: type_II
+                      libelle: Type II
+                      regle:
+                        id: r_zar_ouest_cine_avant_3112_type_II
+                        type: interdiction
+                        message: En zone d'actions renforcées du territoire « Ouest », l'épandage de fertilisants de type II est interdit avant et sur un couvert d'interculture non exporté (CINE).
+                        periodes:
+                        - du: 01/07
+                          au: 30/06
+                        source_juridique: "Arrêté préfectoral régional du 21/03/2025 établissant le PAR 7 Normandie, art. 4-II 2° (page 10) : zone d'actions renforcées du territoire des petites régions agricoles « Ouest » : « L'épandage de fertilisants azotés de type II est interdit avant et sur les couverts d'intercultures non exportées (CINE) »"
+            - valeur: cine_apres_0101
+              libelle: Couvert non exporté (CIPAN) toujours en place après le 1er janvier
+              noeud:
+                id: n_zar_cine_apres_0101_territoire
+                champ: zone_territoire_normandie
+                source: sig
+                reference: zone_territoire_normandie
+                type_noeud: catalogue
+                branches:
+                - valeur: ouest
+                  libelle: Territoire des petites régions agricoles « Ouest » (annexe 1)
+                  noeud:
+                    id: q_zar_ouest_cine_apres_0101_fertilisant
+                    champ: type_fertilisant
+                    texte: Quel type de fertilisant est utilisé ?
+                    niveau: type_fertilisant
+                    type_noeud: formulaire
+                    branches:
+                    - valeur: type_II
+                      libelle: Type II
+                      regle:
+                        id: r_zar_ouest_cine_apres_0101_type_II
+                        type: interdiction
+                        message: En zone d'actions renforcées du territoire « Ouest », l'épandage de fertilisants de type II est interdit avant et sur un couvert d'interculture non exporté (CINE).
+                        periodes:
+                        - du: 01/07
+                          au: 30/06
+                        source_juridique: "Arrêté préfectoral régional du 21/03/2025 établissant le PAR 7 Normandie, art. 4-II 2° (page 10) : zone d'actions renforcées du territoire des petites régions agricoles « Ouest » : « L'épandage de fertilisants azotés de type II est interdit avant et sur les couverts d'intercultures non exportées (CINE) »"
+            - valeur: cine_courte
+              libelle: Couvert non exporté d'interculture courte
+              noeud:
+                id: n_zar_cine_courte_territoire
+                champ: zone_territoire_normandie
+                source: sig
+                reference: zone_territoire_normandie
+                type_noeud: catalogue
+                branches:
+                - valeur: ouest
+                  libelle: Territoire des petites régions agricoles « Ouest » (annexe 1)
+                  noeud:
+                    id: q_zar_ouest_cine_courte_fertilisant
+                    champ: type_fertilisant
+                    texte: Quel type de fertilisant est utilisé ?
+                    niveau: type_fertilisant
+                    type_noeud: formulaire
+                    branches:
+                    - valeur: type_II
+                      libelle: Type II
+                      regle:
+                        id: r_zar_ouest_cine_courte_type_II
+                        type: interdiction
+                        message: En zone d'actions renforcées du territoire « Ouest », l'épandage de fertilisants de type II est interdit avant et sur un couvert d'interculture non exporté (CINE).
+                        periodes:
+                        - du: 01/07
+                          au: 30/06
+                        source_juridique: "Arrêté préfectoral régional du 21/03/2025 établissant le PAR 7 Normandie, art. 4-II 2° (page 10) : zone d'actions renforcées du territoire des petites régions agricoles « Ouest » : « L'épandage de fertilisants azotés de type II est interdit avant et sur les couverts d'intercultures non exportées (CINE) »"
+metadata:
+  scope: zar
+  region: '28'
+  source: ZAR Normandie (captages de l'annexe 7), arrêté n° 25-030 du 21/03/2025. Pré-travail du 10/12/2026.
+  version: 0.1.0-draft
+  source_juridique: "Arrêté préfectoral régional du 21/03/2025 établissant le PAR 7 Normandie : art. 4-I (délimitation, annexe 7), art. 2-IV et annexe 1 (territoires « Est » et « Ouest »), art. 4-II 2° (territoire « Ouest » : type II interdit avant et sur les couverts non exportés), art. 4-II 3° a (territoire « Est » : types II et III jusqu'au 15 février)."

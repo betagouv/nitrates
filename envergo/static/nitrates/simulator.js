@@ -1253,6 +1253,18 @@
       ? `<dt>Zone maïs Bretagne</dt><dd class="${data.zone_mais_bretagne ? "nitrates-debug__badge-yes" : "nitrates-debug__badge-no"}">${data.zone_mais_bretagne === "zone_1" ? "ZONE 1" : data.zone_mais_bretagne === "zone_2" ? "ZONE 2" : "AUCUNE"}</dd>`
       : "";
 
+    // Zonages du PAR Normandie (annexes 1 et 2) : affichés seulement en Normandie.
+    const territoireNormandie =
+      data.zone_territoire_normandie === "est"
+        ? "EST"
+        : data.zone_territoire_normandie === "ouest"
+          ? "OUEST"
+          : "AUCUN";
+    const normandieHtml = data.en_normandie
+      ? `<dt>Sélune / Couesnon (Normandie)</dt>${badge(data.zone_selune_couesnon_normandie)}` +
+        `<dt>Territoire Normandie</dt><dd class="${data.zone_territoire_normandie ? "nitrates-debug__badge-yes" : "nitrates-debug__badge-no"}">${territoireNormandie}</dd>`
+      : "";
+
     const ci = communeInfo || {};
     const communeHtml = ci.nom
       ? `${ci.nom} (INSEE ${ci.code || "—"})`
@@ -1281,6 +1293,7 @@
         <dt>Zone d'action renforcée (ZAR)</dt><dd class="${zarClass}">${zarText}</dd>
         ${grandEstHtml}
         ${bretagneHtml}
+        ${normandieHtml}
       </dl>
     `;
   }
@@ -1403,6 +1416,9 @@
             zone_grand_est_2: cat.zone_grand_est_2,
             en_bretagne: cat.en_bretagne,
             zone_mais_bretagne: cat.zone_mais_bretagne,
+            en_normandie: cat.en_normandie,
+            zone_selune_couesnon_normandie: cat.zone_selune_couesnon_normandie,
+            zone_territoire_normandie: cat.zone_territoire_normandie,
           },
           communeInfo,
           parcelInfo,

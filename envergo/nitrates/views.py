@@ -29,6 +29,10 @@ from envergo.nitrates.onglet import onglet_simulation
 from envergo.nitrates.permissions import can_access_closed_departments
 from envergo.nitrates.regions import region_for_department
 from envergo.nitrates.yaml_tree import load_active_tree, load_referentiels
+from envergo.nitrates.zonage_normandie import (
+    est_zone_selune_couesnon_normandie,
+    territoire_normandie,
+)
 from envergo.nitrates.zonage_zones_est import est_zone_grand_est_1, est_zone_grand_est_2
 from envergo.nitrates.zonage_zones_mais_bretagne import zone_mais_bretagne
 
@@ -479,6 +483,16 @@ class DebugView(View):
                 "zone_mais_bretagne": (
                     zone_mais_bretagne(code_insee) if region_code == "53" else None
                 ),
+                # Zonages du PAR Normandie : seulement en Normandie.
+                "en_normandie": region_code == "28",
+                "zone_selune_couesnon_normandie": (
+                    est_zone_selune_couesnon_normandie(code_insee)
+                    if region_code == "28"
+                    else None
+                ),
+                "zone_territoire_normandie": (
+                    territoire_normandie(code_insee) if region_code == "28" else None
+                ),
                 # Bornage géographique (carte #57) : le simulateur n'est ouvert
                 # que dans certaines régions/départements. Si fermé, le front
                 # affiche un message au lieu du formulaire. Allowlist : fermé
@@ -595,6 +609,9 @@ def catalog_pour_js(catalog) -> dict:
         "zone_grand_est_2": bool(lire("zone_grand_est_2")),
         "en_bretagne": region_code == "53",
         "zone_mais_bretagne": lire("zone_mais_bretagne") or "",
+        "en_normandie": region_code == "28",
+        "zone_selune_couesnon_normandie": bool(lire("zone_selune_couesnon_normandie")),
+        "zone_territoire_normandie": lire("zone_territoire_normandie") or "",
     }
 
 
