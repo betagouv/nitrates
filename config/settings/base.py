@@ -274,7 +274,14 @@ REMPART = {
                 {"path": "*", "key": "subnet24", "rate": "1500/m"},
             ],
         },
-        "ban": {"mode": "shadow", "threshold": 100, "half_life_seconds": 3600},
+        "ban": {
+            "mode": "shadow",
+            "threshold": 100,
+            "half_life_seconds": 3600,
+            # Une erreur serveur vient d'abord de nous : à 50 (défaut de
+            # Rempart), deux 5xx suffisaient à bannir un agriculteur.
+            "response_weights": {"5xx": 10},
+        },
         "regex": {
             "mode": "shadow",
             "paranoia": 1,
