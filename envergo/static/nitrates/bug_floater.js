@@ -40,6 +40,34 @@
     return str.length > max ? str.slice(0, max) + "…[tronqué]" : str;
   }
 
+  // Le contexte part en POST sur /api/retour/, inspecté par le pare-feu
+  // applicatif (Rempart, règles OWASP CRS). Une pile d'erreur de Chrome
+  // (« at HTMLDocument.<anonymous> (https://…) ») ressemble, espaces retirés,
+  // à une substitution de processus shell « >( » (règle 932130) : le
+  // signalement serait refusé en 403. On casse ces séquences (« > ( »,
+  // « $( », « ${ ») par un point médian, sans rien perdre du sens.
+  function neutraliserPourWaf(valeur) {
+    if (typeof valeur === "string") {
+      return valeur
+        .replace(/<anonymous>/g, "(anonyme)")
+        .replace(/([<>$])(\s*)([({])/g, "$1$2·$3");
+    }
+    if (Array.isArray(valeur)) return valeur.map(neutraliserPourWaf);
+    if (valeur && typeof valeur === "object") {
+      var copie = {};
+      Object.keys(valeur).forEach(function (cle) {
+        copie[cle] = neutraliserPourWaf(valeur[cle]);
+      });
+      return copie;
+    }
+    return valeur;
+  }
+
+  if (typeof module !== "undefined" && module.exports && typeof document === "undefined") {
+    module.exports = { neutraliserPourWaf: neutraliserPourWaf };
+    return;
+  }
+
   function argsToMessage(args) {
     try {
       return Array.prototype.map
@@ -261,7 +289,7 @@
       majEtatSubmit();
       if (erreur) erreur.hidden = true;
 
-      var contexte = collecterContexte();
+      var contexte = neutraliserPourWaf(collecterContexte());
       // Le type "bug" cote serveur couvre bug et suggestion : on garde le
       // sous-type pour le tri en admin. Les suggestions passent desormais par
       // l'encart d'avis (feedback), ce formulaire est donc toujours un bug.
