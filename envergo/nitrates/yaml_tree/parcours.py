@@ -240,6 +240,11 @@ class RenvoiArbre:
     patch: dict[str, Any] = field(default_factory=dict)
 
 
+# Types des noeuds de decision : tout id d'arbre qui n'en porte pas est une
+# regle (feuille).
+TYPES_NOEUD = ("formulaire", "catalogue", "catalogue_parametre")
+
+
 class ParcoursError(Exception):
     """Levee quand l'arbre est dans un etat impossible a parcourir
     (ex : valeur du contexte ne correspond a aucune branche)."""
@@ -266,7 +271,10 @@ def parcours(
     `noeud_depart` (optionnel) : id d'un noeud de l'arbre par lequel DEMARRER la
     descente (au lieu de la racine). Sert au renvoi cross-arbre cible
     (renvoi_arbre + noeud_cible) : on saute directement au noeud d'atterrissage
-    dans l'arbre cible. Leve ParcoursError si l'id est introuvable."""
+    dans l'arbre cible. L'id peut aussi etre celui d'une REGLE (#756) : elle
+    s'applique alors telle quelle, sans question (meme logique qu'un
+    renvoi_vers qui pointe une regle). Leve ParcoursError si l'id est
+    introuvable."""
     index_ids = _build_id_index(arbre)
     if noeud_depart is not None:
         depart = index_ids.get(noeud_depart)
@@ -274,7 +282,9 @@ def parcours(
             raise ParcoursError(
                 f"noeud_depart '{noeud_depart}' introuvable dans l'arbre cible"
             )
-        return _descendre(depart, contexte, [], index_ids, resoudre_catalogue)
+        if depart.get("type_noeud") in TYPES_NOEUD:
+            return _descendre(depart, contexte, [], index_ids, resoudre_catalogue)
+        return _faire_resultat(depart, [f"noeud_cible:{noeud_depart}"], index_ids)
     racine = arbre.get("arbre", {}).get("noeud")
     if not racine:
         raise ParcoursError("arbre sans noeud racine")
@@ -405,11 +415,7 @@ def _descendre_branche(
         # Si la cible est un noeud (sous-arbre reutilisable), on re-descend
         # dedans avec le meme contexte. Sinon (cible = regle), on retourne
         # directement le resultat.
-        if cible.get("type_noeud") in (
-            "formulaire",
-            "catalogue",
-            "catalogue_parametre",
-        ):
+        if cible.get("type_noeud") in TYPES_NOEUD:
             res = _descendre(cible, contexte, new_chemin, index_ids, resoudre_catalogue)
         else:
             res = _faire_resultat(cible, new_chemin, index_ids)
@@ -1183,7 +1189,8 @@ def collecter_qc_du_chemin(
 
     `noeud_depart` : id du noeud par lequel demarrer la descente (arbre atteint
     via renvoi cross-arbre cible, cf. parcours(noeud_depart=...)). La descente
-    depuis la racine divergerait du parcours reel. Id inconnu -> racine.
+    depuis la racine divergerait du parcours reel. Id inconnu -> racine ; id
+    d'une regle -> aucune question.
     """
     qc: list[QuestionFormulaire] = []
     racine = arbre.get("arbre", {}).get("noeud")
@@ -1195,6 +1202,10 @@ def collecter_qc_du_chemin(
         candidat = index_ids.get(noeud_depart)
         if isinstance(candidat, dict) and "champ" in candidat:
             depart = candidat
+        elif isinstance(candidat, dict):
+            # Atterrissage direct sur une regle (#756) : aucune question de
+            # cet arbre n'est posee.
+            return qc
     _suivre_chemin_pour_qc(
         depart,
         contexte,

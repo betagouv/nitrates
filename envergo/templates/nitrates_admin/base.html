@@ -410,6 +410,8 @@
               if (n.id === selected) opt.selected = true;
               cibleSel.appendChild(opt);
             });
+            // Le champ de filtre (select_filtrable.js) relit les options.
+            cibleSel.dispatchEvent(new CustomEvent('options:maj'));
           })
           .catch(() => { /* silencieux : garde le defaut */ });
       }

@@ -7,11 +7,13 @@ catalogue parametre, repli type_I, renvoi_vers avec patch, renvoi_arbre,
 feuille vide. La vue s'appuie sur les referentiels des migrations data.
 """
 
+import copy
 import re
 from types import SimpleNamespace
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.template.loader import render_to_string
 from django.urls import reverse
 
 from envergo.nitrates.models import DecisionTree
@@ -356,6 +358,30 @@ def test_renvoi_arbre_vers_le_noeud_cible_du_pan():
     assert set(feuilles) == {"r_colza_ferti", "r_colza_autre"}
     assert all(s["arbre_feuille"] is pan for s in res.situations)
     assert feuilles["r_colza_autre"]["resultat"].codes_prescription == ["pc12_ge"]
+
+
+def test_renvoi_arbre_vers_une_regle_du_pan():
+    """#756 : le renvoi vise une regle du PAN et en retire la PC."""
+    contenu = copy.deepcopy(PAR)
+    branche = contenu["arbre"]["noeud"]["branches"][0]["noeud"]["branches"][0]["noeud"][
+        "branches"
+    ][0]
+    branche["noeud_cible"] = "r_colza_autre"
+    branche["patch"] = {"retirer_code_prescription": ["pc12"]}
+    pan, par = _tree(1, PAN), _tree(2, contenu, scope="region", region_code="44")
+    [res] = analyser([par], [COLZA_FUMIER], actifs=[pan, par])
+    [situation] = res.situations
+    assert situation["regle_id"] == "r_colza_autre"
+    assert situation["arbre_feuille"] is pan
+    assert situation["resultat"].codes_prescription == []
+    vue = res.racine["branches"][0]["noeud"]["branches"][0]["noeud"]["branches"][0]
+    assert vue["cascade_cible_arbre_regle"]["id"] == "r_colza_autre"
+    assert vue["cascade_arbre_cible"] is pan
+    html = render_to_string(
+        "nitrates_admin/cascade/_branche.html",
+        {"branche": vue, "parent": {"cascade_chemin": ""}},
+    )
+    assert "Règle reprise de" in html and "r_colza_autre" in html
 
 
 def test_feuille_vide_et_profils_renvoyes_a_l_arbre_inferieur():

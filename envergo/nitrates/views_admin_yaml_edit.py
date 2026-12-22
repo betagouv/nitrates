@@ -2794,6 +2794,7 @@ class NoeudsCiblesView(View):
     actifs (par region_code) : on les agrege tous.
 
     Reponse : {"noeuds": [{"id": ..., "label": ...}, ...]} triee par label.
+    La liste contient les noeuds ET les regles (cf. _collecter_noeuds).
     """
 
     def get(self, request, scope):
@@ -2820,30 +2821,36 @@ class NoeudsCiblesView(View):
 
 
 def _collecter_noeuds(contenu: dict, out: dict) -> None:
-    """Remplit `out` {id: label} avec tous les noeuds (formulaire / catalogue /
-    catalogue_parametre) de l'arbre. Le label combine l'id et le texte de la
-    question quand il existe, pour que le selecteur soit lisible."""
+    """Remplit `out` {id: label} avec tous les points d'atterrissage de
+    l'arbre : les noeuds (formulaire / catalogue / catalogue_parametre) et les
+    regles (#756 : un renvoi peut reprendre une regle precise de l'arbre cible,
+    le plus souvent avec un patch de PC). Le label commence par l'id, suivi du
+    texte de la question (noeud) ou du chemin des reponses (regle), pour que
+    le selecteur se filtre aussi bien par id que par mots du chemin."""
 
-    def walk(node):
-        if isinstance(node, dict):
-            nid = node.get("id")
-            type_noeud = node.get("type_noeud")
-            # On ne propose que les vrais noeuds (pas les regles feuilles) :
-            # on ne peut atterrir que sur un noeud, pas une regle.
-            if nid and type_noeud in (
-                "formulaire",
-                "catalogue",
-                "catalogue_parametre",
-            ):
-                texte = (node.get("texte") or "").strip()
-                out[nid] = f"{nid} — {texte}" if texte else nid
-            for v in node.values():
-                walk(v)
-        elif isinstance(node, list):
-            for it in node:
-                walk(it)
+    def walk(node, chemin):
+        if not isinstance(node, dict):
+            return
+        nid = node.get("id")
+        if nid and node.get("type_noeud") in (
+            "formulaire",
+            "catalogue",
+            "catalogue_parametre",
+        ):
+            texte = (node.get("texte") or "").strip()
+            out[nid] = f"{nid} — {texte}" if texte else nid
+        for branche in node.get("branches") or []:
+            if not isinstance(branche, dict):
+                continue
+            libelle = branche.get("libelle") or str(branche.get("valeur", ""))
+            suite = chemin + ([libelle] if libelle else [])
+            if isinstance(branche.get("noeud"), dict):
+                walk(branche["noeud"], suite)
+            regle = branche.get("regle")
+            if isinstance(regle, dict) and regle.get("id"):
+                out[regle["id"]] = f"{regle['id']} — règle : {' > '.join(suite)}"
 
-    walk(contenu.get("arbre", {}).get("noeud"))
+    walk(contenu.get("arbre", {}).get("noeud"), [])
 
 
 # ─── Reprise d'une question complementaire existante (#620) ────────────────

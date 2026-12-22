@@ -762,6 +762,106 @@ def test_renvoi_arbre_patch_retire_une_pc_de_la_feuille_pan(cascade_patch):
     assert list(ev.regle.codes_prescription) == ["pc_test_autre"]
 
 
+@pytest.fixture
+def cascade_regle_cible(db):
+    """#756 : le PAR renvoie au PAN en ciblant directement une REGLE (pas un
+    noeud) et retire une PC de cette regle. La branche type_II du PAR vise
+    r_pan_printemps_type_III : ce n'est pas la regle ou le contexte menerait,
+    ce qui prouve l'atterrissage direct."""
+    _poser_pan_et_par_renvoi(remap=None, noeud_cible="r_pan_printemps_type_III")
+    _poser_codes(
+        DecisionTree.objects.get(name="pan"),
+        "r_pan_printemps_type_III",
+        ["pc_test_autre", "pc_test_base"],
+    )
+    par = DecisionTree.objects.get(name="par")
+
+    def walk(n):
+        if isinstance(n, dict):
+            if n.get("renvoi_arbre") == "national":
+                n["patch"] = {"retirer_code_prescription": ["pc_test_base"]}
+            for v in n.values():
+                walk(v)
+        elif isinstance(n, list):
+            for v in n:
+                walk(v)
+
+    walk(par.contenu)
+    par.save()
+
+
+def test_renvoi_arbre_vers_une_regle_du_pan_avec_retrait_de_pc(cascade_regle_cible):
+    ev = _evaluateur(
+        occupation_sol="culture_principale",
+        sous_culture="autres_cultures",
+        type_fertilisant="type_II",
+    )
+    assert ev.regle is not None
+    assert ev.regle.regle_id == "r_pan_printemps_type_III"
+    assert list(ev.regle.codes_prescription) == ["pc_test_autre"]
+    assert ev.arbre_matche.name == "pan"
+    # Le PAN est memorise avec la regle d'atterrissage : aucune question du
+    # PAN n'est reposee dans le recap.
+    assert ev.arbres_traverses[1][1] == "r_pan_printemps_type_III"
+
+
+def test_renvoi_arbre_vers_une_regle_inconnue_reste_non_disponible(db):
+    from envergo.evaluations.models import RESULTS
+
+    _poser_pan_et_par_renvoi(remap=None, noeud_cible="r_inconnue")
+    ev = _evaluateur(
+        occupation_sol="culture_principale",
+        sous_culture="autres_cultures",
+        type_fertilisant="type_II",
+    )
+    assert ev.regle is None
+    assert ev._result == RESULTS.non_disponible
+
+
+def test_apercu_d_un_brouillon_suit_ses_renvois_explicites(cascade_regle_cible):
+    """#756 : l'apercu d'un brouillon de PAR (`draft_tree_id`) suit le
+    renvoi_arbre vers le PAN actif, avec son patch : c'est le seul moyen de
+    verifier un renvoi avant d'activer l'arbre."""
+    par = DecisionTree.objects.get(name="par")
+    par.status = DecisionTree.STATUS_DRAFT
+    par.save()
+    ev = _evaluateur(
+        occupation_sol="culture_principale",
+        sous_culture="autres_cultures",
+        type_fertilisant="type_II",
+        draft_tree_id=str(par.pk),
+    )
+    assert ev.regle is not None
+    assert ev.regle.regle_id == "r_pan_printemps_type_III"
+    assert list(ev.regle.codes_prescription) == ["pc_test_autre"]
+
+
+def test_apercu_d_un_brouillon_reste_hors_cascade_sans_renvoi(cascade_regle_cible):
+    """L'apercu reste une evaluation de l'arbre SEUL : une situation que le
+    brouillon ne couvre pas ne retombe pas sur le PAN (comportement voulu,
+    #684), seuls les renvois explicites sont suivis."""
+    from envergo.evaluations.models import RESULTS
+
+    par = DecisionTree.objects.get(name="par")
+    par.status = DecisionTree.STATUS_DRAFT
+    par.save()
+    ev = _evaluateur(
+        occupation_sol="culture_principale",
+        sous_culture="culture_printemps",
+        type_fertilisant="type_II",
+        draft_tree_id=str(par.pk),
+    )
+    assert ev.regle is None
+    assert ev._result == RESULTS.non_disponible
+    # Sans draft_tree_id, la meme situation est couverte par le PAN actif.
+    ev = _evaluateur(
+        occupation_sol="culture_principale",
+        sous_culture="culture_printemps",
+        type_fertilisant="type_II",
+    )
+    assert ev.regle.regle_id == "r_pan_printemps_type_II"
+
+
 def test_renvoi_arbre_sans_patch_garde_les_codes_du_pan(cascade_noeud_cible):
     _poser_codes(
         DecisionTree.objects.get(name="pan"),

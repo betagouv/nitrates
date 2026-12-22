@@ -780,7 +780,24 @@ class _Elagueur:
         noeud_cible = branche.get("noeud_cible")
         if noeud_cible:
             depart = sous.index.get(noeud_cible)
-            if not isinstance(depart, dict) or not depart.get("type_noeud"):
+            if not isinstance(depart, dict):
+                return copie
+            if not depart.get("type_noeud"):
+                # Atterrissage direct sur une regle de l'arbre cible (#756).
+                chemin_regle, valeur = sous.emplacements.get(noeud_cible, ((), None))
+                avant = len(sous.situations)
+                sous._feuille(
+                    depart, etats, chemin_regle, valeur, libelles, empiles, ()
+                )
+                for situation in sous.situations[avant:]:
+                    situation["arbre_feuille"] = tree_cible
+                    self.situations.append(situation)
+                copie["cascade_cible_arbre_regle"] = depart
+                copie["cascade_cible_chemin"] = "/".join(str(x) for x in chemin_regle)
+                copie["cascade_cible_valeur"] = valeur
+                copie["cascade_liens"] = liens_feuille(
+                    tree_cible, chemin_regle, noeud_cible, valeur
+                )
                 return copie
             chemin_depart = sous._chemin_noeud(noeud_cible)[:-1]
         else:

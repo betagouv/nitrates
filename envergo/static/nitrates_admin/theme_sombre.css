@@ -185,6 +185,14 @@
   background: #1c1c1c;
 }
 
+.theme-sombre .select-filtre__compte {
+  color: #aaaaaa;
+}
+
+.theme-sombre .select-filtre__compte--vide {
+  color: #f4a67b;
+}
+
 .theme-sombre .yaml-tree__form-label input:focus,
 .theme-sombre .yaml-tree__form-label select:focus {
   border-color: #2f6cd0;

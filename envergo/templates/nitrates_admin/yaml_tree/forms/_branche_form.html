@@ -71,7 +71,7 @@
       <div class="yaml-tree__form-row">
         <label class="yaml-tree__form-label">
           <span>renvoi vers</span>
-          <select name="renvoi_vers_new">
+          <select name="renvoi_vers_new" data-filtrable>
             {% for t in renvoi_targets %}
               <option value="{{ t.id }}"
                       {% if t.id == branche.renvoi_vers %}selected{% endif %}
@@ -109,8 +109,8 @@
       </div>
       <div class="yaml-tree__form-row">
         <label class="yaml-tree__form-label"
-               title="Optionnel : id du nœud de l'arbre cible où atterrir directement. Vide = re-parcours depuis sa racine.">
-          <span>nœud cible</span>
+               title="Optionnel : id du nœud de l'arbre cible où atterrir directement, ou id d'une règle (r_…) à appliquer telle quelle. Vide = re-parcours depuis sa racine.">
+          <span>nœud ou règle cible</span>
           <input type="text"
                  name="noeud_cible"
                  value="{{ branche.noeud_cible|default_if_none:'' }}"
