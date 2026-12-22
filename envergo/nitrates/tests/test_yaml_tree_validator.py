@@ -1934,6 +1934,25 @@ def test_patch_retrait_contradictoire_echoue(patch):
     assert any("à la fois retiré" in e for e in exc.value.errors)
 
 
+def test_patch_retrait_d_une_pc_fusion_echoue():
+    """Une regle porte les composants (pc1, pc2), jamais la PC fusion : la
+    retirer serait sans effet. Le message dit quoi retirer a la place."""
+    ref = {
+        **_REF_PATCH,
+        "codes_prescription": {
+            "pc1": {},
+            "pc2": {},
+            "pc1_pc2": {"composants_fusion": ["pc1", "pc2"]},
+        },
+    }
+    validate_arbre(_arbre_avec_patch({"retirer_code_prescription": ["pc2"]}), ref)
+    with pytest.raises(ValidationError) as exc:
+        validate_arbre(
+            _arbre_avec_patch({"retirer_code_prescription": ["pc1_pc2"]}), ref
+        )
+    assert any("PC fusion (pc1 + pc2)" in e for e in exc.value.errors)
+
+
 # ─── Robustesse : gardes defensives (entrees non conformes) ─────────────────
 
 

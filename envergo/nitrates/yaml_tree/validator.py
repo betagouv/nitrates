@@ -1199,6 +1199,20 @@ def _check_references_referentiels(arbre: dict, referentiels: dict) -> list[str]
         retraits = (patch or {}).get("retirer_code_prescription") or []
         for message in erreurs_patch(patch):
             errors.append(f"[reference] patch {cible} : {message}")
+        # Une PC fusion (pc1_pc12) n'est jamais portee par une regle : la
+        # regle porte ses composants, la fusion est choisie a l'affichage. La
+        # retirer serait sans effet, en silence.
+        for pc in retraits:
+            entree = referentiels.get("codes_prescription", {}).get(pc)
+            composants = (
+                entree.get("composants_fusion") if isinstance(entree, dict) else None
+            )
+            if composants:
+                errors.append(
+                    f"[reference] patch {cible} : '{pc}' est une PC fusion "
+                    f"({' + '.join(composants)}) — retirer le ou les composants "
+                    f"voulus, la fusion disparaît d'elle-même"
+                )
         paires = (
             list(remap.items())
             + [(pc, pc) for pc in ajouts]
