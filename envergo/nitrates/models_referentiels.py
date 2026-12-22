@@ -330,8 +330,14 @@ class CodePrescription(_NaturalKeyByIdentifiant):
     toujours_affiche = models.BooleanField(
         default=False,
         help_text=(
-            "Si True, ce code est affiché sur toutes les règles "
-            "(prescriptions générales d'interdiction permanente)."
+            "Si coché, le contenu de cette PC est affiché en permanence sous le "
+            "calendrier du résultat, au même endroit que les plafonds, au lieu "
+            "d'être rangé derrière le lien « Voir les conditions d'épandage "
+            "spécifiques ». Contrairement à un plafond, les périodes "
+            "« autorisation sous condition » restent en orange. Vaut pour une "
+            "PC portée par la règle (y compris par un post-traitement), pas "
+            "pour une PC posée sur une période. C'est la PC affichée, après "
+            "fusion et déclinaison régionale, qui compte."
         ),
     )
     plafond = models.BooleanField(

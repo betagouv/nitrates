@@ -30,8 +30,9 @@ le JS resolve les bornes event+offset.
 
 {% comment %}
 CR 2026-08 : on sérialise la règle ENRICHIE de l'info plafond
-(codes_prescription_plafond + tous_plafonds), pour que le calendrier dynamique
-sorte les PC plafond du drawer et peigne en vert une règle 100 % plafond.
+(codes_prescription_sous_calendrier + tous_plafonds), pour que le calendrier
+dynamique sorte du drawer les PC rendues sous le calendrier (plafonds et PC
+toujours affichees, #750) et peigne en vert une règle 100 % plafond.
 {% endcomment %}
 {% calculatrice_data_json ev.regle codes_prescription as calc_data %}
 {{ calc_data|json_script:"nitrates-calculatrice-data" }}

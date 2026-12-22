@@ -25,7 +25,11 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from envergo.nitrates.templatetags.nitrates_tags import _day_of_year, _parse_jjmm
+from envergo.nitrates.templatetags.nitrates_tags import (
+    _day_of_year,
+    _est_sous_calendrier,
+    _parse_jjmm,
+)
 from envergo.nitrates.yaml_tree import (
     BesoinCatalogue,
     ParcoursError,
@@ -303,7 +307,9 @@ class Cellule:
     regle: Resultat | None = None
     segments: list[dict] = field(default_factory=list)
     hypotheses: list[str] = field(default_factory=list)
-    pcs: list[dict] = field(default_factory=list)  # PC hors plafond (drawer)
+    # PC hors plafond : tiroir, ou sous le calendrier si `sous_calendrier`
+    # (PC toujours affichee, #750)
+    pcs: list[dict] = field(default_factory=list)
     plafonds: list[dict] = field(default_factory=list)  # PC plafond (inline)
     arbre_name: str = ""
     chemin: list[str] = field(default_factory=list)
@@ -914,6 +920,8 @@ def construire_matrice(
                     if _est_plafond(code, referentiel_pc):
                         cellule.plafonds.append(entry)
                     else:
+                        if _est_sous_calendrier(code, referentiel_pc):
+                            entry["sous_calendrier"] = True
                         cellule.pcs.append(entry)
                 for code, dates_periodes in pc_periodes.items():
                     data = referentiel_pc.get(code) or {}

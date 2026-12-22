@@ -802,3 +802,26 @@ test("#729 : le lien d'une période échappe ses attributs", () => {
   assert.doesNotMatch(html, /<img/);
   assert.match(html, /data-drawer-codes="pc_a&quot;&gt;&lt;img src=x&gt;"/);
 });
+
+test("#750 : les PC rendues sous le calendrier ne vont pas au tiroir", () => {
+  // pc12 = plafond, pc6 = toujours affichée : rendues sous le calendrier.
+  const data = {
+    codes_prescription: ["pc1", "pc12", "pc6"],
+    codes_prescription_sous_calendrier: ["pc12", "pc6"],
+    codes_prescription_plafond: ["pc12"],
+  };
+  assert.deepStrictEqual(cal.codesPrescriptionTiroir(data), ["pc1"]);
+  // Que des PC sous le calendrier : rien pour le tiroir, donc pas de lien.
+  assert.deepStrictEqual(
+    cal.codesPrescriptionTiroir({
+      codes_prescription: ["pc6"],
+      codes_prescription_sous_calendrier: ["pc6"],
+    }),
+    []
+  );
+  assert.deepStrictEqual(
+    cal.codesPrescriptionTiroir({ codes_prescription: ["pc1"] }),
+    ["pc1"]
+  );
+  assert.deepStrictEqual(cal.codesPrescriptionTiroir({}), []);
+});

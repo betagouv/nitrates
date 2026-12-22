@@ -498,19 +498,34 @@ _SECTION_TITRE = {
 #     plafond s'appliquant de toute façon sur toute la période autorisée.
 
 
-def _est_plafond(cp, referentiel) -> bool:
-    """True si le slug de PC `cp` est marqué `plafond` dans le référentiel
+def _drapeau_pc(cp, referentiel, champ) -> bool:
+    """Valeur booleenne du champ `champ` de la PC `cp` dans le referentiel
     `codes_prescription` (dict {slug: data}). `data` est un dict en runtime,
-    mais peut être un objet (SimpleNamespace) dans certains contextes de test :
-    on tolère les deux formes."""
+    un objet (SimpleNamespace) dans certains tests : on tolere les deux."""
     if not cp or not referentiel:
         return False
     data = referentiel.get(str(cp))
     if data is None:
         return False
     if isinstance(data, dict):
-        return bool(data.get("plafond"))
-    return bool(getattr(data, "plafond", False))
+        return bool(data.get(champ))
+    return bool(getattr(data, champ, False))
+
+
+def _est_plafond(cp, referentiel) -> bool:
+    """True si la PC `cp` est marquee `plafond` dans le referentiel."""
+    return _drapeau_pc(cp, referentiel, "plafond")
+
+
+# PC rendue SOUS LE CALENDRIER (et non dans le tiroir des conditions) : un
+# plafond, ou une PC cochee « toujours affichee » (#750). Seul le plafond
+# repeint en vert les periodes sous condition (regle_uniquement_plafonds).
+# Ne vaut que pour les PC portees par la regle : une PC posee sur une periode
+# (#729) reste au tiroir, rattachee a sa periode.
+def _est_sous_calendrier(cp, referentiel) -> bool:
+    return _est_plafond(cp, referentiel) or _drapeau_pc(
+        cp, referentiel, "toujours_affiche"
+    )
 
 
 @register.filter
@@ -520,19 +535,19 @@ def est_pc_plafond_couvert(cp, referentiel=None) -> bool:
 
 
 @register.simple_tag
-def codes_prescription_plafond_couvert(regle, referentiel=None) -> list:
-    """Sous-liste des codes_prescription de `regle` qui sont des plafonds
-    (a rendre INLINE sous le calendrier)."""
+def codes_prescription_sous_calendrier(regle, referentiel=None) -> list:
+    """Codes_prescription de `regle` rendus sous le calendrier : plafonds et
+    PC « toujours affichees » (#750), dans l'ordre de la regle."""
     codes = getattr(regle, "codes_prescription", None) or []
-    return [cp for cp in codes if _est_plafond(cp, referentiel)]
+    return [cp for cp in codes if _est_sous_calendrier(cp, referentiel)]
 
 
 @register.simple_tag
-def codes_prescription_hors_plafond(regle, referentiel=None) -> list:
-    """Sous-liste des codes_prescription de `regle` qui NE sont PAS des plafonds
-    (a rendre dans le drawer conditions, #271)."""
+def codes_prescription_tiroir(regle, referentiel=None) -> list:
+    """Codes_prescription de `regle` rendus dans le tiroir des conditions
+    (#271) : tous ceux qui ne sont pas rendus sous le calendrier."""
     codes = getattr(regle, "codes_prescription", None) or []
-    return [cp for cp in codes if not _est_plafond(cp, referentiel)]
+    return [cp for cp in codes if not _est_sous_calendrier(cp, referentiel)]
 
 
 @register.simple_tag
@@ -631,31 +646,35 @@ def calculatrice_data_json(regle, referentiel=None) -> dict:
     """Dict JSON de la regle calculatrice (couvert) ENRICHI de l'info plafond,
     pour le calendrier dynamique (calculatrice-calendrier.js).
 
-    On ajoute deux cles au `to_json_dict` : `codes_prescription_plafond` (la
-    sous-liste des slugs de PC marques `plafond` dans le referentiel) et
-    `tous_plafonds` (True si toutes les PC de la regle sont des plafonds -> ses
-    periodes ASC sont peintes en vert cote JS). Ainsi le JS n'a plus besoin de
-    connaitre les identifiants de PC : il lit le champ, comme le back."""
+    On ajoute au `to_json_dict` : `codes_prescription_sous_calendrier` (slugs
+    rendus sous le calendrier, donc sortis du tiroir : plafonds et PC
+    « toujours affichees », #750), `codes_prescription_plafond` (les seuls
+    plafonds) et `tous_plafonds` (True si toutes les PC de la regle sont des
+    plafonds -> ses periodes ASC sont peintes en vert cote JS). Ainsi le JS
+    n'a pas besoin de connaitre les identifiants de PC : il lit les champs,
+    comme le back."""
     base = regle.to_json_dict() if regle is not None else {}
     codes = getattr(regle, "codes_prescription", None) or []
     plafonds = [cp for cp in codes if _est_plafond(cp, referentiel)]
+    base["codes_prescription_sous_calendrier"] = codes_prescription_sous_calendrier(
+        regle, referentiel
+    )
     base["codes_prescription_plafond"] = plafonds
     base["tous_plafonds"] = (
         bool(codes) and len(plafonds) == len(codes) and not _codes_periodes(regle)
     )
-    base["conditions_hors_periode"] = _pc_post_traitement_hors_plafond(
-        regle, referentiel
-    )
+    base["conditions_hors_periode"] = _pc_post_traitement_au_tiroir(regle, referentiel)
     return base
 
 
-def _pc_post_traitement_hors_plafond(regle, referentiel=None) -> bool:
-    """True si la feuille porte une prescription hors plafond ajoutée par un
-    post-traitement (#703), d'après la trace `origines` du résultat."""
+def _pc_post_traitement_au_tiroir(regle, referentiel=None) -> bool:
+    """True si la feuille porte une prescription ajoutee par un
+    post-traitement (#703) qui va au tiroir (pas rendue sous le calendrier),
+    d'apres la trace `origines` du resultat."""
     origines = (getattr(regle, "origines", None) or {}).get("codes_prescription")
     return any(
         o.get("source") == "post_traitement"
-        and not _est_plafond(o.get("code"), referentiel)
+        and not _est_sous_calendrier(o.get("code"), referentiel)
         for o in origines or []
     )
 
@@ -672,18 +691,22 @@ def lien_conditions_hors_periode(regle, referentiel=None) -> bool:
     Les feuilles sans post-traitement gardent leur affichage."""
     if regle is None:
         return False
+    # La trace porte les codes de base, avant fusion et declinaison : on
+    # verifie aussi que le tiroir a bien du contenu (comme le JS, #750).
     return (
-        _pc_post_traitement_hors_plafond(regle, referentiel)
+        _pc_post_traitement_au_tiroir(regle, referentiel)
         and nb_periodes_sous_condition(regle) == 0
+        and conditions_generales_a_du_contenu(regle, referentiel)
     )
 
 
 @register.simple_tag
 def drawer_conditions_a_du_contenu(regle, referentiel=None) -> bool:
     """True si le drawer « conditions » a quelque chose a montrer : au moins une
-    PC HORS plafond, ou une note. Les PC plafond etant rendues inline sous le
-    calendrier, une regle qui n'a QUE des PC plafond ne doit PAS afficher le lien
-    / drawer (#271, CR 2026-08)."""
+    PC qui n'est pas rendue sous le calendrier, ou une note. Les plafonds et les
+    PC « toujours affichees » (#750) etant rendus sous le calendrier, une regle
+    qui n'a QUE de celles-la ne doit PAS afficher le lien / drawer (#271,
+    CR 2026-08)."""
     if regle is None:
         return False
     if conditions_generales_a_du_contenu(regle, referentiel):
@@ -695,14 +718,14 @@ def drawer_conditions_a_du_contenu(regle, referentiel=None) -> bool:
 @register.simple_tag
 def conditions_generales_a_du_contenu(regle, referentiel=None) -> bool:
     """True si la feuille porte des conditions qui valent pour TOUTES ses
-    periodes sous condition : une note, ou une PC hors plafond posee sur la
+    periodes sous condition : une note, ou une PC du tiroir posee sur la
     regle. C'est ce qui decide du lien commun « pour ces periodes » ; une
     prescription posee sur une periode a son lien sous cette periode (#729)."""
     if regle is None:
         return False
     if getattr(regle, "note", None):
         return True
-    return len(codes_prescription_hors_plafond(regle, referentiel)) > 0
+    return len(codes_prescription_tiroir(regle, referentiel)) > 0
 
 
 @register.simple_tag

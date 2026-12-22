@@ -701,6 +701,10 @@
                             <code>{{ pc.code }}</code>
                             {% if pc.mots_cles %}— <strong>{{ pc.mots_cles }}</strong>{% endif %}
                             {% if pc.periodes %}<span class="matrice-badge">seulement {{ pc.periodes|join:", " }}</span>{% endif %}
+                            {% if pc.sous_calendrier %}
+                              <span class="matrice-badge"
+                                    title="PC toujours affichée : rendue sous le calendrier, pas dans le tiroir des conditions">sous le calendrier</span>
+                            {% endif %}
                           </p>
                           {% comment %}
                           Texte intégral de la PC : son contenu riche (blocs DSFR).

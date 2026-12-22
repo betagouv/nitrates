@@ -109,6 +109,8 @@
   // (côté back), sérialisé dans `data.codes_prescription_plafond` (slugs) et
   // `data.tous_plafonds`. Plus de regexp d'identifiant côté JS : on lit le
   // champ, comme le calendrier statique (nitrates_tags.py).
+  // Les PC rendues sous le calendrier (plafonds et PC toujours affichees,
+  // #750) arrivent dans `data.codes_prescription_sous_calendrier`.
 
   // Titre de section du récap (#159, maquette : regroupement par régime, une
   // liste à puces par section). Ordre = du moins au plus restrictif, pour
@@ -746,6 +748,19 @@
     };
   }
 
+  // PC de la regle qui vont au tiroir : toutes sauf celles rendues sous le
+  // calendrier par le gabarit (plafonds et PC toujours affichees, #750).
+  function codesPrescriptionTiroir(d) {
+    const sousCalendrier = new Set(
+      ((d && d.codes_prescription_sous_calendrier) || []).map((cp) =>
+        String(cp)
+      )
+    );
+    return ((d && d.codes_prescription) || []).filter(
+      (cp) => !sousCalendrier.has(String(cp))
+    );
+  }
+
   // Lien vers le tiroir des conditions posé HORS de la section « autorisation
   // sous condition » (#703) : seulement si aucune période sous condition ne le
   // porte déjà, que le tiroir a du contenu, et qu'une prescription vient d'un
@@ -875,6 +890,7 @@
       classesBordZone,
       textesDates,
       lienConditionsHorsPeriode,
+      codesPrescriptionTiroir,
       codesParJour,
       decouperParCodes,
       lienConditionsPeriode,
@@ -1744,16 +1760,10 @@
     // CR 2026-08 : on EXCLUT les PC « plafond sur couvert » (PC12-15 & fusions/
     // overrides) : elles s'appliquent sur tout le 2nd semestre, pas seulement sur
     // la période ASC -> rendues inline sous le calendrier (côté template), pas
-    // dans le drawer. Le lien n'apparaît donc que s'il reste des PC HORS plafond
-    // ou une note.
+    // dans le drawer. Idem pour les PC toujours affichees (#750). Le lien
+    // n'apparaît donc que s'il reste des PC pour le tiroir ou une note.
     const ascPuces = pucesParRegime.autorisation_sous_condition || [];
-    const plafonds = new Set(
-      (data.codes_prescription_plafond || []).map((cp) => String(cp))
-    );
-    const pcHorsPlafond = (data.codes_prescription || []).filter(
-      (cp) => !plafonds.has(String(cp))
-    );
-    const aDuContenu = pcHorsPlafond.length > 0 || data.note;
+    const aDuContenu = codesPrescriptionTiroir(data).length > 0 || data.note;
     // #729 : le lien commun ne vaut que pour des conditions communes a toutes
     // les periodes. Avec une seule periode, ses prescriptions propres passent
     // par ce meme lien (il n'y a rien a distinguer).

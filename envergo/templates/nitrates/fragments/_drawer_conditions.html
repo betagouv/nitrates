@@ -65,10 +65,11 @@ tout. Sans prescription de période, il n'y a que le groupe « general ».
     Prescription(s) conditionnée(s) : contenu riche PC (#136), dans le drawer.
     On EXCLUT les PC « plafond sur couvert » (PC12-15 & fusions/overrides) : elles
     s'appliquent sur tout le 2nd semestre, pas seulement sur la période ASC, donc
-    elles restent INLINE sous le calendrier (cf. _panneau_resultat.html). Ici on ne
-    garde que les PC hors-plafond, vraiment spécifiques à la période sous condition.
+    elles restent INLINE sous le calendrier (cf. _panneau_resultat.html). Idem pour
+    les PC cochees « toujours affichee » (#750). Ici on ne garde que les PC
+    vraiment spécifiques à la période sous condition.
     {% endcomment %}
-    {% codes_prescription_hors_plafond ev.regle codes_prescription as pc_drawer %}
+    {% codes_prescription_tiroir ev.regle codes_prescription as pc_drawer %}
     {% if pc_drawer %}
       {% for cp in pc_drawer %}
         {% with pc=codes_prescription|get_item:cp %}

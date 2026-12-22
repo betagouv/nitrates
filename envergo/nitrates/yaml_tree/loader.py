@@ -156,6 +156,8 @@ def _build_referentiels() -> dict:
             entry["blocs"] = blocs
         if pc.note_reglementaire_id:
             entry["note_reglementaire"] = pc.note_reglementaire.identifiant
+        # #750 : rendue sous le calendrier comme un plafond, sans repeindre
+        # les periodes sous condition (cf. nitrates_tags._est_sous_calendrier).
         if pc.toujours_affiche:
             entry["toujours_affiche"] = True
         # #271 / CR 2026-08 : un « code » de plafond (PC12-16, abus de langage)
