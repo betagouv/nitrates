@@ -142,6 +142,30 @@
   margin-bottom: 0.5rem;
 }
 
+.geo__export {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0 0 0.5rem;
+}
+
+.geo__bouton {
+  display: inline-block;
+  padding: 0.35rem 0.8rem;
+  border-radius: 4px;
+  background: #000091;
+  color: #fff;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.geo__bouton:hover,
+.geo__bouton:focus {
+  background: #1212ff;
+  color: #fff;
+}
+
 .geo__pastille {
   display: inline-block;
   width: 0.85rem;
@@ -206,4 +230,9 @@
 
 .theme-sombre .geo__alerte {
   background: #2b1514;
+}
+
+.theme-sombre .geo__bouton {
+  background: #8585f6;
+  color: #000;
 }

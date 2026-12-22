@@ -573,7 +573,7 @@
   function initCartes() {
     document.querySelectorAll("[data-geo-carte]").forEach((l) => {
       const choisir = (e) => {
-        if (e.target.closest("a[target]")) return;
+        if (e.target.closest("a[target], a[download]")) return;
         e.preventDefault();
         choisirCarte(l.getAttribute("data-geo-carte"));
       };

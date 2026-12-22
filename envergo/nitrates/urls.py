@@ -181,6 +181,16 @@ urlpatterns = [
         name="nitrates_admin_geo_carte_zones",
     ),
     path(
+        "admin/nitrates/geo/carte/<int:pk>/export.gpkg",
+        views_admin_geo.carte_export,
+        name="nitrates_admin_geo_carte_export",
+    ),
+    path(
+        "admin/nitrates/geo/cartes/export.gpkg",
+        views_admin_geo.cartes_export,
+        name="nitrates_admin_geo_cartes_export",
+    ),
+    path(
         "admin/nitrates/geo/departements/",
         views_admin_geo.departements_geojson,
         name="nitrates_admin_geo_departements",

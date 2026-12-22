@@ -1,5 +1,8 @@
 """Améliorations de l'admin (#713 et sous-tickets)."""
 
+import json
+import shutil
+
 import pytest
 
 from envergo.nitrates.models import DecisionTree
@@ -221,8 +224,6 @@ def test_comparaison_echappe_le_html():
 
 @pytest.mark.urls("config.urls_nitrates")
 def test_vue_comparer_lecture_seule_et_contenu_en_cours(client, staff):
-    import json
-
     from envergo.nitrates.models import CodePrescription
 
     a = CodePrescription.objects.get(identifiant="pc11")
@@ -420,8 +421,6 @@ def test_page_geo_et_onglets(client, staff):
 def test_geo_tout_le_zonage(client, staff):
     """Un zonage sur plusieurs regions (note 5) s'affiche d'un tenant :
     l'option « Tout le zonage » charge les departements ou il a des communes."""
-    import json
-
     from envergo.nitrates.views_admin_geo import departements_du_zonage
 
     assert departements_du_zonage("zone_mais_bretagne") == ["22", "29", "35", "56"]
@@ -552,3 +551,100 @@ def test_theme_charge_partout(client, staff, pan_zar):
         assert "nitrates_admin/theme_sombre.css" in html
     html = client.get(f"/admin/nitrates/arbre-decision/?tree_id={pan.pk}").content
     assert b"data-theme-bascule" in html
+
+
+# ─── Export GeoPackage des cartes SIG ───────────────────────────────────────
+
+
+@pytest.mark.urls("config.urls_nitrates")
+def test_export_sig_reserve_au_staff(client):
+    assert client.get("/admin/nitrates/geo/cartes/export.gpkg").status_code == 302
+    assert client.get("/admin/nitrates/geo/carte/1/export.gpkg").status_code == 302
+
+
+@pytest.mark.urls("config.urls_nitrates")
+def test_export_sig_carte_introuvable(client, staff):
+    assert client.get("/admin/nitrates/geo/carte/999999/export.gpkg").status_code == 404
+
+
+ATTRIBUTS_PIEGES = {
+    "CdEuBassin": "FRG",
+    "millesime": "2026.2",
+    "nb_features_source": 2,
+    "fusionne": True,
+    "geom": "attribut homonyme",
+    "cle 'piegee\"": "x'); DROP TABLE geodata_zone; --",
+}
+
+
+def _carte_zv():
+    from envergo.geodata.tests.factories import MapFactory, ZoneFactory
+
+    carte = MapFactory(name="ZV nitrates — national", version="2026.2", zones=[])
+    zone = ZoneFactory(map=carte, attributes=ATTRIBUTS_PIEGES)
+    return carte, zone
+
+
+def test_export_sig_requete_attributs_types_et_echappes():
+    """La requete passee a ogr2ogr : une colonne par attribut, nombres et
+    booleens types, cles piegees (guillemets, nom reserve) echappees,
+    geometrie identique a la base."""
+    from django.db import connection
+
+    from envergo.nitrates.export_sig import requete_carte
+
+    carte, zone = _carte_zv()
+    with connection.cursor() as cur:
+        cur.execute(requete_carte(carte.pk))
+        noms = [c.name for c in cur.description]
+        (ligne,) = cur.fetchall()
+    p = dict(zip(noms, ligne))
+    assert p["zone_id"] == zone.pk
+    assert p["CdEuBassin"] == "FRG" and p["millesime"] == "2026.2"
+    assert p["nb_features_source"] == 2.0 and p["fusionne"] is True
+    assert p["attr_geom"] == "attribut homonyme"
+    assert p["cle 'piegee\""] == "x'); DROP TABLE geodata_zone; --"
+    assert p["surface_km2"] > 0
+    assert "geom" in noms
+
+
+@pytest.mark.skipif(not shutil.which("ogr2ogr"), reason="ogr2ogr (GDAL) absent")
+@pytest.mark.urls("config.urls_nitrates")
+def test_export_sig_gpkg_par_ogr2ogr(client, staff, tmp_path):
+    """Le vrai ogr2ogr ecrit un GeoPackage telechargeable : une couche par
+    carte, en WGS 84, colonnes typees.
+
+    ogr2ogr lit la base par sa propre connexion et ne voit pas les lignes du
+    test (transaction non commitee) : la couche est vide, mais son schema
+    vient de la requete. Pas de transaction=True, qui viderait la base de
+    test reutilisee (--reuse-db) et les donnees des migrations."""
+    import fiona
+
+    carte, _ = _carte_zv()
+    r = client.get(f"/admin/nitrates/geo/carte/{carte.pk}/export.gpkg")
+    assert r.status_code == 200
+    assert r["Content-Type"] == "application/geopackage+sqlite3"
+    assert 'filename="zv_nitrates_national_2026_2_' in r["Content-Disposition"]
+    chemin = tmp_path / "carte.gpkg"
+    chemin.write_bytes(b"".join(r.streaming_content))
+    couche = f"carte_{carte.pk}_zv_nitrates_national_2026_2"
+    assert fiona.listlayers(chemin) == [couche]
+    with fiona.open(chemin, layer=couche) as src:
+        assert src.crs.to_epsg() == 4326
+        assert src.schema["geometry"] == "MultiPolygon"
+        types = dict(src.schema["properties"])
+    assert types["nb_features_source"] == "float"
+    assert types["fusionne"] == "bool"
+    assert {"zone_id", "surface_km2", "attr_geom", "cle 'piegee\""} <= set(types)
+
+    r = client.get("/admin/nitrates/geo/cartes/export.gpkg")
+    assert r.status_code == 200
+    chemin = tmp_path / "toutes.gpkg"
+    chemin.write_bytes(b"".join(r.streaming_content))
+    assert couche in fiona.listlayers(chemin)
+
+
+@pytest.mark.urls("config.urls_nitrates")
+def test_page_geo_boutons_export(client, staff):
+    html = client.get("/admin/nitrates/geo/?onglet=cartes").content.decode()
+    assert "/admin/nitrates/geo/cartes/export.gpkg" in html
