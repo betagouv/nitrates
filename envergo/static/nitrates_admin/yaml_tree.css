@@ -1405,6 +1405,39 @@ details[open] > summary.yaml-tree__row::before {
   font-weight: 600;
 }
 
+/* #757 : codes de l'en-tete. Le code ecrit dans l'arbre est barre quand le
+   simulateur affiche une autre redaction (fusion, declinaison regionale). */
+.pc-apercu__titre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.4rem;
+}
+
+.pc-apercu__code {
+  color: #fff;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+
+.pc-apercu__code:hover,
+.pc-apercu__code:focus-visible,
+.pc-apercu__code.is-montree {
+  text-decoration: underline;
+}
+
+.pc-apercu__code--barre,
+.pc-apercu__code--barre:hover,
+.pc-apercu__code--barre.is-montree {
+  text-decoration: line-through;
+  opacity: 0.8;
+}
+
+.pc-apercu__note {
+  font-weight: 400;
+  opacity: 0.85;
+}
+
 .pc-apercu__cadre {
   flex: 1;
   width: 100%;

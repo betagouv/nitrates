@@ -715,6 +715,11 @@
 {% endblock %}
 
 {% block extra_js %}
-  {% comment %}PC cliquables + apercu au survol (#716).{% endcomment %}
-  <script src="{% static_v 'nitrates_admin/pc_apercu.js' %}" defer></script>
+  {% comment %}
+  PC cliquables + apercu au survol (#716). data-pc-tree : l'arbre affiche, dont
+  la geo sert a montrer la PC resolue par la cascade (#757).
+  {% endcomment %}
+  <script src="{% static_v 'nitrates_admin/pc_apercu.js' %}"
+          {% if tree.pk %}data-pc-tree="{{ tree.pk }}"{% endif %}
+          defer></script>
 {% endblock %}
