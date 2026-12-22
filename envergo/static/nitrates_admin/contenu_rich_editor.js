@@ -299,6 +299,199 @@
     }
   }
 
+  // ── Copier / coller tout un contenu (#758) ──────────────────────────────
+  // La selection a la souris d'Editor.js ne passe pas d'un bloc a l'autre :
+  // recopier une PC dans une autre se faisait ligne par ligne. Deux boutons
+  // copient et collent le contenu entier, au format DSFR (celui de la base),
+  // donc sans rien perdre : sous-puces, gras, liens syndiques, tableaux.
+  // La copie part dans le presse-papiers (texte JSON, collable dans un autre
+  // environnement) et dans le stockage local du navigateur (repli si la
+  // lecture du presse-papiers est refusee).
+  const MARQUE_COPIE = "nitrates-contenu-riche";
+  const CLE_COPIE = "nitrates:contenu-riche-copie";
+
+  function empaqueterCopie(blocs, origine) {
+    return JSON.stringify({
+      type: MARQUE_COPIE,
+      schema: 1,
+      origine: origine || "",
+      copie_le: Date.now(),
+      blocs: blocs || [],
+    });
+  }
+
+  // Texte du presse-papiers ou du stockage -> copie valide, ou null.
+  function lireCopie(texte) {
+    let copie;
+    try {
+      copie = JSON.parse(texte || "");
+    } catch (e) {
+      return null;
+    }
+    if (!copie || copie.type !== MARQUE_COPIE || !Array.isArray(copie.blocs)) {
+      return null;
+    }
+    // Seuls les blocs que l'editeur sait relire sont gardes.
+    const blocs = editorToDsfr(dsfrToEditor(copie.blocs));
+    if (!blocs.length) return null;
+    return {
+      blocs: blocs,
+      origine: String(copie.origine || ""),
+      copie_le: Number(copie.copie_le) || 0,
+    };
+  }
+
+  // La plus recente des deux copies (presse-papiers, stockage local).
+  function copieLaPlusRecente(a, b) {
+    if (!a) return b || null;
+    if (!b) return a;
+    return b.copie_le > a.copie_le ? b : a;
+  }
+
+  function nbBlocs(n) {
+    return n + (n > 1 ? " blocs" : " bloc");
+  }
+
+  function origineDuChamp(textarea) {
+    const ident = document.querySelector('input[name="identifiant"]');
+    return (ident && ident.value) || document.title || textarea.name || "";
+  }
+
+  function barreCopie(textarea, editor, holder) {
+    const barre = document.createElement("div");
+    barre.className = "cr-copie";
+    const etat = document.createElement("span");
+    etat.className = "cr-copie__etat";
+    etat.setAttribute("role", "status");
+
+    function bouton(libelle, titre, action) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "cr-copie__bouton";
+      b.textContent = libelle;
+      b.title = titre;
+      b.addEventListener("click", function () {
+        etat.classList.remove("cr-copie__etat--erreur");
+        action().catch(function () {
+          dire("Opération impossible.", true);
+        });
+      });
+      barre.appendChild(b);
+      return b;
+    }
+
+    function dire(message, erreur) {
+      etat.textContent = message;
+      etat.classList.toggle("cr-copie__etat--erreur", !!erreur);
+    }
+
+    function copier() {
+      return editor.save().then(function (data) {
+        const blocs = editorToDsfr(data.blocks || []);
+        if (!blocs.length) {
+          dire("Rien à copier : le contenu est vide.", true);
+          return;
+        }
+        const paquet = empaqueterCopie(blocs, origineDuChamp(textarea));
+        try {
+          window.localStorage.setItem(CLE_COPIE, paquet);
+        } catch (e) {
+          // stockage indisponible : le presse-papiers suffit
+        }
+        const fin = function () {
+          dire(
+            "Contenu copié (" +
+              nbBlocs(blocs.length) +
+              "). Ouvrez l'autre contenu puis « Coller ».",
+          );
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(paquet).then(fin, fin);
+        }
+        fin();
+      });
+    }
+
+    function copieDisponible() {
+      let locale = null;
+      try {
+        locale = lireCopie(window.localStorage.getItem(CLE_COPIE));
+      } catch (e) {
+        locale = null;
+      }
+      if (!(navigator.clipboard && navigator.clipboard.readText)) {
+        return Promise.resolve(locale);
+      }
+      return navigator.clipboard.readText().then(
+        function (texte) {
+          return copieLaPlusRecente(lireCopie(texte), locale);
+        },
+        function () {
+          return locale;
+        },
+      );
+    }
+
+    function coller(aLaSuite) {
+      return copieDisponible().then(function (copie) {
+        if (!copie) {
+          dire("Rien à coller : copiez d'abord le contenu d'une PC.", true);
+          return;
+        }
+        return editor.save().then(function (data) {
+          const actuels = data.blocks || [];
+          const nouveaux = dsfrToEditor(copie.blocs);
+          const de = copie.origine ? " de « " + copie.origine + " »" : "";
+          if (!aLaSuite && actuels.length) {
+            const oui = window.confirm(
+              "Remplacer le contenu actuel (" +
+                nbBlocs(actuels.length) +
+                ") par le contenu copié" +
+                de +
+                " (" +
+                nbBlocs(nouveaux.length) +
+                ") ?",
+            );
+            if (!oui) return;
+          }
+          const blocs = aLaSuite ? actuels.concat(nouveaux) : nouveaux;
+          return editor.render({ blocks: blocs }).then(function () {
+            textarea.dispatchEvent(new CustomEvent("cr:change", { bubbles: true }));
+            dire(
+              "Contenu" +
+                de +
+                " collé (" +
+                nbBlocs(nouveaux.length) +
+                "). Pensez à enregistrer.",
+            );
+          });
+        });
+      });
+    }
+
+    bouton(
+      "Copier tout le contenu",
+      "Copie tous les blocs de ce contenu, pour les coller dans un autre",
+      copier,
+    );
+    bouton(
+      "Coller à la place",
+      "Remplace ce contenu par le contenu copié",
+      function () {
+        return coller(false);
+      },
+    );
+    bouton(
+      "Coller à la suite",
+      "Ajoute le contenu copié après les blocs existants",
+      function () {
+        return coller(true);
+      },
+    );
+    barre.appendChild(etat);
+    holder.parentNode.insertBefore(barre, holder);
+  }
+
   // ── Montage ─────────────────────────────────────────────────────────────
   function monter(textarea) {
     if (textarea.dataset.crMounted) return;
@@ -315,7 +508,12 @@
     const holder = document.createElement("div");
     holder.className = "cr-editor-holder";
     textarea.style.display = "none";
-    textarea.parentNode.insertBefore(holder, textarea.nextSibling);
+    // Colonne du champ : la barre de copie au-dessus, l'editeur dessous. Sans
+    // elle, la ligne de formulaire de l'admin (flex) les pose cote a cote.
+    const colonne = document.createElement("div");
+    colonne.className = "cr-champ";
+    colonne.appendChild(holder);
+    textarea.parentNode.insertBefore(colonne, textarea.nextSibling);
 
     const tools = outilsDeBase();
     // Le foldable reçoit les outils de base pour son nested editor.
@@ -339,6 +537,8 @@
         textarea.dispatchEvent(new CustomEvent("cr:change", { bubbles: true }));
       },
     });
+
+    barreCopie(textarea, editor, holder);
 
     // Lecture du contenu en cours, sans enregistrer (comparaison #714).
     textarea.crLireBlocs = function () {
@@ -372,7 +572,13 @@
 
   // Sous Node (tests) : on n'exporte que les conversions, sans toucher au DOM.
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { dsfrToEditor: dsfrToEditor, editorToDsfr: editorToDsfr };
+    module.exports = {
+      dsfrToEditor: dsfrToEditor,
+      editorToDsfr: editorToDsfr,
+      empaqueterCopie: empaqueterCopie,
+      lireCopie: lireCopie,
+      copieLaPlusRecente: copieLaPlusRecente,
+    };
     return;
   }
 

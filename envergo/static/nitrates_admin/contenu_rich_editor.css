@@ -194,3 +194,46 @@
 .cr-foldable__corps .codex-editor__redactor {
   padding-bottom: 0 !important;
 }
+
+/* Colonne du champ : barre de copie puis editeur, l'un sous l'autre. La ligne
+   de formulaire de l'admin est en flex : sans cette colonne, la barre se
+   retrouve a gauche de l'editeur. */
+.cr-champ {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 900px;
+}
+
+/* Copier / coller tout un contenu (#758) : barre au-dessus de l'editeur. */
+.cr-copie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 900px;
+  margin-bottom: 0.4rem;
+}
+
+.cr-copie__bouton {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid #b7c3dc;
+  border-radius: 4px;
+  background: #f5f7fb;
+  color: #1f4789;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.cr-copie__bouton:hover,
+.cr-copie__bouton:focus-visible {
+  background: #e3e9f5;
+}
+
+.cr-copie__etat {
+  font-size: 0.8rem;
+  color: #18753c;
+}
+
+.cr-copie__etat--erreur {
+  color: #b34000;
+}
