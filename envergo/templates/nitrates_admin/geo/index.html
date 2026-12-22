@@ -57,6 +57,12 @@
           </form>
           <p class="geo__aide" data-geo-description></p>
         {% elif onglet == "cartes" %}
+          <p class="geo__export">
+            <a class="geo__bouton"
+               href="{% url 'nitrates_admin_geo_cartes_export' %}"
+               download>Exporter toutes les couches (GeoPackage)</a>
+            <span class="geo__aide">Une couche par carte, géométries complètes en WGS 84, pour comparer dans QGIS.</span>
+          </p>
           <table class="geo__table geo__table--cartes">
             <thead>
               <tr>
@@ -77,6 +83,10 @@
                        href="{% url 'admin:geodata_map_change' c.id %}"
                        target="_blank"
                        rel="noopener">fiche admin ↗</a>
+                    ·
+                    <a class="geo__petit"
+                       href="{% url 'nitrates_admin_geo_carte_export' c.id %}"
+                       download>export GeoPackage ↓</a>
                   </td>
                   <td>{{ c.map_type|default:"—" }}</td>
                   <td>{{ c.is_active|yesno:"✅,—" }}</td>

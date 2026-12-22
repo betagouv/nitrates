@@ -18,8 +18,9 @@ import json
 
 from django.db import connection
 from django.db.models import Count, Sum
-from django.http import Http404, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from envergo.nitrates.connexion import staff_member_required
@@ -307,6 +308,48 @@ def carte_zones(request, pk):
             "emprise": list(emprise) if emprise and emprise[0] is not None else None,
         }
     )
+
+
+def _reponse_gpkg(cartes, nom):
+    from envergo.nitrates.export_sig import ExportImpossible, fichier_gpkg
+
+    try:
+        fichier = fichier_gpkg(cartes)
+    except ExportImpossible as e:
+        return HttpResponse(
+            str(e), status=500, content_type="text/plain; charset=utf-8"
+        )
+    date = timezone.localdate().isoformat()
+    return FileResponse(
+        fichier,
+        as_attachment=True,
+        filename=f"{nom}_{date}.gpkg",
+        content_type="application/geopackage+sqlite3",
+    )
+
+
+@staff_member_required
+def carte_export(request, pk):
+    """Une carte SIG en GeoPackage, geometries completes (pour QGIS)."""
+    from envergo.geodata.models import Map
+
+    carte = Map.objects.filter(pk=pk).first()
+    if carte is None:
+        raise Http404("Carte introuvable")
+    from envergo.nitrates.export_sig import nom_fichier
+
+    return _reponse_gpkg([carte], nom_fichier(carte))
+
+
+@staff_member_required
+def cartes_export(request):
+    """Toutes les cartes SIG dans un seul GeoPackage, une couche par carte."""
+    from envergo.geodata.models import Map
+
+    cartes = list(Map.objects.filter(zones__isnull=False).distinct().order_by("pk"))
+    if not cartes:
+        raise Http404("Aucune carte avec des zones")
+    return _reponse_gpkg(cartes, "couches_sig_nitrates")
 
 
 @staff_member_required
