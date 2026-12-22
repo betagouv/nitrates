@@ -177,10 +177,13 @@ def test_formulaire_affiche_la_periode_de_chaque_prescription(client, staff, bro
     client.force_login(staff)
     html = client.get(_url_edition(brouillon)).content.decode()
     assert _lignes_du_formulaire(html) == [("pc1", ""), ("pc6", "0")]
-    # Seules les periodes sous condition sont proposees.
+    # Periodes sous condition, et interdictions depuis #755.
     assert "seulement période #1 : 01/07 → 31/08" in html
     assert "seulement période #3 : 01/02 → 28/02" in html
-    assert "seulement période #2" not in html
+    assert re.search(r"seulement période #2 : 01/09 → 31/01\s+\(interdiction\)", html)
+    # le mode d'affichage est propose sur chaque ligne, tiroir par defaut
+    assert html.count('name="code_prescription_affichage"') == 2
+    assert not re.search(r'<option value="sous_(periode|calendrier)"\s+selected', html)
 
 
 @pytest.mark.urls("config.urls_nitrates")
@@ -220,6 +223,7 @@ def test_enregistrer_refuse_une_prescription_hors_periode_sous_condition(
         _url_edition(brouillon),
         data={
             **POST_VALIDE,
+            "periodes-1-regime": "plafonnement",
             "code_prescription": ["pc1", "pc6"],
             "code_prescription_periode": ["", "1"],
         },

@@ -1372,6 +1372,55 @@ p.periodes-lien-conditions {
   line-height: 1;
 }
 
+/* #755 : précision posée sur une période et affichée dans le récapitulatif,
+   sous sa période (affichage_prescription: sous_periode). Pas de puce, texte
+   un cran plus petit, filet à gauche pour la rattacher à la ligne du dessus. */
+li.periodes-precision {
+  list-style: none;
+  margin: 0.15rem 0 0.5rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--border-default-grey, #ddd);
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+  color: var(--text-mention-grey, #666);
+}
+
+li.periodes-precision[hidden] {
+  display: none;
+}
+
+/* Les paragraphes du contenu riche ont leur propre taille (DSFR) : on la
+   ramene a celle de la precision. */
+.periodes-precision__pc p,
+.periodes-precision__pc li,
+p.periodes-precision__pc {
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+}
+
+.periodes-precision__pc > .contenu-rich > :last-child,
+p.periodes-precision__pc {
+  margin-bottom: 0;
+}
+
+.periodes-precision__pc + .periodes-precision__pc {
+  margin-top: 0.25rem;
+}
+
+/* #755 : prescription de période affichée en permanence sous le calendrier.
+   Le badge de dates la rattache à sa période. */
+.pc-periode-calendrier[hidden] {
+  display: none;
+}
+
+.pc-periode-calendrier__badges {
+  margin-bottom: 0.25rem;
+}
+
+.pc-periode-calendrier > .fr-accordions-group > .contenu-rich > :first-child {
+  margin-top: 0;
+}
+
 /* Verrou du scroll body quand un drawer est ouvert. */
 body.drawer-open {
   overflow: hidden;
@@ -1412,7 +1461,10 @@ body.drawer-open {
   bottom: 0;
   right: 0;
   width: 66.6667%;
-  max-width: 900px;
+
+  /* #605 : 710px = 650px de texte + 2 x 30px de marge interieure. Au-dela la
+     ligne est trop longue pour etre lue confortablement. */
+  max-width: 710px;
   background: var(--background-default-grey, #fff);
   color: var(--text-default-grey, #161616);
   box-shadow: -4px 0 24px rgb(0 0 0 / 20%);
@@ -1442,6 +1494,25 @@ body.drawer-open {
   padding: 0 30px 30px; /* #410 : padding 30px (maquette) */
   overflow-y: auto;
   flex: 1 1 auto;
+}
+
+/* #605 : un titre de section se rattache a ce qui le suit. 32px au-dessus
+   (24px en dessous, DSFR), sauf le premier titre du tiroir ou d'un groupe,
+   deja separe par l'en-tete ou par le filet du groupe. Les titres d'accordeon
+   ne sont pas des titres de section. */
+.drawer-conditions__contenu h3:not(.fr-accordion__title) {
+  margin-top: 2rem;
+}
+
+.drawer-conditions__groupe
+  > .fr-accordions-group:first-child
+  > .contenu-rich
+  > h3:first-child,
+.drawer-conditions__application
+  + .fr-accordions-group
+  > .contenu-rich
+  > h3:first-child {
+  margin-top: 0;
 }
 
 /* Bloc des tags de dates (déplacé sous le titre par drawer_conditions.js, #410). */

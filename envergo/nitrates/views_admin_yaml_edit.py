@@ -498,17 +498,22 @@ def _contexte_prescriptions(regle: dict) -> dict:
       (`periode` vide), puis celles limitees a une periode (`periode` = index
       de la periode dans la regle).
     - `pc_periodes` : periodes proposees comme cible, soit les periodes
-      d'autorisation sous condition, plus toute periode qui porte deja une
-      prescription (sinon le choix disparaitrait du formulaire sans prevenir).
+      d'autorisation sous condition ou d'interdiction (#755), plus toute
+      periode qui porte deja une prescription (sinon le choix disparaitrait
+      du formulaire sans prevenir).
+    - `pc_affichages` : modes d'affichage d'une prescription de periode (#755).
     """
     from envergo.nitrates.yaml_tree.parcours import (
+        AFFICHAGE_PC_TIROIR,
+        REGIMES_PC_PERIODE,
+        affichage_pc_periode,
         codes_prescription_periode,
         normaliser_codes_prescription,
     )
 
     regle = regle or {}
     lignes = [
-        {"code": code, "periode": ""}
+        {"code": code, "periode": "", "affichage": AFFICHAGE_PC_TIROIR}
         for code in normaliser_codes_prescription(regle.get("code_prescription"))
     ]
     periodes = []
@@ -516,18 +521,39 @@ def _contexte_prescriptions(regle: dict) -> dict:
         if not isinstance(periode, dict):
             continue
         codes = codes_prescription_periode(periode)
-        lignes.extend({"code": code, "periode": index} for code in codes)
+        lignes.extend(
+            {
+                "code": code,
+                "periode": index,
+                "affichage": affichage_pc_periode(periode),
+            }
+            for code in codes
+        )
         regime = periode.get("regime") or regle.get("type")
-        if codes or regime == "autorisation_sous_condition":
+        if codes or regime in REGIMES_PC_PERIODE:
             periodes.append(
                 {
                     "index": index,
                     "numero": index + 1,
                     "du": periode.get("du") or "",
                     "au": periode.get("au") or "",
+                    "interdiction": regime == "interdiction",
                 }
             )
-    return {"pc_lignes": lignes, "pc_periodes": periodes}
+    return {
+        "pc_lignes": lignes,
+        "pc_periodes": periodes,
+        "pc_affichages": PC_AFFICHAGES,
+    }
+
+
+# Modes d'affichage d'une prescription posee sur une periode (#755), dans
+# l'ordre du menu du formulaire de regle.
+PC_AFFICHAGES = (
+    ("tiroir", "dans le tiroir (lien sous la période)"),
+    ("sous_periode", "sous la période, dans le calendrier (texte court)"),
+    ("sous_calendrier", "sous le calendrier, en permanence"),
+)
 
 
 def _regle_from_post(regle_orig: dict, post, form: RegleForm) -> dict:
@@ -818,9 +844,13 @@ class EditBrancheView(View):
         patch_ajouts = (branche.get("patch") or {}).get(
             "ajouter_code_prescription"
         ) or []
+        patch_retraits = (branche.get("patch") or {}).get(
+            "retirer_code_prescription"
+        ) or []
         patch_pc_text = "\n".join(
             [f"{src} -> {dst}" for src, dst in patch_remap.items()]
             + [f"+ {pc}" for pc in patch_ajouts]
+            + [f"- {pc}" for pc in patch_retraits]
         )
         return render(
             request,
@@ -943,6 +973,25 @@ class EditBrancheView(View):
                     expr_err,
                 )
 
+        # Patch contradictoire (#756) : refuse avant d'ecrire, la validation
+        # profonde ne passe qu'a la verification de l'arbre.
+        if "renvoi_vers" in branche or "renvoi_arbre" in branche:
+            from envergo.nitrates.yaml_tree.validator import erreurs_patch
+
+            contradictions = erreurs_patch(
+                _parse_patch(request.POST.get("patch_pc", ""))
+            )
+            if contradictions:
+                return _render_branche_error(
+                    request,
+                    tree,
+                    branche,
+                    parent_path,
+                    valeur,
+                    "",
+                    f"Patch : {contradictions[0]}.",
+                )
+
         # Si la nouvelle valeur != ancienne, on verifie qu'elle n'entre pas
         # en collision avec une autre branche du meme parent.
         if new_valeur != valeur:
@@ -1052,6 +1101,12 @@ def _render_branche_error(request, tree, branche, parent_path, valeur, field, ms
                 parent.get("type_noeud") if isinstance(parent, dict) else None
             ),
             "valeur_choices": _branche_value_choices(tree.contenu, parent_path),
+            # Le bloc « renvoi » du formulaire (cible, patch) revient avec la
+            # saisie : sans la liste des cibles il disparaissait du formulaire.
+            "renvoi_targets": (
+                _list_renvoi_targets(tree.contenu) if "renvoi_vers" in branche else []
+            ),
+            "patch_pc_text": request.POST.get("patch_pc", ""),
         },
         status=422,
     )
@@ -1147,21 +1202,50 @@ _SCOPES_RENVOI_ARBRE = ("national", "region", "zar")
 
 def _parse_patch(raw: str) -> dict:
     """Patch complet saisi dans le textarea : les lignes 'pcX -> pcY'
-    remappent, les lignes '+ pcX' ajoutent un code a la feuille atteinte."""
+    remappent, les lignes '+ pcX' ajoutent un code a la feuille atteinte, les
+    lignes '- pcX' en retirent un (#756)."""
     patch: dict = {}
     remap = _parse_patch_pc(raw)
     if remap:
         patch["code_prescription"] = remap
-    ajouts = []
-    for line in (raw or "").splitlines():
-        line = line.strip()
+    ajouts, retraits = [], []
+    for line in _lignes_patch(raw):
+        # une ligne qui porte '->' est un remap, jamais un ajout ni un retrait
+        if "->" in line:
+            continue
         if line.startswith("+"):
-            pc = _normalise_pc(line[1:])
-            if pc and pc not in ajouts:
-                ajouts.append(pc)
+            cible = ajouts
+        elif line.startswith("-"):
+            cible = retraits
+        else:
+            continue
+        pc = _normalise_pc(line[1:])
+        if pc and pc not in cible:
+            cible.append(pc)
     if ajouts:
         patch["ajouter_code_prescription"] = ajouts
+    if retraits:
+        patch["retirer_code_prescription"] = retraits
     return patch
+
+
+# Tirets que l'on peut coller depuis l'arbre ou un traitement de texte : le
+# signe moins typographique affiche dans l'arbre (U+2212), demi-cadratin,
+# cadratin. Tous valent un retrait en tete de ligne.
+_TIRETS = ("\u2212", "\u2013", "\u2014")
+
+
+def _lignes_patch(raw: str) -> list[str]:
+    """Lignes non vides du textarea, tiret de tete normalise en '-'."""
+    lignes = []
+    for line in (raw or "").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith(_TIRETS):
+            line = "-" + line[1:]
+        lignes.append(line)
+    return lignes
 
 
 def _parse_patch_pc(raw: str) -> dict:
@@ -1170,9 +1254,10 @@ def _parse_patch_pc(raw: str) -> dict:
     un numero nu '13' devient 'pc13'). Ignore les lignes vides / mal formees.
     Accepte '->' ou ':' comme separateur, espaces tolerants."""
     remap: dict = {}
-    for line in (raw or "").splitlines():
-        line = line.strip()
-        if not line:
+    for line in _lignes_patch(raw):
+        # '+ pcX' et '- pcX' sont lus par _parse_patch ; une ligne qui melange
+        # les deux ('- pc12 -> pc14') ne veut rien dire, elle est ignoree
+        if line[0] in "+-":
             continue
         sep = "->" if "->" in line else (":" if ":" in line else None)
         if not sep:
@@ -2709,6 +2794,7 @@ class NoeudsCiblesView(View):
     actifs (par region_code) : on les agrege tous.
 
     Reponse : {"noeuds": [{"id": ..., "label": ...}, ...]} triee par label.
+    La liste contient les noeuds ET les regles (cf. _collecter_noeuds).
     """
 
     def get(self, request, scope):
@@ -2735,30 +2821,36 @@ class NoeudsCiblesView(View):
 
 
 def _collecter_noeuds(contenu: dict, out: dict) -> None:
-    """Remplit `out` {id: label} avec tous les noeuds (formulaire / catalogue /
-    catalogue_parametre) de l'arbre. Le label combine l'id et le texte de la
-    question quand il existe, pour que le selecteur soit lisible."""
+    """Remplit `out` {id: label} avec tous les points d'atterrissage de
+    l'arbre : les noeuds (formulaire / catalogue / catalogue_parametre) et les
+    regles (#756 : un renvoi peut reprendre une regle precise de l'arbre cible,
+    le plus souvent avec un patch de PC). Le label commence par l'id, suivi du
+    texte de la question (noeud) ou du chemin des reponses (regle), pour que
+    le selecteur se filtre aussi bien par id que par mots du chemin."""
 
-    def walk(node):
-        if isinstance(node, dict):
-            nid = node.get("id")
-            type_noeud = node.get("type_noeud")
-            # On ne propose que les vrais noeuds (pas les regles feuilles) :
-            # on ne peut atterrir que sur un noeud, pas une regle.
-            if nid and type_noeud in (
-                "formulaire",
-                "catalogue",
-                "catalogue_parametre",
-            ):
-                texte = (node.get("texte") or "").strip()
-                out[nid] = f"{nid} — {texte}" if texte else nid
-            for v in node.values():
-                walk(v)
-        elif isinstance(node, list):
-            for it in node:
-                walk(it)
+    def walk(node, chemin):
+        if not isinstance(node, dict):
+            return
+        nid = node.get("id")
+        if nid and node.get("type_noeud") in (
+            "formulaire",
+            "catalogue",
+            "catalogue_parametre",
+        ):
+            texte = (node.get("texte") or "").strip()
+            out[nid] = f"{nid} — {texte}" if texte else nid
+        for branche in node.get("branches") or []:
+            if not isinstance(branche, dict):
+                continue
+            libelle = branche.get("libelle") or str(branche.get("valeur", ""))
+            suite = chemin + ([libelle] if libelle else [])
+            if isinstance(branche.get("noeud"), dict):
+                walk(branche["noeud"], suite)
+            regle = branche.get("regle")
+            if isinstance(regle, dict) and regle.get("id"):
+                out[regle["id"]] = f"{regle['id']} — règle : {' > '.join(suite)}"
 
-    walk(contenu.get("arbre", {}).get("noeud"))
+    walk(contenu.get("arbre", {}).get("noeud"), [])
 
 
 # ─── Reprise d'une question complementaire existante (#620) ────────────────

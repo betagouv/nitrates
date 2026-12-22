@@ -4,6 +4,10 @@
 // ctrl-clic = fiche de la PC dans un nouvel onglet. Au survol, une infobulle
 // montre la PC rendue comme sur le site public (apercu en cadre, page
 // contenu-rich/preview?nu=1).
+// #757 : l'arbre cite des codes de base (pc12). L'infobulle montre la PC que
+// le simulateur affiche vraiment pour la geo de l'arbre, apres fusion et
+// declinaison regionale ou ZAR : « pc12 barree → pc12_bzh », les deux
+// cliquables. Le survol d'un code de l'en-tete montre son apercu.
 // Dans le formulaire d'une regle, un petit lien a cote de chaque select de PC
 // suit la valeur choisie.
 
@@ -14,6 +18,11 @@
   const DELAI_FERMETURE = 250;
   const URL_APERCU = "/admin/nitrates/contenu-rich/preview/?type=pc&nu=1&id=";
   const URL_FICHE = "/admin/nitrates/pc/";
+  const URL_RESOLUTION = "/admin/nitrates/pc-resolution/";
+  // Arbre affiche (vue arbre) : pose sur la balise script par le gabarit.
+  const ARBRE_PAGE = document.currentScript
+    ? document.currentScript.getAttribute("data-pc-tree")
+    : null;
 
   let bulle = null;
   let cadre = null;
@@ -21,6 +30,99 @@
   let minuterieOuverture = null;
   let minuterieFermeture = null;
   let lienCourant = null;
+  const resolutions = new Map();
+
+  // Geo pour laquelle resoudre la PC : l'arbre qui porte le lien, sinon celui
+  // de la page, sinon la region choisie dans la vue cascade.
+  function contexteGeo(lien) {
+    const porteur = lien.closest("[data-pc-tree]");
+    const arbre = (porteur && porteur.getAttribute("data-pc-tree")) || ARBRE_PAGE;
+    if (arbre) return "&tree=" + encodeURIComponent(arbre);
+    const territoire = document.getElementById("cascade-territoire");
+    if (territoire && /^\d+$/.test(territoire.value)) {
+      return "&region=" + encodeURIComponent(territoire.value);
+    }
+    return "";
+  }
+
+  function resoudre(lien, code) {
+    const groupe = lien.getAttribute("data-pc-groupe") || code;
+    const url =
+      URL_RESOLUTION +
+      "?code=" +
+      encodeURIComponent(code) +
+      "&groupe=" +
+      encodeURIComponent(groupe) +
+      contexteGeo(lien);
+    if (!resolutions.has(url)) {
+      resolutions.set(
+        url,
+        fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" } })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null),
+      );
+    }
+    return resolutions.get(url);
+  }
+
+  function montrer(code) {
+    const src = URL_APERCU + encodeURIComponent(code);
+    if (cadre.getAttribute("src") !== src) cadre.setAttribute("src", src);
+    titre.querySelectorAll(".pc-apercu__code").forEach((a) => {
+      a.classList.toggle("is-montree", a.getAttribute("data-code") === code);
+    });
+  }
+
+  // Code de l'en-tete : clic = fiche, survol = son apercu. Construit par le
+  // DOM, jamais par innerHTML (les codes viennent des arbres).
+  function codeEntete(code, barre) {
+    const a = document.createElement("a");
+    a.className = "pc-apercu__code" + (barre ? " pc-apercu__code--barre" : "");
+    a.href = URL_FICHE + encodeURIComponent(code) + "/";
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = code.toUpperCase();
+    a.setAttribute("data-code", code);
+    a.title = "Ouvrir la PC " + code + " (nouvel onglet)";
+    a.addEventListener("mouseenter", () => montrer(code));
+    a.addEventListener("focus", () => montrer(code));
+    return a;
+  }
+
+  function note(texte) {
+    const s = document.createElement("span");
+    s.className = "pc-apercu__note";
+    s.textContent = texte;
+    return s;
+  }
+
+  // En-tete de l'infobulle. Sans resolution (ou identique au code) : le code
+  // seul. Sinon le code de l'arbre barre, puis la PC affichee.
+  function ecrireEntete(code, res) {
+    titre.replaceChildren();
+    if (!res || !res.differe) {
+      titre.appendChild(codeEntete(code, false));
+      const ailleurs = (res && res.declinaisons) || [];
+      if (ailleurs.length) {
+        titre.appendChild(note("déclinée :"));
+        ailleurs.forEach((d) => {
+          titre.appendChild(codeEntete(d.code, false));
+          if (d.zone) titre.appendChild(note("(" + d.zone + ")"));
+        });
+      } else {
+        titre.appendChild(note("clic : fiche dans un nouvel onglet"));
+      }
+      return code;
+    }
+    titre.appendChild(codeEntete(code, true));
+    titre.appendChild(note("→"));
+    titre.appendChild(codeEntete(res.resolue, false));
+    const precisions = [];
+    if (res.fusion) precisions.push("fusion de " + res.fusion.composants.join(" + "));
+    if (res.geo) precisions.push(res.geo);
+    if (precisions.length) titre.appendChild(note("· " + precisions.join(" · ")));
+    return res.resolue;
+  }
 
   function creerBulle() {
     bulle = document.createElement("div");
@@ -57,10 +159,14 @@
     if (!bulle) creerBulle();
     clearTimeout(minuterieFermeture);
     if (lienCourant !== lien) {
-      titre.textContent = code.toUpperCase() + " · clic : fiche dans un nouvel onglet";
-      const src = URL_APERCU + encodeURIComponent(code);
-      if (cadre.getAttribute("src") !== src) cadre.setAttribute("src", src);
       lienCourant = lien;
+      ecrireEntete(code, null);
+      // L'apercu attend la resolution : pas d'affichage de la PC de base
+      // suivi d'un saut vers la PC declinee.
+      resoudre(lien, code).then((res) => {
+        if (lienCourant !== lien) return;
+        montrer(ecrireEntete(code, res));
+      });
     }
     placer(lien);
     bulle.classList.add("is-ouverte");

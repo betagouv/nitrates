@@ -246,7 +246,7 @@ laisse l'option de le forcer manuellement pour les cas a la marge.
     <label class="yaml-tree__form-label">
       <span>cible du renvoi</span>
       {% if renvoi_targets %}
-        <select name="c_renvoi_vers" required>
+        <select name="c_renvoi_vers" required data-filtrable>
           <option value="">— choisir une cible —</option>
           {% for t in renvoi_targets %}
             <option value="{{ t.id }}"
@@ -293,8 +293,9 @@ laisse l'option de le forcer manuellement pour les cas a la marge.
   {% endcomment %}
   <div class="yaml-tree__form-row">
     <label class="yaml-tree__form-label">
-      <span>nœud cible (optionnel)</span>
+      <span>nœud ou règle cible (optionnel)</span>
       <select name="c_noeud_cible"
+              data-filtrable
               data-noeud-cible
               data-noeuds-url-base="{% url 'nitrates_admin_noeuds_cibles' 'SCOPE' %}"
               data-selected="{{ form_data.c_noeud_cible|default:'' }}">
@@ -303,7 +304,8 @@ laisse l'option de le forcer manuellement pour les cas a la marge.
     </label>
     <small class="yaml-tree__form-help">
       Choisir un nœud fait démarrer le parcours de l'arbre cible à ce nœud,
-      sans re-poser les questions déjà répondues.
+      sans re-poser les questions déjà répondues. Choisir une règle (r_…)
+      l'applique telle quelle, sans question.
     </small>
   </div>
   {% comment %}

@@ -156,7 +156,12 @@ class ArbreDecisionEvaluator(CriterionEvaluator):
         # RECOMMENCE le parcours sur l'arbre suivant/cible avec LE MEME contexte
         # cumulatif. Le PAN (couvrant) est le filet final.
         restants = list(arbres)
-        par_scope = {a.scope: a for a in arbres}
+        # Apercu d'un brouillon (#756) : le brouillon reste evalue seul, mais
+        # ses renvois EXPLICITES (renvoi_arbre) suivent les arbres actifs du
+        # point, comme en production. Vide hors apercu.
+        suite_apercu = self._suite_apercu(arbres)
+        par_scope = {a.scope: a for a in suite_apercu}
+        par_scope.update({a.scope: a for a in arbres})
         dernier_no_match = None
         # Noeud d'atterrissage pour le PROCHAIN arbre evalue : pose par un
         # renvoi_arbre porteur d'un noeud_cible (renvoi cross-arbre cible). Sinon
@@ -219,6 +224,10 @@ class ArbreDecisionEvaluator(CriterionEvaluator):
                 noeud_depart_prochain = issue.noeud_cible
                 if issue.patch:
                     self._patches_renvoi.append(issue.patch)
+                if suite_apercu:
+                    # Le brouillon vient de renvoyer : la suite est la cascade
+                    # active situee sous lui (une seule fois).
+                    restants, suite_apercu = restants + suite_apercu, []
                 restants = [a for a in restants if a.scope != issue.scope_cible]
                 restants.insert(0, cible)
                 continue
@@ -327,16 +336,36 @@ class ArbreDecisionEvaluator(CriterionEvaluator):
         """
         raw_data = self.moulinette.form_kwargs.get("data", {}) or {}
         draft_id = raw_data.get("draft_tree_id")
+        self._apercu_brouillon = False
         if draft_id:
             try:
                 # Preview d'un draft : un seul arbre (pas de cascade en
                 # preview), mais sous forme d'ArbreCandidat comme le reste de
                 # la cascade (la boucle evaluate() lit .scope/.contenu/.pk).
-                return [candidat_by_id(int(draft_id))]
+                candidat = candidat_by_id(int(draft_id))
+                self._apercu_brouillon = True
+                return [candidat]
             except (DecisionTree.DoesNotExist, ValueError, TypeError):
                 # Draft inexistant : fallback silencieux sur la cascade active.
                 pass
         return select_active_trees(self.catalog)
+
+    def _suite_apercu(self, arbres) -> list[ArbreCandidat]:
+        """Arbres actifs du point situes SOUS le brouillon previsualise (poids
+        strictement inferieur), dans l'ordre de la cascade. Ils ne servent
+        qu'aux renvois explicites du brouillon : un no-match ou une feuille
+        vide du brouillon reste « non disponible » (evaluation hors cascade,
+        voulue). Liste vide hors apercu."""
+        if not getattr(self, "_apercu_brouillon", False) or len(arbres) != 1:
+            return []
+        brouillon = arbres[0]
+        try:
+            actifs = select_active_trees(self.catalog)
+        except DecisionTree.DoesNotExist:
+            return []
+        return [
+            a for a in actifs if a.pk != brouillon.pk and a.weight < brouillon.weight
+        ]
 
     def _contexte_initial(self) -> dict:
         contexte = {

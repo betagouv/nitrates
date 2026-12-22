@@ -23,12 +23,13 @@ def nitrates_site(settings):
     return site
 
 
-def test_toutes_les_zv_en_orange():
+def test_toutes_les_zv_en_rouge_clair():
     """#707 : une seule couleur pour toutes les ZV, le bassin reste dans
-    l'info-bulle. Les lignes par bassin restent éditables dans l'admin."""
+    l'info-bulle. #725 : cette couleur est le rouge clair #f95c5e. Les lignes
+    par bassin restent éditables dans l'admin."""
     c = couleurs_par_cle(MAP_TYPES.zv_nitrates)
     for code in ("*", "FRA", "FRB2", "FRB1-FRC", "FRD", "FRF", "FRG", "FRH"):
-        assert c[code] == "#ff6d00", code
+        assert c[code] == "#f95c5e", code
 
 
 def test_couleur_hex_validee():

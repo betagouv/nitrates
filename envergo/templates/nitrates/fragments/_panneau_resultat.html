@@ -131,8 +131,8 @@ Structure inspiree de la maquette site-nitrates-maquette/index.html :
           {% if ev.regle.type != "calculatrice" %}
             {% periodes_par_section ev.regle codes_prescription as sections_periodes %}
             {% nb_periodes_sous_condition ev.regle as nb_asc %}
-            {# Lien drawer affiché seulement s'il reste des PC HORS plafond (les #}
-            {# PC plafond sont inline sous ce rappel) ou une note. #}
+            {# Lien drawer affiché seulement s'il reste des PC pour le tiroir (plafonds et #}
+            {# PC toujours affichees sont inline sous ce rappel) ou une note. #}
             {% drawer_conditions_a_du_contenu ev.regle codes_prescription as drawer_a_du_contenu %}
             {% comment %}
             #729 : une prescription peut être posée sur UNE période. Le lien
@@ -142,6 +142,14 @@ Structure inspiree de la maquette site-nitrates-maquette/index.html :
             puce, qui ouvre le tiroir sur ce qui s'applique à elle seule.
             {% endcomment %}
             {% conditions_generales_a_du_contenu ev.regle codes_prescription as conditions_generales %}
+            {% comment %}
+            #755 : une prescription peut aussi être posée sur une période
+            d'INTERDICTION, et s'afficher de trois façons (affichage_prescription
+            de la période) : lien vers le tiroir sous la période (défaut), texte
+            sous la période dans ce récapitulatif, ou texte permanent sous le
+            calendrier (rendu plus bas, avec le rappel de ses dates).
+            {% endcomment %}
+            {% conditions_asc_a_du_contenu ev.regle codes_prescription as conditions_asc %}
             {% for section in sections_periodes %}
               <p class="periodes-section-titre">{{ section.titre }} :</p>
               {% comment %}
@@ -187,7 +195,31 @@ Structure inspiree de la maquette site-nitrates-maquette/index.html :
                             aria-hidden="true">{{ puce.justification }}</span>
                     {% endif %}
                   </li>
-                  {% if puce.codes and nb_asc > 1 %}
+                  {% if puce.codes and puce.affichage == "sous_periode" %}
+                    <li class="periodes-precision" data-periode-precision="{{ puce.cle }}">
+                      {% for cp in puce.codes %}
+                        {% with pc=codes_prescription|get_item:cp %}
+                          {% if pc.blocs %}
+                            {# prefixe propre a la periode : la meme PC peut preciser deux periodes #}
+                            {% with prefixe=cp|add:"-"|add:puce.cle %}
+                              <div class="periodes-precision__pc" data-pc="{{ cp }}">{% compile_blocs pc.blocs id_prefix=prefixe %}</div>
+                            {% endwith %}
+                          {% elif pc %}
+                            <p class="periodes-precision__pc" data-pc="{{ cp }}">{{ pc.mots_cles|default:cp }}</p>
+                          {% endif %}
+                        {% endwith %}
+                      {% endfor %}
+                    </li>
+                  {% elif puce.codes and puce.affichage == "tiroir" and puce.regime == "interdiction" %}
+                    <li class="periodes-lien-conditions periodes-lien-conditions--periode">
+                      <a href="#drawer-conditions"
+                         class="fr-link periodes-lien-conditions__link"
+                         data-drawer-open="drawer-conditions"
+                         data-drawer-periode="{{ puce.cle }}"
+                         data-drawer-codes="{{ puce.codes|join:',' }}"
+                         data-drawer-sans-general>Voir les précisions pour cette période</a>
+                    </li>
+                  {% elif puce.codes and puce.affichage == "tiroir" and nb_asc > 1 %}
                     <li class="periodes-lien-conditions periodes-lien-conditions--periode">
                       <a href="#drawer-conditions"
                          class="fr-link periodes-lien-conditions__link"
@@ -200,7 +232,7 @@ Structure inspiree de la maquette site-nitrates-maquette/index.html :
                     </li>
                   {% endif %}
                 {% endfor %}
-                {% if section.titre == "Période d’autorisation sous condition" and nb_asc == 1 and drawer_a_du_contenu %}
+                {% if section.titre == "Période d’autorisation sous condition" and nb_asc == 1 and conditions_asc %}
                   <li class="periodes-lien-conditions">
                     <a href="#drawer-conditions"
                        class="fr-link periodes-lien-conditions__link"
@@ -236,16 +268,53 @@ Structure inspiree de la maquette site-nitrates-maquette/index.html :
           sur la période d'autorisation sous condition. Elles restent donc
           affichées INLINE (et NON dans le drawer conditions), APRES le rappel
           des periodes sous le calendrier (#591 : avant, elles coupaient le
-          calendrier de son rappel). Les autres PC (spécifiques à la période
-          ASC) vont dans le drawer.
+          calendrier de son rappel). Idem pour une PC cochee « toujours affichee »
+          (#750). Les autres PC (spécifiques à la période ASC) vont dans le drawer.
           {% endcomment %}
-          {% codes_prescription_plafond_couvert ev.regle codes_prescription as pc_plafond %}
-          {% for cp in pc_plafond %}
+          {% codes_prescription_sous_calendrier ev.regle codes_prescription as pc_sous_calendrier %}
+          {% for cp in pc_sous_calendrier %}
             {% with pc=codes_prescription|get_item:cp %}
               {% if pc.blocs %}
                 <div class="fr-accordions-group fr-mt-3w">{% compile_blocs pc.blocs id_prefix=cp %}</div>
               {% elif pc %}
                 <h4 class="fr-h6 fr-mt-3w">{{ pc.mots_cles|default:cp }}</h4>
+              {% endif %}
+            {% endwith %}
+          {% endfor %}
+
+          {% comment %}
+          #755 : prescription posée sur une période et affichée en permanence
+          sous le calendrier (affichage_prescription: sous_calendrier). Le texte
+          ne redit pas la période : un badge la rappelle, rouge pâle pour une
+          interdiction, orange pâle pour une autorisation sous condition. Pour
+          un calendrier dynamique, les dates dépendent de la saisie :
+          calculatrice-calendrier.js pose les badges et masque le bloc si la
+          période ne s'applique pas.
+          {% endcomment %}
+          {% pc_periodes_sous_calendrier ev.regle as pc_periodes_calendrier %}
+          {% for groupe in pc_periodes_calendrier %}
+            {% with pc=codes_prescription|get_item:groupe.code %}
+              {% if pc %}
+                {# calendrier dynamique : masque tant que le JS n'a pas pose les dates #}
+                <div class="pc-periode-calendrier fr-mt-3w"
+                     data-pc-periode-calendrier="{{ groupe.code }}"
+                     {% if ev.regle.type == "calculatrice" %}hidden{% endif %}>
+                  <div class="pc-periode-calendrier__badges"
+                       {% if ev.regle.type == "calculatrice" %}data-pc-periode-badges="{{ groupe.code }}"{% endif %}>
+                    {% for periode in groupe.periodes %}
+                      <p class="fr-badge fr-badge--sm {% if periode.interdiction %}fr-badge--pink-tuile{% else %}fr-badge--yellow-tournesol{% endif %} drawer-conditions__date-badge">
+                        {{ periode.phrase }}
+                      </p>
+                    {% endfor %}
+                  </div>
+                  {% if pc.blocs %}
+                    {% with prefixe=groupe.code|add:"-calendrier" %}
+                      <div class="fr-accordions-group">{% compile_blocs pc.blocs id_prefix=prefixe %}</div>
+                    {% endwith %}
+                  {% else %}
+                    <h4 class="fr-h6">{{ pc.mots_cles|default:groupe.code }}</h4>
+                  {% endif %}
+                </div>
               {% endif %}
             {% endwith %}
           {% endfor %}
@@ -294,8 +363,8 @@ Structure inspiree de la maquette site-nitrates-maquette/index.html :
           condition » (cf. plus haut pour les règles non calculatrice ; pour les
           calculatrice/couverts, le lien est injecté par le calendrier dynamique
           près de son recap ASC). Le drawer n'est rendu que s'il y a du contenu
-          conditionné HORS plafond couvert (PC non-plafond ou note) : une règle
-          qui n'a que des PC plafond les affiche inline, sans drawer.
+          conditionné pour le tiroir (PC ni plafond ni toujours affichee, ou
+          note) : une règle qui n'a que de celles-la les affiche inline, sans drawer.
           {% endcomment %}
           {% drawer_conditions_a_du_contenu ev.regle codes_prescription as drawer_a_du_contenu %}
           {% if drawer_a_du_contenu %}

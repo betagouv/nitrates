@@ -155,7 +155,7 @@ test.describe('Nitrates map — fonds, overlays, contrôles', () => {
     expect([...couverts].filter((c) => !METROPOLE.includes(c))).toEqual([]);
     expect(METROPOLE.filter((c) => !couverts.has(c))).toEqual([]);
 
-    // #707 : toutes les ZV sont du même orange (migration 0047), le bassin
+    // #707 : toutes les ZV sont de la même couleur (rouge clair, #725), le bassin
     // ne se lit plus que dans l'info-bulle.
     expect((await rendu()).colorCount).toBe(1);
   });

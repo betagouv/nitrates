@@ -674,3 +674,32 @@ def test_zonage_non_coche_reste_hors_zone(client, django_user_model):
     assert all(not z["actif"] for z in response.context["zonages"])
     cellule = next(c for c in response.context["cellules"] if c.ligne_id == "type_II")
     assert "vigne" not in (cellule.chemin[-1] if cellule.chemin else "")
+
+
+def test_construire_matrice_signale_les_pc_toujours_affichees():
+    """#750 : une PC toujours affichée reste parmi les prescriptions de la
+    cellule, marquée « sous le calendrier » (elle n'est pas un plafond)."""
+    import copy
+
+    referentiels = copy.deepcopy(load_referentiels())
+    kwargs = dict(
+        region_code="32",
+        en_zar=False,
+        en_zone_vulnerable=True,
+        axe="culture",
+        valeur_figee="type_II",
+    )
+    cellules = construire_matrice(**kwargs, referentiels=referentiels)
+    codes = {pc["code"] for c in cellules for pc in c.pcs if not pc.get("periodes")}
+    assert codes
+    code = sorted(codes)[0]
+    for data in referentiels["codes_prescription"].values():
+        data.pop("toujours_affiche", None)
+    referentiels["codes_prescription"][code]["toujours_affiche"] = True
+
+    cellules = construire_matrice(**kwargs, referentiels=referentiels)
+    marquees = {
+        pc["code"] for c in cellules for pc in c.pcs if pc.get("sous_calendrier")
+    }
+    assert marquees == {code}
+    assert all(pc["code"] != code for c in cellules for pc in c.plafonds)

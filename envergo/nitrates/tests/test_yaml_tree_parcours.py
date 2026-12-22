@@ -1624,6 +1624,56 @@ def test_collecter_qc_du_chemin_remonte_les_complements():
     assert valeurs == {True, False}
 
 
+def _arbre_une_qc():
+    return {
+        "arbre": {
+            "noeud": {
+                "type_noeud": "formulaire",
+                "niveau": "complement",
+                "id": "q_irr",
+                "champ": "culture_irriguee",
+                "texte": "Irriguee ?",
+                "branches": [
+                    {
+                        "valeur": True,
+                        "regle": {
+                            "id": "r_oui",
+                            "type": "interdiction",
+                            "code_prescription": ["pc1", "pc12"],
+                        },
+                    },
+                    {"valeur": False, "regle": {"id": "r_non", "type": "libre"}},
+                ],
+            }
+        }
+    }
+
+
+def test_parcours_noeud_depart_sur_une_regle_l_applique_sans_question():
+    """#756 : un renvoi cross-arbre peut viser une regle. Elle s'applique
+    telle quelle, meme si le contexte ne repond a aucune question."""
+    res = parcours(_arbre_une_qc(), {}, noeud_depart="r_oui")
+    assert isinstance(res, Resultat)
+    assert res.regle_id == "r_oui"
+    assert res.codes_prescription == ["pc1", "pc12"]
+    # Le contexte menerait a r_non : la regle visee l'emporte.
+    res = parcours(_arbre_une_qc(), {"culture_irriguee": False}, noeud_depart="r_oui")
+    assert res.regle_id == "r_oui"
+
+
+def test_parcours_noeud_depart_inconnu_leve_une_erreur():
+    with pytest.raises(ParcoursError):
+        parcours(_arbre_une_qc(), {}, noeud_depart="r_absente")
+
+
+def test_collecter_qc_noeud_depart_sur_une_regle_ne_pose_aucune_question():
+    assert collecter_qc_du_chemin(_arbre_une_qc(), {}, noeud_depart="r_oui") == []
+    # Sans noeud_depart, la question de la racine est bien collectee.
+    assert [q.champ for q in collecter_qc_du_chemin(_arbre_une_qc(), {})] == [
+        "culture_irriguee"
+    ]
+
+
 def test_collecter_qc_noeud_depart_demarre_au_noeud_cible():
     """#222 : pour un arbre atteint via renvoi cross-arbre cible, la collecte
     des QC demarre AU noeud d'atterrissage (comme parcours(noeud_depart=...)).

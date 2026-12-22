@@ -74,9 +74,14 @@
       var code = groupes[i].getAttribute("data-drawer-pc");
       // Prescription dont la période ne s'applique pas aux dates saisies
       // (calendrier dynamique) : jamais montrée.
+      // #755 : le lien commun parle des periodes sous condition. La precision
+      // d'une interdiction (data-drawer-interdiction) n'y figure pas, elle
+      // s'ouvre par son propre lien.
       groupes[i].hidden =
         groupes[i].hasAttribute("data-drawer-sans-periode") ||
-        (filtre && codes.indexOf(code) === -1);
+        (filtre
+          ? codes.indexOf(code) === -1
+          : groupes[i].hasAttribute("data-drawer-interdiction"));
     }
     var badges = drawer.querySelectorAll("[data-drawer-periode-badge]");
     for (var j = 0; j < badges.length; j++) {
@@ -88,6 +93,12 @@
     if (contenu && general && general.parentNode === contenu) {
       if (filtre) contenu.appendChild(general);
       else contenu.insertBefore(general, contenu.firstChild);
+    }
+    // #755 : le lien d'une periode d'interdiction (data-drawer-sans-general)
+    // n'ouvre que sa precision. Les conditions communes valent pour les
+    // periodes sous condition, pas pour elle.
+    if (general) {
+      general.hidden = filtre && declencheur.hasAttribute("data-drawer-sans-general");
     }
   }
 

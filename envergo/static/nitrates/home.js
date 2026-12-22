@@ -6,11 +6,11 @@
   const INITIAL_ZOOM = 8;
 
   // Couleur par bassin DCE, editable dans l'admin (CouleurZone) et injectee
-  // dans la page (json_script). Depuis #707, toutes les ZV sont du meme
-  // orange (migration 0047) : la cle « * » ci-dessous n'est qu'un filet si
-  // l'injection manque.
+  // dans la page (json_script). Toutes les ZV sont de la meme couleur (#707),
+  // un rouge clair depuis #725 (migration 0049) : la cle « * » ci-dessous
+  // n'est qu'un filet si l'injection manque.
   const ZV_COLORS_BY_BASSIN = Object.assign(
-    { "*": "#ff6d00" },
+    { "*": "#f95c5e" },
     (function () {
       const el = document.getElementById("nitrates-zv-couleurs");
       try {
@@ -20,7 +20,7 @@
       }
     })()
   );
-  const ZV_COLOR_FALLBACK = ZV_COLORS_BY_BASSIN["*"] || "#ff6d00";
+  const ZV_COLOR_FALLBACK = ZV_COLORS_BY_BASSIN["*"] || "#f95c5e";
   // Couleurs vives + remplissage leger : le fond doit rester lisible sous la
   // couche. La photo, plus chargee, supporte moins de remplissage que le plan.
   const ZV_FILL_OPACITY_PAR_FOND = { plan: 0.2, photo: 0.15 };

@@ -185,3 +185,65 @@ test("aller-retour sans perte sur tout le contenu de la fixture du repo", () => 
   });
   assert.ok(n > 40, `seulement ${n} contenus testés`);
 });
+
+// ── Copier / coller tout un contenu (#758) ───────────────────────────────────
+const { empaqueterCopie, lireCopie, copieLaPlusRecente } = require("./contenu_rich_editor.js");
+
+test("une copie se relit à l'identique, sous-puces, gras et liens compris", () => {
+  const copie = lireCopie(empaqueterCopie(PC4, "pc4"));
+  assert.deepStrictEqual(normaliser(copie.blocs), normaliser(PC4));
+  assert.strictEqual(copie.origine, "pc4");
+  assert.ok(copie.copie_le > 0);
+});
+
+test("toute la fixture du repo se copie et se colle sans perte", () => {
+  const fixture = path.join(__dirname, "../../nitrates/fixtures/initial_referentiels.json");
+  const objets = JSON.parse(fs.readFileSync(fixture, "utf8"));
+  let n = 0;
+  objets.forEach(function (o) {
+    const b = o.fields && o.fields.blocs;
+    const blocs = Array.isArray(b) ? b : (b && b.blocs) || [];
+    if (!blocs.length) return;
+    n += 1;
+    const copie = lireCopie(empaqueterCopie(blocs, "x"));
+    assert.deepStrictEqual(normaliser(copie.blocs), normaliser(blocs), `${o.fields.identifiant || o.fields.cle}`);
+  });
+  assert.ok(n > 40, `seulement ${n} contenus testés`);
+});
+
+test("un presse-papiers quelconque n'est pas une copie", () => {
+  assert.strictEqual(lireCopie(""), null);
+  assert.strictEqual(lireCopie("du texte copié ailleurs"), null);
+  assert.strictEqual(lireCopie('{"blocs": [{"type": "paragraphe", "data": {"texte": "x"}}]}'), null);
+  assert.strictEqual(lireCopie(JSON.stringify({ type: "nitrates-contenu-riche", blocs: "non" })), null);
+  // une copie vide ou faite de blocs inconnus ne se colle pas
+  assert.strictEqual(lireCopie(empaqueterCopie([], "vide")), null);
+  assert.strictEqual(lireCopie(empaqueterCopie([{ type: "script", data: { texte: "x" } }], "x")), null);
+});
+
+test("un bloc inconnu est écarté, les autres sont gardés", () => {
+  const blocs = [
+    { type: "inconnu", data: {} },
+    { type: "paragraphe", data: { texte: "gardé" } },
+  ];
+  assert.deepStrictEqual(lireCopie(empaqueterCopie(blocs, "x")).blocs, [
+    { type: "paragraphe", data: { texte: "gardé" } },
+  ]);
+});
+
+test("du HTML dans une copie reste du texte", () => {
+  const blocs = [{ type: "paragraphe", data: { texte: "<img src=x onerror=alert(1)>" } }];
+  const [bloc] = dsfrToEditor(lireCopie(empaqueterCopie(blocs, "x")).blocs);
+  assert.ok(!bloc.data.text.includes("<img"));
+  assert.ok(bloc.data.text.includes("&lt;img"));
+});
+
+test("entre presse-papiers et stockage local, la copie la plus récente gagne", () => {
+  const ancienne = { blocs: [1], origine: "a", copie_le: 10 };
+  const recente = { blocs: [2], origine: "b", copie_le: 20 };
+  assert.strictEqual(copieLaPlusRecente(ancienne, recente), recente);
+  assert.strictEqual(copieLaPlusRecente(recente, ancienne), recente);
+  assert.strictEqual(copieLaPlusRecente(null, ancienne), ancienne);
+  assert.strictEqual(copieLaPlusRecente(recente, null), recente);
+  assert.strictEqual(copieLaPlusRecente(null, null), null);
+});

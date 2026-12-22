@@ -979,10 +979,17 @@ def _resultat(evaluator, valeurs_dates: dict, date_demandee, base_url) -> dict:
     # Prescriptions limitees a une periode (#729) : listees avec les autres,
     # et rappelees sur leur periode. Elles font de la periode une vraie
     # periode sous condition, meme si la regle n'a par ailleurs que des plafonds.
-    codes_periodes = list(res.codes_prescription_periodes)
+    # #755 : une precision posee sur une interdiction n'est pas une condition
+    # d'epandage, elle ne remet pas en cause le « tout plafond ».
+    pc_sur_sous_condition = any(
+        codes_prescription_periode(p)
+        and (p.get("regime") or res.type) != "interdiction"
+        for p in periodes
+        if isinstance(p, dict)
+    )
     tous_plafonds = (
         bool(codes)
-        and not codes_periodes
+        and not pc_sur_sous_condition
         and all(_est_plafond(c, referentiel_pc) for c in codes)
     )
     manquantes = [

@@ -3,6 +3,7 @@
 Une PC est citée par identifiant dans le contenu des arbres :
   - `code_prescription` d'une règle (chaîne ou liste) ;
   - `parametres.code_prescription` d'une règle (composant calculatrice) ;
+  - `code_prescription` d'une période de la règle (#729, #755) ;
   - `patch.code_prescription` d'un renvoi (remplacement `pcX -> pcY`).
 
 Avant la suppression, la page de confirmation liste chaque arbre et chaque
@@ -51,6 +52,7 @@ def _parcourir(noeud, chemin, visite):
         if isinstance(patch, dict) and (
             isinstance(patch.get("code_prescription"), dict)
             or isinstance(patch.get("ajouter_code_prescription"), list)
+            or isinstance(patch.get("retirer_code_prescription"), list)
         ):
             visite("patch", patch, ici, branche, noeud)
         if isinstance(branche.get("regle"), dict):
@@ -82,6 +84,21 @@ def emplacements(contenu, ident) -> list[dict]:
                         ),
                     }
                 )
+            for i, periode in enumerate(porteur.get("periodes") or [], start=1):
+                if not isinstance(periode, dict):
+                    continue
+                _, touche = _retirer_de_codes(periode.get("code_prescription"), ident)
+                if touche:
+                    trouves.append(
+                        {
+                            "quoi": f"prescription de la période #{i}",
+                            "regle_id": porteur.get("id"),
+                            "chemin_ids": chemin,
+                            "avant": normaliser_codes_prescription(
+                                periode.get("code_prescription")
+                            ),
+                        }
+                    )
             params = porteur.get("parametres")
             if isinstance(params, dict):
                 _, touche = _retirer_de_codes(params.get("code_prescription"), ident)
@@ -105,6 +122,17 @@ def emplacements(contenu, ident) -> list[dict]:
                         "branche": branche.get("valeur"),
                         "chemin_ids": chemin,
                         "avant": [f"+ {ident}"],
+                        "note": "",
+                    }
+                )
+            if ident in (porteur.get("retirer_code_prescription") or []):
+                trouves.append(
+                    {
+                        "quoi": "retrait d'un renvoi",
+                        "regle_id": None,
+                        "branche": branche.get("valeur"),
+                        "chemin_ids": chemin,
+                        "avant": [f"- {ident}"],
                         "note": "",
                     }
                 )
@@ -147,6 +175,20 @@ def retirer(contenu, ident) -> int:
                     porteur.pop("code_prescription", None)
                 else:
                     porteur["code_prescription"] = nouveau
+            for periode in porteur.get("periodes") or []:
+                if not isinstance(periode, dict):
+                    continue
+                nouveau, touche = _retirer_de_codes(
+                    periode.get("code_prescription"), ident
+                )
+                if touche:
+                    compte += 1
+                    if nouveau is None:
+                        periode.pop("code_prescription", None)
+                        # sans prescription, le mode d'affichage n'a plus d'objet
+                        periode.pop("affichage_prescription", None)
+                    else:
+                        periode["code_prescription"] = nouveau
             params = porteur.get("parametres")
             if isinstance(params, dict):
                 nouveau, touche = _retirer_de_codes(
@@ -165,6 +207,12 @@ def retirer(contenu, ident) -> int:
                 compte += 1
                 if not ajouts:
                     porteur.pop("ajouter_code_prescription", None)
+            retraits = porteur.get("retirer_code_prescription") or []
+            if ident in retraits:
+                retraits.remove(ident)
+                compte += 1
+                if not retraits:
+                    porteur.pop("retirer_code_prescription", None)
             remap = porteur.get("code_prescription") or {}
             for src in [s for s, d in remap.items() if ident in (s, d)]:
                 del remap[src]

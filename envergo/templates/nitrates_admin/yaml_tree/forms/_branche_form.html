@@ -71,7 +71,7 @@
       <div class="yaml-tree__form-row">
         <label class="yaml-tree__form-label">
           <span>renvoi vers</span>
-          <select name="renvoi_vers_new">
+          <select name="renvoi_vers_new" data-filtrable>
             {% for t in renvoi_targets %}
               <option value="{{ t.id }}"
                       {% if t.id == branche.renvoi_vers %}selected{% endif %}
@@ -85,8 +85,8 @@
       </div>
       <div class="yaml-tree__form-row">
         <label class="yaml-tree__form-label"
-               title="Optionnel : remplace des codes de prescription sur la feuille atteinte via ce renvoi. Une regle par ligne, format 'pcX -> pcY'. Plusieurs lignes = plusieurs remaps. Laisser vide = pas de patch.">
-          <span>patch prescription (remap, 1 par ligne)</span>
+               title="Optionnel : modifie les codes de prescription de la feuille atteinte via ce renvoi. Une règle par ligne : 'pcX -> pcY' pour remplacer, '+ pcX' pour ajouter, '- pcX' pour retirer. Vide = pas de patch.">
+          <span>patch prescription (1 par ligne : pcX -> pcY, + pcX, - pcX)</span>
           <textarea name="patch_pc"
                     rows="2"
                     placeholder="pc13 -> pc14&#10;pc12 -> pc16"
@@ -109,8 +109,8 @@
       </div>
       <div class="yaml-tree__form-row">
         <label class="yaml-tree__form-label"
-               title="Optionnel : id du nœud de l'arbre cible où atterrir directement. Vide = re-parcours depuis sa racine.">
-          <span>nœud cible</span>
+               title="Optionnel : id du nœud de l'arbre cible où atterrir directement, ou id d'une règle (r_…) à appliquer telle quelle. Vide = re-parcours depuis sa racine.">
+          <span>nœud ou règle cible</span>
           <input type="text"
                  name="noeud_cible"
                  value="{{ branche.noeud_cible|default_if_none:'' }}"
@@ -120,8 +120,8 @@
       </div>
       <div class="yaml-tree__form-row">
         <label class="yaml-tree__form-label"
-               title="Optionnel : remplace des codes de prescription sur la feuille atteinte dans l'arbre cible. Une règle par ligne, format 'pcX -> pcY' pour remplacer, '+ pcX' pour ajouter. Vide = pas de patch.">
-          <span>patch prescription (remap, 1 par ligne)</span>
+               title="Optionnel : modifie les codes de prescription de la feuille atteinte dans l'arbre cible. Une règle par ligne : 'pcX -> pcY' pour remplacer, '+ pcX' pour ajouter, '- pcX' pour retirer. Vide = pas de patch.">
+          <span>patch prescription (1 par ligne : pcX -> pcY, + pcX, - pcX)</span>
           <textarea name="patch_pc"
                     rows="2"
                     placeholder="pc12 -> pc_12_cine_aura"

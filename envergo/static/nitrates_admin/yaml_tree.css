@@ -538,6 +538,35 @@ body.yaml-admin--busy .yaml-admin__global-overlay {
   white-space: nowrap;
 }
 
+/* Filtre des listes de cibles de renvoi (#756) : champ de recherche, liste
+   et compteur empiles dans la colonne du champ. */
+.yaml-tree__form-label > span.select-filtre__bloc {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: auto;
+  min-width: 0;
+  font-weight: 400;
+}
+
+.yaml-tree__form-label .select-filtre__bloc > input,
+.yaml-tree__form-label .select-filtre__bloc > select {
+  flex: 0 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.select-filtre__compte {
+  min-height: 1em;
+  color: #555;
+  font-size: 0.75rem;
+}
+
+.select-filtre__compte--vide {
+  color: #b34000;
+}
+
 .yaml-tree__form-label input:focus,
 .yaml-tree__form-label select:focus {
   border-color: #1f4789;
@@ -1210,6 +1239,16 @@ details[open] > summary.yaml-tree__row::before {
   white-space: nowrap;
 }
 
+/* #756 : elements d'un patch de PC (remplacement, ajout, retrait). */
+.yaml-tree__patch-pc + .yaml-tree__patch-pc {
+  margin-left: 0.6rem;
+}
+
+.yaml-tree__patch-pc--retrait,
+.yaml-tree__patch-pc--retrait a {
+  text-decoration: line-through;
+}
+
 /* Ids techniques (q_, n_, r_) revealed au survol/focus de la ligne. */
 .yaml-tree__row:hover .yaml-tree__id,
 .yaml-tree__row:focus-within .yaml-tree__id,
@@ -1351,6 +1390,15 @@ details[open] > summary.yaml-tree__row::before {
   display: none;
 }
 
+/* #755 : ou s'affiche une prescription limitee a une periode. */
+.yaml-tree__pc-affichage {
+  max-width: 40ch;
+}
+
+.yaml-tree__pc-affichage[hidden] {
+  display: none;
+}
+
 /* PC cliquables (#716) : lien vers la fiche, apercu rendu au survol. */
 .yaml-tree__pc-lien {
   color: inherit;
@@ -1387,12 +1435,42 @@ details[open] > summary.yaml-tree__row::before {
   display: flex;
 }
 
+/* #757 : l'en-tete aligne les codes. Le code ecrit dans l'arbre est barre quand
+   le simulateur affiche une autre redaction (fusion, declinaison regionale). */
 .pc-apercu__titre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.4rem;
   padding: 0.35rem 0.75rem;
   background: #1f4789;
   color: #fff;
   font-size: 0.8rem;
   font-weight: 600;
+}
+
+.pc-apercu__code {
+  color: #fff;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+
+.pc-apercu__code:hover,
+.pc-apercu__code:focus-visible,
+.pc-apercu__code.is-montree {
+  text-decoration: underline;
+}
+
+.pc-apercu__code--barre,
+.pc-apercu__code--barre:hover,
+.pc-apercu__code--barre.is-montree {
+  text-decoration: line-through;
+  opacity: 0.8;
+}
+
+.pc-apercu__note {
+  font-weight: 400;
+  opacity: 0.85;
 }
 
 .pc-apercu__cadre {

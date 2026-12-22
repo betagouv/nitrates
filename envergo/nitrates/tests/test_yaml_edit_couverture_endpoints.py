@@ -240,10 +240,14 @@ def test_noeuds_cibles_collecte_les_noeuds_de_l_arbre_actif(client, alice):
     data = resp.json()["noeuds"]
     ids = {n["id"] for n in data}
     # n_root (catalogue) et q_culture (formulaire) sont des noeuds
-    # atterrissables ; r_mais est une regle, pas un noeud -> absent.
-    assert ids == {"n_root", "q_culture"}
+    # atterrissables ; les regles le sont aussi (#756 : un renvoi peut
+    # reprendre une regle precise de l'arbre cible).
+    assert {"n_root", "q_culture", "r_hors_zv", "r_mais"} <= ids
+    assert all(i.startswith(("n_", "q_", "r_")) for i in ids)
     libelle_culture = next(n["label"] for n in data if n["id"] == "q_culture")
     assert libelle_culture == "q_culture — Quelle culture ?"
+    libelle_mais = next(n["label"] for n in data if n["id"] == "r_mais")
+    assert libelle_mais == "r_mais — règle : True > mais"
 
 
 # ─── ReorderBranchesView ───────────────────────────────────────────────────

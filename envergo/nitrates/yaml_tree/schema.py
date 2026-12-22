@@ -82,7 +82,8 @@ REGLE_SCHEMA = {
                     # forme que sur la regle (scalaire ou liste). Absente :
                     # les prescriptions de la regle valent pour toutes ses
                     # periodes sous condition (comportement historique).
-                    # Reservee aux periodes sous condition, cf. validator.
+                    # Periodes sous condition (#729) ou d'interdiction (#755),
+                    # cf. validator.
                     "code_prescription": {
                         "oneOf": [
                             {"type": "string"},
@@ -92,6 +93,12 @@ REGLE_SCHEMA = {
                                 "minItems": 1,
                             },
                         ]
+                    },
+                    # Ou s'affichent les prescriptions de cette periode (#755).
+                    # Absent = tiroir.
+                    "affichage_prescription": {
+                        "type": "string",
+                        "enum": ["tiroir", "sous_periode", "sous_calendrier"],
                     },
                 },
             },
@@ -263,6 +270,12 @@ BRANCHE_SCHEMA = {
                 # Codes AJOUTES a la feuille atteinte (ex PC regionale posee
                 # sur toutes les feuilles d'une branche du PAN).
                 "ajouter_code_prescription": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                },
+                # Codes RETIRES de la feuille atteinte (#756) : la branche
+                # renvoie au PAN sans le recoder, mais n'en affiche plus telle PC.
+                "retirer_code_prescription": {
                     "type": "array",
                     "items": {"type": "string"},
                 },

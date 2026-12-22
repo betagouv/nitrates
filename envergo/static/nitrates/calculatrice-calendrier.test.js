@@ -802,3 +802,105 @@ test("#729 : le lien d'une période échappe ses attributs", () => {
   assert.doesNotMatch(html, /<img/);
   assert.match(html, /data-drawer-codes="pc_a&quot;&gt;&lt;img src=x&gt;"/);
 });
+
+test("#750 : les PC rendues sous le calendrier ne vont pas au tiroir", () => {
+  // pc12 = plafond, pc6 = toujours affichée : rendues sous le calendrier.
+  const data = {
+    codes_prescription: ["pc1", "pc12", "pc6"],
+    codes_prescription_sous_calendrier: ["pc12", "pc6"],
+    codes_prescription_plafond: ["pc12"],
+  };
+  assert.deepStrictEqual(cal.codesPrescriptionTiroir(data), ["pc1"]);
+  // Que des PC sous le calendrier : rien pour le tiroir, donc pas de lien.
+  assert.deepStrictEqual(
+    cal.codesPrescriptionTiroir({
+      codes_prescription: ["pc6"],
+      codes_prescription_sous_calendrier: ["pc6"],
+    }),
+    []
+  );
+  assert.deepStrictEqual(
+    cal.codesPrescriptionTiroir({ codes_prescription: ["pc1"] }),
+    ["pc1"]
+  );
+  assert.deepStrictEqual(cal.codesPrescriptionTiroir({}), []);
+});
+
+// ─── #755 : précision posée sur une période d'interdiction ─────────────────
+
+function recapComplet(periodes, valeurs, affichage) {
+  cal.setData({ type: "calculatrice", periodes, affichage_pc_periodes: affichage || {} });
+  const regimes = cal.computeRegimePerDay(periodes, valeurs);
+  const codes = cal.codesParJour(periodes, valeurs, regimes);
+  return cal
+    .decouperParCodes(segmentsDe(regimes), codes)
+    .filter((s) => s.regime !== "libre")
+    .map((s) => [s.regime, cal.jourAgricoleToJJMM(s.du), cal.jourAgricoleToJJMM(s.au), s.codes]);
+}
+
+test("#755 : une interdiction garde sa précision, les autres périodes n'en héritent pas", () => {
+  const periodes = [
+    { du: "01/07", au: "31/08", regime: ASC_729, codes_prescription: ["pc_ete"] },
+    { du: "01/09", au: "31/01", regime: "interdiction", codes_prescription: ["pc_sols"] },
+    { du: "01/02", au: "28/02", regime: ASC_729 },
+  ];
+  assert.deepEqual(recapComplet(periodes, {}), [
+    [ASC_729, "01/07", "31/08", "pc_ete"],
+    ["interdiction", "01/09", "31/01", "pc_sols"],
+    [ASC_729, "01/02", "28/02", ""],
+  ]);
+});
+
+test("#755 : deux interdictions qui se suivent sans la même précision font deux lignes", () => {
+  const periodes = [
+    { du: "01/09", au: "31/10", regime: "interdiction", codes_prescription: ["pc_sols"] },
+    { du: "01/11", au: "31/01", regime: "interdiction" },
+  ];
+  assert.deepEqual(recapComplet(periodes, {}), [
+    ["interdiction", "01/09", "31/10", "pc_sols"],
+    ["interdiction", "01/11", "31/01", ""],
+  ]);
+});
+
+test("#755 : la précision d'une interdiction ne déborde pas sur un jour sous condition", () => {
+  // La période sous condition est déclarée après : elle repeint le début de
+  // l'interdiction, qui n'y porte plus sa précision.
+  const periodes = [
+    { du: "01/09", au: "31/01", regime: "interdiction", codes_prescription: ["pc_sols"] },
+    { du: "01/09", au: "15/09", regime: ASC_729, masque: false },
+  ];
+  const lignes = recapComplet(periodes, {});
+  const asc = lignes.filter((l) => l[0] === ASC_729);
+  const interdit = lignes.filter((l) => l[0] === "interdiction");
+  assert.ok(asc.every((l) => l[3] === ""), JSON.stringify(lignes));
+  assert.ok(interdit.every((l) => l[3] === "pc_sols"), JSON.stringify(lignes));
+});
+
+test("#755 : les codes d'une période sont rangés par mode d'affichage", () => {
+  cal.setData({
+    type: "calculatrice",
+    affichage_pc_periodes: { pc_a: "sous_periode", pc_b: "sous_calendrier", pc_x: "inconnu" },
+  });
+  assert.deepEqual(cal.codesParAffichage("pc_a,pc_b,pc_c,pc_x"), {
+    tiroir: ["pc_c", "pc_x"],
+    sous_periode: ["pc_a"],
+    sous_calendrier: ["pc_b"],
+  });
+  assert.deepEqual(cal.codesParAffichage(""), { tiroir: [], sous_periode: [], sous_calendrier: [] });
+  // sans le dict du back (ancien gabarit en cache) : tout au tiroir
+  cal.setData({ type: "calculatrice" });
+  assert.deepEqual(cal.codesParAffichage("pc_a").tiroir, ["pc_a"]);
+});
+
+test("#755 : lien d'une interdiction et emplacement du texte sous la période", () => {
+  const lien = cal.lienPrecisionsPeriode("int-1", "pc_sols");
+  assert.match(lien, /data-drawer-periode="int-1"/);
+  assert.match(lien, /data-drawer-codes="pc_sols"/);
+  assert.match(lien, /data-drawer-sans-general/);
+  assert.match(lien, /Voir les précisions pour cette période/);
+  assert.doesNotMatch(lien, /conditions d'épandage/);
+  const place = cal.emplacementPrecisions("int-1", "pc_a,pc_b");
+  assert.match(place, /<li class="periodes-precision" data-periode-precision="int-1" data-pc-precision-codes="pc_a,pc_b"><\/li>/);
+  // une clé ou un code ne peut pas sortir de son attribut
+  assert.doesNotMatch(cal.emplacementPrecisions('"><img>', "x"), /<img>/);
+});

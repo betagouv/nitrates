@@ -21,6 +21,10 @@ from jsonschema import Draft202012Validator
 from envergo.nitrates.yaml_tree.condition import validate_condition
 from envergo.nitrates.yaml_tree.expression import valider_expression
 from envergo.nitrates.yaml_tree.parcours import (
+    AFFICHAGES_PC_PERIODE,
+    CLE_AFFICHAGE_PC_PERIODE,
+    REGIMES_PC_PERIODE,
+    affichage_pc_periode,
     codes_prescription_periode,
     normaliser_codes_prescription,
 )
@@ -458,6 +462,27 @@ def _check_regimes_coherents(arbre: dict) -> list[str]:
     return errors
 
 
+# ─── Patch d'un renvoi (#756) ───────────────────────────────────────────────
+
+
+def erreurs_patch(patch) -> list[str]:
+    """Contradictions d'un patch de renvoi, sans referentiel : un code retire
+    ne peut pas etre aussi remplace ou ajoute, le patch dirait deux choses
+    contraires sur la meme PC. Sert a la validation profonde et a
+    l'enregistrement d'une branche dans l'editeur."""
+    if not isinstance(patch, dict):
+        return []
+    remap = patch.get("code_prescription") or {}
+    if not isinstance(remap, dict):
+        remap = {}
+    ajouts = patch.get("ajouter_code_prescription") or []
+    return [
+        f"code_prescription '{pc}' est à la fois retiré et remplacé ou ajouté"
+        for pc in patch.get("retirer_code_prescription") or []
+        if pc in remap or pc in remap.values() or pc in ajouts
+    ]
+
+
 # ─── Prescription posee sur une periode (#729) ──────────────────────────────
 
 
@@ -466,27 +491,63 @@ def erreurs_pc_periodes(regle: dict) -> list[tuple[int, str]]:
     liste de (index de la periode, message). Sans referentiel : l'existence
     des codes est verifiee par `_check_references_referentiels`.
 
-    Une prescription posee sur une periode ne vaut que pour elle. Elle n'a de
-    sens que sur une periode d'autorisation sous condition (c'est la qu'elle
-    s'affiche), et ne doit pas repeter une prescription de la regle, qui vaut
-    deja pour toutes ses periodes sous condition."""
+    Une prescription posee sur une periode ne vaut que pour elle. Elle se
+    pose sur une periode d'autorisation sous condition (#729) ou d'interdiction
+    (#755), et ne doit pas repeter une prescription de la regle, qui vaut deja
+    pour toutes ses periodes sous condition. Le mode d'affichage
+    (`affichage_prescription`) n'a de sens que sur une periode qui porte une
+    prescription."""
     if not isinstance(regle, dict):
         return []
     erreurs: list[tuple[int, str]] = []
     codes_regle = set(normaliser_codes_prescription(regle.get("code_prescription")))
     rtype = regle.get("type")
+    # Une meme prescription posee sur plusieurs periodes s'affiche partout de
+    # la meme facon : le calendrier dynamique raisonne par jour et ne garde
+    # qu'un mode par prescription.
+    modes_vus: dict[str, str] = {}
     for i, periode in enumerate(regle.get("periodes") or []):
         codes = codes_prescription_periode(periode)
+        mode = (
+            periode.get(CLE_AFFICHAGE_PC_PERIODE) if isinstance(periode, dict) else None
+        )
+        for code in codes:
+            effectif = affichage_pc_periode(periode)
+            if modes_vus.setdefault(code, effectif) != effectif:
+                erreurs.append(
+                    (
+                        i,
+                        f"code_prescription '{code}' est posé sur plusieurs "
+                        f"périodes avec des affichages différents "
+                        f"({modes_vus[code]} et {effectif})",
+                    )
+                )
+        if mode is not None and mode not in AFFICHAGES_PC_PERIODE:
+            erreurs.append(
+                (
+                    i,
+                    f"affichage_prescription '{mode}' inconnu (attendu : "
+                    f"{', '.join(AFFICHAGES_PC_PERIODE)})",
+                )
+            )
+        if mode is not None and not codes:
+            erreurs.append(
+                (
+                    i,
+                    "affichage_prescription sans code_prescription : la période "
+                    "ne porte aucune prescription à afficher",
+                )
+            )
         if not codes:
             continue
         regime = periode.get("regime") or rtype
-        if regime != "autorisation_sous_condition":
+        if regime not in REGIMES_PC_PERIODE:
             erreurs.append(
                 (
                     i,
                     f"une prescription ne se pose que sur une période "
-                    f"d'autorisation sous condition (régime de la période : "
-                    f"{regime or 'non renseigné'})",
+                    f"d'autorisation sous condition ou d'interdiction (régime "
+                    f"de la période : {regime or 'non renseigné'})",
                 )
             )
         vus: set[str] = set()
@@ -1135,7 +1196,28 @@ def _check_references_referentiels(arbre: dict, referentiels: dict) -> list[str]
         else:
             cible = f"renvoi_vers '{(branche or {}).get('renvoi_vers')}'"
         ajouts = (patch or {}).get("ajouter_code_prescription") or []
-        paires = list(remap.items()) + [(pc, pc) for pc in ajouts]
+        retraits = (patch or {}).get("retirer_code_prescription") or []
+        for message in erreurs_patch(patch):
+            errors.append(f"[reference] patch {cible} : {message}")
+        # Une PC fusion (pc1_pc12) n'est jamais portee par une regle : la
+        # regle porte ses composants, la fusion est choisie a l'affichage. La
+        # retirer serait sans effet, en silence.
+        for pc in retraits:
+            entree = referentiels.get("codes_prescription", {}).get(pc)
+            composants = (
+                entree.get("composants_fusion") if isinstance(entree, dict) else None
+            )
+            if composants:
+                errors.append(
+                    f"[reference] patch {cible} : '{pc}' est une PC fusion "
+                    f"({' + '.join(composants)}) — retirer le ou les composants "
+                    f"voulus, la fusion disparaît d'elle-même"
+                )
+        paires = (
+            list(remap.items())
+            + [(pc, pc) for pc in ajouts]
+            + [(pc, pc) for pc in retraits]
+        )
         for src, dst in paires:
             for pc in (src, dst):
                 if pc not in codes_pc:

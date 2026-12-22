@@ -1,5 +1,6 @@
 """Fiche admin d'une PC : feuilles des arbres ou elle s'affiche."""
 
+import copy
 from types import SimpleNamespace
 
 from envergo.nitrates.yaml_admin.usages_pc import situations
@@ -92,13 +93,26 @@ def test_situations_suit_un_renvoi_arbre_cible_avec_patch():
     assert all(s["arbre"] is pan for s in liste)
 
 
+def test_situations_suit_un_renvoi_arbre_vers_une_regle():
+    """#756 : le renvoi vise directement une regle du PAN et en retire une PC."""
+    par = copy.deepcopy(PAR)
+    branche = par["arbre"]["noeud"]["branches"][0]["noeud"]["branches"][0]
+    branche["noeud_cible"] = "r_ii"
+    branche["patch"] = {"retirer_code_prescription": ["pc12"]}
+    pan = SimpleNamespace(pk=1, contenu=PAN)
+    [s] = list(situations(par, {"national": pan}))
+    assert s["regle"]["id"] == "r_ii"
+    assert s["libelles"] == ("CINE",)
+    assert s["codes"] == ["pc4"]
+    assert s["arbre"] is pan
+    assert s["chemin_ids"] == ("n_zvn", "q_fert")
+
+
 def test_situations_sans_arbre_cible_ignore_le_renvoi_arbre():
     assert list(situations(PAR)) == []
 
 
 # ─── Avec la base : arbres actifs, PC, fiche admin ─────────────────────────
-
-import copy  # noqa: E402
 
 import pytest  # noqa: E402
 from django.test import Client  # noqa: E402

@@ -30,9 +30,27 @@ le JS resolve les bornes event+offset.
 
 {% comment %}
 CR 2026-08 : on sérialise la règle ENRICHIE de l'info plafond
-(codes_prescription_plafond + tous_plafonds), pour que le calendrier dynamique
-sorte les PC plafond du drawer et peigne en vert une règle 100 % plafond.
+(codes_prescription_sous_calendrier + tous_plafonds), pour que le calendrier
+dynamique sorte du drawer les PC rendues sous le calendrier (plafonds et PC
+toujours affichees, #750) et peigne en vert une règle 100 % plafond.
 {% endcomment %}
+{% comment %}
+#755 : texte des prescriptions affichées sous leur période. Le récapitulatif
+des périodes est construit par le JS, qui recopie ces gabarits sous la ligne de
+la période concernée (le contenu riche est compilé ici, côté serveur).
+{% endcomment %}
+{% pc_periodes_sous_periode ev.regle as pc_sous_periode %}
+{% for cp in pc_sous_periode %}
+  {% with pc=codes_prescription|get_item:cp %}
+    <template data-pc-precision="{{ cp }}">
+      {% if pc.blocs %}
+        <div class="periodes-precision__pc" data-pc="{{ cp }}">{% compile_blocs pc.blocs id_prefix=cp %}</div>
+      {% elif pc %}
+        <p class="periodes-precision__pc" data-pc="{{ cp }}">{{ pc.mots_cles|default:cp }}</p>
+      {% endif %}
+    </template>
+  {% endwith %}
+{% endfor %}
 {% calculatrice_data_json ev.regle codes_prescription as calc_data %}
 {{ calc_data|json_script:"nitrates-calculatrice-data" }}
 {% comment %}

@@ -1875,7 +1875,7 @@
       ],
       "schema": 1
     },
-    "toujours_affiche": true,
+    "toujours_affiche": false,
     "plafond": false,
     "note_reglementaire": [
       "note_8"
@@ -2044,7 +2044,7 @@
       ],
       "schema": 1
     },
-    "toujours_affiche": true,
+    "toujours_affiche": false,
     "plafond": false,
     "note_reglementaire": [
       "note_10"

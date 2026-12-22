@@ -31,6 +31,18 @@ def codes_pc_periode(periode):
     return codes_prescription_periode(periode)
 
 
+@register.filter
+def affichage_pc_periode_libelle(periode):
+    """Libelle court du mode d'affichage des prescriptions d'une periode
+    (#755), vide pour le tiroir (le defaut)."""
+    from envergo.nitrates.yaml_tree.parcours import affichage_pc_periode
+
+    return {
+        "sous_periode": "sous la période",
+        "sous_calendrier": "sous le calendrier",
+    }.get(affichage_pc_periode(periode), "")
+
+
 @register.simple_tag
 def rappel_input(arbre, regle, input_id):
     """Rappel réglementaire (#407) que l'arbre applique à cet input de cette
@@ -412,7 +424,10 @@ def admin_url_for_resultat(context, chemin, draft_tree_id=None, tree_pk=None):
     return f"/admin/nitrates/arbre-decision/?{urlencode(qs)}{fragment}"
 
 
-def _lien_pc(code) -> str:
+def _lien_pc(code, groupe=()) -> str:
+    """Lien vers la fiche d'une PC. `groupe` : les codes portes ensemble par
+    la feuille (ou la periode). Le survol s'en sert pour montrer la PC
+    reellement affichee, apres fusion et declinaison (#757)."""
     from django.urls import reverse
     from django.utils.html import format_html
 
@@ -421,9 +436,11 @@ def _lien_pc(code) -> str:
         return ""
     return format_html(
         '<a class="yaml-tree__pc-lien" href="{}" target="_blank" rel="noopener" '
-        'data-pc-apercu="{}" title="Ouvrir la PC {} (nouvel onglet)">{}</a>',
+        'data-pc-apercu="{}" data-pc-groupe="{}" '
+        'title="Ouvrir la PC {} (nouvel onglet)">{}</a>',
         reverse("nitrates_admin_pc_par_identifiant", args=[code]),
         code,
+        ",".join(groupe) or code,
         code,
         code,
     )
@@ -438,7 +455,7 @@ def liens_pc(valeur):
     from envergo.nitrates.yaml_tree.parcours import normaliser_codes_prescription
 
     codes = normaliser_codes_prescription(valeur)
-    return mark_safe(", ".join(_lien_pc(c) for c in codes))
+    return mark_safe(", ".join(_lien_pc(c, codes) for c in codes))
 
 
 @register.filter

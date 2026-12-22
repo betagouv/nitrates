@@ -109,6 +109,8 @@
   // (côté back), sérialisé dans `data.codes_prescription_plafond` (slugs) et
   // `data.tous_plafonds`. Plus de regexp d'identifiant côté JS : on lit le
   // champ, comme le calendrier statique (nitrates_tags.py).
+  // Les PC rendues sous le calendrier (plafonds et PC toujours affichees,
+  // #750) arrivent dans `data.codes_prescription_sous_calendrier`.
 
   // Titre de section du récap (#159, maquette : regroupement par régime, une
   // liste à puces par section). Ordre = du moins au plus restrictif, pour
@@ -746,6 +748,19 @@
     };
   }
 
+  // PC de la regle qui vont au tiroir : toutes sauf celles rendues sous le
+  // calendrier par le gabarit (plafonds et PC toujours affichees, #750).
+  function codesPrescriptionTiroir(d) {
+    const sousCalendrier = new Set(
+      ((d && d.codes_prescription_sous_calendrier) || []).map((cp) =>
+        String(cp)
+      )
+    );
+    return ((d && d.codes_prescription) || []).filter(
+      (cp) => !sousCalendrier.has(String(cp))
+    );
+  }
+
   // Lien vers le tiroir des conditions posé HORS de la section « autorisation
   // sous condition » (#703) : seulement si aucune période sous condition ne le
   // porte déjà, que le tiroir a du contenu, et qu'une prescription vient d'un
@@ -769,6 +784,27 @@
   // les mêmes prescriptions font deux lignes dans le récapitulatif, chacune
   // avec son lien vers le tiroir.
   const REGIME_ASC = "autorisation_sous_condition";
+  // #755 : une periode d'interdiction peut aussi porter une prescription (une
+  // precision qui ne vaut que pour elle).
+  const REGIME_INTERDICTION = "interdiction";
+  const REGIMES_PC = [REGIME_ASC, REGIME_INTERDICTION];
+  const PREFIXE_CLE = { [REGIME_ASC]: "asc", [REGIME_INTERDICTION]: "int" };
+
+  // Ou s'affiche une prescription posee sur une periode (#755) : dict
+  // {code: mode} calcule par le back, absent = tiroir.
+  function affichagePc(code) {
+    return ((data && data.affichage_pc_periodes) || {})[code] || "tiroir";
+  }
+
+  // Codes d'un segment (cle "a,b") ranges par mode d'affichage.
+  function codesParAffichage(codes) {
+    const out = { tiroir: [], sous_periode: [], sous_calendrier: [] };
+    for (const code of String(codes || "").split(",")) {
+      if (!code) continue;
+      (out[affichagePc(code)] || out.tiroir).push(code);
+    }
+    return out;
+  }
 
   function _joursDePeriode(p, valeurs) {
     const du = parseBorne(p.du, valeurs).jour;
@@ -799,9 +835,12 @@
     for (const p of actives) {
       const codes = p.codes_prescription || [];
       if (!codes.length) continue;
-      if ((p.regime || data.type) !== REGIME_ASC) continue;
+      const regime = p.regime || data.type;
+      if (REGIMES_PC.indexOf(regime) === -1) continue;
       for (const j of _joursDePeriode(p, valeurs)) {
-        if (regimeParJour[j] !== REGIME_ASC) continue;
+        // la prescription suit sa periode : elle ne vaut que les jours ou le
+        // calendrier affiche bien le regime de cette periode
+        if (regimeParJour[j] !== regime) continue;
         if (surcharge[j] && !p.surcharge) continue;
         if (!jeux[j]) jeux[j] = new Set();
         for (const cp of codes) jeux[j].add(String(cp));
@@ -815,7 +854,7 @@
   function decouperParCodes(segments, codesJour) {
     const out = [];
     for (const seg of segments) {
-      if (seg.regime !== REGIME_ASC) {
+      if (REGIMES_PC.indexOf(seg.regime) === -1) {
         out.push({ regime: seg.regime, du: seg.du, au: seg.au, codes: "" });
         continue;
       }
@@ -837,6 +876,29 @@
       out.push(cur);
     }
     return out;
+  }
+
+  // #755 : lien posé sous une période d'INTERDICTION qui porte une précision.
+  // Le tiroir ne montre que cette précision, sans les conditions des périodes
+  // sous condition (data-drawer-sans-general).
+  function lienPrecisionsPeriode(cle, codes) {
+    return (
+      '<li class="periodes-lien-conditions periodes-lien-conditions--periode">' +
+      '<a href="#drawer-conditions" class="fr-link periodes-lien-conditions__link" data-drawer-open="drawer-conditions"' +
+      ` data-drawer-periode="${escapeHtml(cle)}" data-drawer-codes="${escapeHtml(codes)}" data-drawer-sans-general>` +
+      "Voir les précisions pour cette période" +
+      "</a></li>"
+    );
+  }
+
+  // #755 : emplacement du texte d'une prescription affichée sous sa période.
+  // Le texte (contenu riche compilé par le serveur) y est recopié après le
+  // rendu, depuis les <template data-pc-precision> de la page.
+  function emplacementPrecisions(cle, codes) {
+    return (
+      `<li class="periodes-precision" data-periode-precision="${escapeHtml(cle)}"` +
+      ` data-pc-precision-codes="${escapeHtml(codes)}"></li>`
+    );
   }
 
   // Lien posé sous UNE période sous condition : il ouvre le tiroir sur ce qui
@@ -875,9 +937,13 @@
       classesBordZone,
       textesDates,
       lienConditionsHorsPeriode,
+      codesPrescriptionTiroir,
       codesParJour,
       decouperParCodes,
       lienConditionsPeriode,
+      lienPrecisionsPeriode,
+      emplacementPrecisions,
+      codesParAffichage,
       TOTAL_JOURS,
       setData: (d) => {
         data = d || {};
@@ -1008,13 +1074,23 @@
   // prescriptions (#729), chacun avec sa clé (`asc-1`, `asc-2`...). La clé
   // relie la ligne, son lien et ses badges dans le tiroir.
   function segmentsSousCondition(regimeParJour, actives) {
+    return segmentsAvecCle(regimeParJour, actives).filter(
+      (seg) => seg.regime === REGIME_ASC
+    );
+  }
+
+  // #755 : tous les segments du récapitulatif, ceux qui peuvent porter une
+  // prescription (sous condition, interdiction) étant recoupés là où les
+  // prescriptions changent et dotés d'une clé (`asc-1`, `int-1`...).
+  function segmentsAvecCle(regimeParJour, actives) {
     const codesJour = codesParJour(actives, valeurs, regimeParJour);
-    const segments = decouperParCodes(
-      computeSegments(regimeParJour),
-      codesJour
-    ).filter((seg) => seg.regime === REGIME_ASC);
-    segments.forEach((seg, i) => {
-      seg.cle = `asc-${i + 1}`;
+    const segments = decouperParCodes(computeSegments(regimeParJour), codesJour);
+    const rang = {};
+    segments.forEach((seg) => {
+      const prefixe = PREFIXE_CLE[seg.regime];
+      if (!prefixe) return;
+      rang[prefixe] = (rang[prefixe] || 0) + 1;
+      seg.cle = `${prefixe}-${rang[prefixe]}`;
     });
     return segments;
   }
@@ -1688,12 +1764,10 @@
     let tooltipSeq = 0; // ids uniques des infobulles DSFR (#248)
     // #729 : les segments sous condition sont recoupes par prescriptions, les
     // autres restent ceux de la barre.
-    const segmentsAsc = segmentsSousCondition(regimeParJour, actives);
+    // #755 : meme decoupage pour les interdictions qui portent une precision.
+    const segmentsRecap = segmentsAvecCle(regimeParJour, actives);
+    const segmentsAsc = segmentsRecap.filter((seg) => seg.regime === REGIME_ASC);
     const plusieursAsc = segmentsAsc.length > 1;
-    const segmentsRecap = segments
-      .filter((seg) => seg.regime !== REGIME_ASC)
-      .concat(segmentsAsc)
-      .sort((a, b) => a.du - b.du);
     for (const seg of segmentsRecap) {
       const regime = seg.regime;
       if (!REGIME_COULEUR_ZONE[regime]) continue; // libre/vert : gere a part
@@ -1723,8 +1797,25 @@
       );
       // #729 : une periode sous condition qui a ses propres prescriptions
       // recoit son lien, sous sa ligne, des qu'il y a plusieurs periodes.
-      if (regime === REGIME_ASC && seg.codes && plusieursAsc) {
-        pucesParRegime[regime].push(lienConditionsPeriode(seg.cle, seg.codes));
+      // #755 : chaque prescription s'affiche selon son mode. Sous la periode :
+      // un emplacement recoit son texte. Tiroir : un lien, toujours pour une
+      // interdiction, des qu'il y a plusieurs periodes pour le sous condition.
+      // Sous le calendrier : rien ici, le bloc est rendu par le gabarit.
+      const modes = codesParAffichage(seg.codes);
+      if (modes.sous_periode.length) {
+        pucesParRegime[regime].push(
+          emplacementPrecisions(seg.cle, modes.sous_periode.join(","))
+        );
+      }
+      if (modes.tiroir.length && regime === REGIME_INTERDICTION) {
+        pucesParRegime[regime].push(
+          lienPrecisionsPeriode(seg.cle, modes.tiroir.join(","))
+        );
+      }
+      if (modes.tiroir.length && regime === REGIME_ASC && plusieursAsc) {
+        pucesParRegime[regime].push(
+          lienConditionsPeriode(seg.cle, modes.tiroir.join(","))
+        );
       }
     }
 
@@ -1744,21 +1835,17 @@
     // CR 2026-08 : on EXCLUT les PC « plafond sur couvert » (PC12-15 & fusions/
     // overrides) : elles s'appliquent sur tout le 2nd semestre, pas seulement sur
     // la période ASC -> rendues inline sous le calendrier (côté template), pas
-    // dans le drawer. Le lien n'apparaît donc que s'il reste des PC HORS plafond
-    // ou une note.
+    // dans le drawer. Idem pour les PC toujours affichees (#750). Le lien
+    // n'apparaît donc que s'il reste des PC pour le tiroir ou une note.
     const ascPuces = pucesParRegime.autorisation_sous_condition || [];
-    const plafonds = new Set(
-      (data.codes_prescription_plafond || []).map((cp) => String(cp))
-    );
-    const pcHorsPlafond = (data.codes_prescription || []).filter(
-      (cp) => !plafonds.has(String(cp))
-    );
-    const aDuContenu = pcHorsPlafond.length > 0 || data.note;
+    const aDuContenu = codesPrescriptionTiroir(data).length > 0 || data.note;
     // #729 : le lien commun ne vaut que pour des conditions communes a toutes
     // les periodes. Avec une seule periode, ses prescriptions propres passent
     // par ce meme lien (il n'y a rien a distinguer).
     const lienCommun =
-      aDuContenu || (!plusieursAsc && segmentsAsc.some((seg) => seg.codes));
+      aDuContenu ||
+      (!plusieursAsc &&
+        segmentsAsc.some((seg) => codesParAffichage(seg.codes).tiroir.length));
     if (segmentsAsc.length && lienCommun) {
       const pluriel = plusieursAsc;
       const texte = pluriel
@@ -1902,13 +1989,36 @@
   // sous forme de badges orange. Pour une règle calculatrice, ces dates sont
   // event+offset (semis/destruction) que seul ce JS sait résoudre -> le template
   // laisse un conteneur [data-drawer-badges-asc] qu'on remplit ici.
+  // Suffixe les id d'un fragment et les attributs qui y renvoient.
+  function suffixerIds(fragment, suffixe) {
+    if (!suffixe) return;
+    const renvois = ["aria-controls", "aria-labelledby", "aria-describedby"];
+    fragment.querySelectorAll("[id]").forEach((n) => {
+      n.id = `${n.id}-${suffixe}`;
+    });
+    fragment
+      .querySelectorAll(renvois.map((a) => `[${a}]`).join(","))
+      .forEach((n) => {
+        for (const a of renvois) {
+          if (n.hasAttribute(a)) n.setAttribute(a, `${n.getAttribute(a)}-${suffixe}`);
+        }
+      });
+  }
+
   function majBadgesDrawer(regimeParJour) {
-    const segments = segmentsSousCondition(regimeParJour, periodesActives());
+    const tous = segmentsAvecCle(regimeParJour, periodesActives());
+    const segments = tous.filter((seg) => seg.regime === REGIME_ASC);
+    // #755 : segments qui peuvent porter une prescription, interdictions comprises.
+    const porteurs = tous.filter((seg) => REGIMES_PC.indexOf(seg.regime) !== -1);
     // #487 : Badge DSFR (accent yellow-tournesol), meme rendu que la branche
     // non-calculatrice de _drawer_conditions.html. La cle relie le badge au
-    // lien de sa periode (#729).
+    // lien de sa periode (#729). Rouge pale pour une interdiction (#755).
     const badge = (seg) =>
-      '<p class="fr-badge fr-badge--sm fr-badge--yellow-tournesol drawer-conditions__date-badge"' +
+      '<p class="fr-badge fr-badge--sm ' +
+      (seg.regime === REGIME_INTERDICTION
+        ? "fr-badge--pink-tuile"
+        : "fr-badge--yellow-tournesol") +
+      ' drawer-conditions__date-badge"' +
       ` data-drawer-periode-badge="${escapeHtml(seg.cle)}">` +
       "du " +
       escapeHtml(jourAgricoleToLisible(seg.du)) +
@@ -1924,14 +2034,54 @@
     // aucun badge : son groupe est marque pour rester ferme dans le tiroir.
     document.querySelectorAll("[data-drawer-badges-pc]").forEach((el) => {
       const code = el.getAttribute("data-drawer-badges-pc");
-      const concernes = segments.filter((seg) =>
+      const concernes = porteurs.filter((seg) =>
         seg.codes.split(",").includes(code)
       );
       el.innerHTML = concernes.map(badge).join("");
       const groupe = el.closest("[data-drawer-groupe]");
       if (groupe) {
         groupe.toggleAttribute("data-drawer-sans-periode", !concernes.length);
+        // #755 : precision qui ne vaut que pour des interdictions, hors du
+        // lien commun des periodes sous condition.
+        groupe.toggleAttribute(
+          "data-drawer-interdiction",
+          concernes.length > 0 &&
+            concernes.every((seg) => seg.regime === REGIME_INTERDICTION)
+        );
       }
+    });
+
+    // #755 : prescription de periode affichee sous le calendrier. Memes
+    // badges ; le bloc disparait si sa periode ne s'applique pas aux dates
+    // saisies.
+    document.querySelectorAll("[data-pc-periode-badges]").forEach((el) => {
+      const code = el.getAttribute("data-pc-periode-badges");
+      const concernes = porteurs.filter((seg) =>
+        seg.codes.split(",").includes(code)
+      );
+      el.innerHTML = concernes.map(badge).join("");
+      const bloc = el.closest("[data-pc-periode-calendrier]");
+      if (bloc) bloc.hidden = !concernes.length;
+    });
+
+    // #755 : texte des prescriptions affichees sous leur periode, recopie
+    // depuis les gabarits rendus par le serveur.
+    mount.querySelectorAll("[data-pc-precision-codes]").forEach((el) => {
+      const codes = el.getAttribute("data-pc-precision-codes").split(",");
+      const cle = el.getAttribute("data-periode-precision") || "";
+      el.replaceChildren();
+      for (const code of codes) {
+        const gabarit = document.querySelector(
+          `template[data-pc-precision="${CSS.escape(code)}"]`
+        );
+        if (!gabarit) continue;
+        const copie = gabarit.content.cloneNode(true);
+        // La meme prescription peut preciser deux periodes : les identifiants
+        // du contenu riche (accordeons) sont rendus propres a la periode.
+        suffixerIds(copie, cle);
+        el.appendChild(copie);
+      }
+      el.hidden = !el.childNodes.length;
     });
   }
 

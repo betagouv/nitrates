@@ -25,7 +25,11 @@ from envergo.nitrates.views_admin_ouverture import (
     ouverture_toggle,
     ouverture_toggle_region,
 )
-from envergo.nitrates.views_admin_pc import comparer_pc, pc_par_identifiant
+from envergo.nitrates.views_admin_pc import (
+    comparer_pc,
+    pc_par_identifiant,
+    pc_resolution,
+)
 from envergo.nitrates.views_admin_post_traitements import (
     PostTraitementConditionView,
     PostTraitementFormView,
@@ -204,6 +208,11 @@ urlpatterns = [
         "admin/nitrates/pc-comparer/",
         comparer_pc,
         name="nitrates_admin_pc_comparer",
+    ),
+    path(
+        "admin/nitrates/pc-resolution/",
+        pc_resolution,
+        name="nitrates_admin_pc_resolution",
     ),
     path(
         "admin/nitrates/pc/<str:identifiant>/",

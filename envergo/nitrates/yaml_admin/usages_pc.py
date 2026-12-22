@@ -76,6 +76,9 @@ def _patcher(codes: list[str], patches: tuple) -> list[str]:
     # Meme ordre que le moteur : le renvoi le plus proche de la feuille
     # s'applique en premier.
     for patch in reversed(patches):
+        retraits = (patch or {}).get("retirer_code_prescription") or []
+        if retraits:
+            codes = [c for c in codes if c not in retraits]
         remap = (patch or {}).get("code_prescription") or {}
         if isinstance(remap, dict) and remap:
             codes = [remap.get(c, c) for c in codes]
@@ -183,15 +186,25 @@ def situations(contenu: dict, arbres_cibles: dict | None = None):
                 and arbre is None
             ):
                 cible = cibles.get(branche["renvoi_arbre"])
-                if cible is None or branche["noeud_cible"] not in cible[1][0]:
+                if cible is None:
                     continue
                 tree_cible, idx_cible = cible
+                empiles = patches + (branche.get("patch") or {},)
+                if branche["noeud_cible"] in idx_cible[1]:
+                    # Atterrissage direct sur une regle de l'arbre cible (#756).
+                    br, parent, chemin_parent = idx_cible[1][branche["noeud_cible"]]
+                    yield feuille(
+                        br, parent, chemin_parent, suite, empiles, (), tree_cible
+                    )
+                    continue
+                if branche["noeud_cible"] not in idx_cible[0]:
+                    continue
                 noeud_cible, chemin_cible = idx_cible[0][branche["noeud_cible"]]
                 yield from descendre(
                     noeud_cible,
                     chemin_cible,
                     suite,
-                    patches + (branche.get("patch") or {},),
+                    empiles,
                     (),
                     frozenset(),
                     tree_cible,
