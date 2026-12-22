@@ -1435,21 +1435,18 @@ details[open] > summary.yaml-tree__row::before {
   display: flex;
 }
 
-.pc-apercu__titre {
-  padding: 0.35rem 0.75rem;
-  background: #1f4789;
-  color: #fff;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-/* #757 : codes de l'en-tete. Le code ecrit dans l'arbre est barre quand le
-   simulateur affiche une autre redaction (fusion, declinaison regionale). */
+/* #757 : l'en-tete aligne les codes. Le code ecrit dans l'arbre est barre quand
+   le simulateur affiche une autre redaction (fusion, declinaison regionale). */
 .pc-apercu__titre {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.15rem 0.4rem;
+  padding: 0.35rem 0.75rem;
+  background: #1f4789;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .pc-apercu__code {
