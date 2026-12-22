@@ -266,6 +266,12 @@ BRANCHE_SCHEMA = {
                     "type": "array",
                     "items": {"type": "string"},
                 },
+                # Codes RETIRES de la feuille atteinte (#756) : la branche
+                # renvoie au PAN sans le recoder, mais n'en affiche plus telle PC.
+                "retirer_code_prescription": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                },
             },
         },
         # Renvoi explicite vers un autre arbre de la cascade (region|national).

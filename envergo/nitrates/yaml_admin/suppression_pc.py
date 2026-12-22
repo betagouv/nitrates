@@ -51,6 +51,7 @@ def _parcourir(noeud, chemin, visite):
         if isinstance(patch, dict) and (
             isinstance(patch.get("code_prescription"), dict)
             or isinstance(patch.get("ajouter_code_prescription"), list)
+            or isinstance(patch.get("retirer_code_prescription"), list)
         ):
             visite("patch", patch, ici, branche, noeud)
         if isinstance(branche.get("regle"), dict):
@@ -105,6 +106,17 @@ def emplacements(contenu, ident) -> list[dict]:
                         "branche": branche.get("valeur"),
                         "chemin_ids": chemin,
                         "avant": [f"+ {ident}"],
+                        "note": "",
+                    }
+                )
+            if ident in (porteur.get("retirer_code_prescription") or []):
+                trouves.append(
+                    {
+                        "quoi": "retrait d'un renvoi",
+                        "regle_id": None,
+                        "branche": branche.get("valeur"),
+                        "chemin_ids": chemin,
+                        "avant": [f"- {ident}"],
                         "note": "",
                     }
                 )
@@ -165,6 +177,12 @@ def retirer(contenu, ident) -> int:
                 compte += 1
                 if not ajouts:
                     porteur.pop("ajouter_code_prescription", None)
+            retraits = porteur.get("retirer_code_prescription") or []
+            if ident in retraits:
+                retraits.remove(ident)
+                compte += 1
+                if not retraits:
+                    porteur.pop("retirer_code_prescription", None)
             remap = porteur.get("code_prescription") or {}
             for src in [s for s, d in remap.items() if ident in (s, d)]:
                 del remap[src]

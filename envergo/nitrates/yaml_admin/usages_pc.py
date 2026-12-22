@@ -76,6 +76,9 @@ def _patcher(codes: list[str], patches: tuple) -> list[str]:
     # Meme ordre que le moteur : le renvoi le plus proche de la feuille
     # s'applique en premier.
     for patch in reversed(patches):
+        retraits = (patch or {}).get("retirer_code_prescription") or []
+        if retraits:
+            codes = [c for c in codes if c not in retraits]
         remap = (patch or {}).get("code_prescription") or {}
         if isinstance(remap, dict) and remap:
             codes = [remap.get(c, c) for c in codes]

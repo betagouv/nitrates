@@ -1210,6 +1210,16 @@ details[open] > summary.yaml-tree__row::before {
   white-space: nowrap;
 }
 
+/* #756 : elements d'un patch de PC (remplacement, ajout, retrait). */
+.yaml-tree__patch-pc + .yaml-tree__patch-pc {
+  margin-left: 0.6rem;
+}
+
+.yaml-tree__patch-pc--retrait,
+.yaml-tree__patch-pc--retrait a {
+  text-decoration: line-through;
+}
+
 /* Ids techniques (q_, n_, r_) revealed au survol/focus de la ligne. */
 .yaml-tree__row:hover .yaml-tree__id,
 .yaml-tree__row:focus-within .yaml-tree__id,

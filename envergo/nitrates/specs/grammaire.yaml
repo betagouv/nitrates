@@ -226,6 +226,26 @@ exemple_regle_periodes_mixtes:
 # périodes ») et une PC sur une période (lien sous cette période).
 # Les patches de renvoi (`patch.code_prescription`) et les `remplacer_pc` des
 # post-traitements s'appliquent aussi aux prescriptions de période.
+#
+# Patch d'un renvoi (`renvoi_vers` ou `renvoi_arbre`) : la branche renvoie à
+# une feuille écrite ailleurs (typiquement une branche du PAN reprise par un
+# PAR) et en modifie les prescriptions sans la recopier. Trois opérations,
+# appliquées à la feuille atteinte, sur la règle comme sur ses périodes :
+#   - `code_prescription: {pc12: pc14}`       remplace pc12 par pc14 ;
+#   - `ajouter_code_prescription: [pc_x]`     ajoute pc_x, sans doublon ;
+#   - `retirer_code_prescription: [pc12]`     retire pc12 (#756) : la feuille
+#     n'affiche plus cette PC. Sans effet sur une feuille qui ne la porte pas.
+# Dans l'éditeur, une ligne par opération : `pc12 -> pc14`, `+ pc_x`, `- pc12`.
+# Règles (validator) : codes connus du référentiel, PC de base (jamais une
+# déclinaison géographique), et un code retiré n'est ni remplacé ni ajouté par
+# le même patch.
+
+exemple_branche_renvoi_patch:
+  valeur: "couvert_intercultures"
+  renvoi_arbre: "national"
+  patch:
+    retirer_code_prescription: ["pc_exemple_base"]
+    ajouter_code_prescription: ["pc_exemple_regionale"]
 
 exemple_regle_pc_par_periode:
   regle:

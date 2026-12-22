@@ -337,6 +337,12 @@ def _validate_branche(data: dict) -> list[FieldError]:
                 "{noeud, regle, renvoi_vers}.",
             )
         )
+    # Patch contradictoire (#756) : signale des l'enregistrement de la
+    # branche, sans attendre la verification de l'arbre.
+    from envergo.nitrates.yaml_tree.validator import erreurs_patch
+
+    for message in erreurs_patch(data.get("patch")):
+        errors.append(FieldError("patch", f"Patch : {message}."))
     return errors
 
 

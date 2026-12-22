@@ -1881,6 +1881,59 @@ def test_patch_renvoi_vers_code_prescription_inconnu_echoue():
     assert any("pc_inconnu_dst" in e for e in exc.value.errors)
 
 
+def _arbre_avec_patch(patch):
+    a = _arbre_minimal_valide()
+    a["plafonnements"] = [{"regle": {"id": "r_cible", "type": "libre"}}]
+    a["arbre"]["noeud"]["branches"].append(
+        {"valeur": True, "renvoi_vers": "r_cible", "patch": patch}
+    )
+    return a
+
+
+_REF_PATCH = {
+    "codes_prescription": {"pc1": {}, "pc2": {}, "pc3": {}},
+    "notes": {},
+    "evenements_phenologiques": {},
+}
+
+
+def test_patch_retrait_de_pc_valide():
+    """#756 : un patch peut retirer une PC connue de la feuille atteinte."""
+    validate_arbre(
+        _arbre_avec_patch(
+            {
+                "retirer_code_prescription": ["pc1"],
+                "code_prescription": {"pc2": "pc3"},
+            }
+        ),
+        _REF_PATCH,
+    )
+
+
+def test_patch_retrait_de_pc_inconnue_echoue():
+    with pytest.raises(ValidationError) as exc:
+        validate_arbre(
+            _arbre_avec_patch({"retirer_code_prescription": ["pc_inconnue"]}),
+            _REF_PATCH,
+        )
+    assert any("pc_inconnue" in e for e in exc.value.errors)
+
+
+@pytest.mark.parametrize(
+    "patch",
+    [
+        {"retirer_code_prescription": ["pc1"], "code_prescription": {"pc1": "pc2"}},
+        {"retirer_code_prescription": ["pc2"], "code_prescription": {"pc1": "pc2"}},
+        {"retirer_code_prescription": ["pc1"], "ajouter_code_prescription": ["pc1"]},
+    ],
+)
+def test_patch_retrait_contradictoire_echoue(patch):
+    """Une PC ne peut pas etre a la fois retiree et remplacee ou ajoutee."""
+    with pytest.raises(ValidationError) as exc:
+        validate_arbre(_arbre_avec_patch(patch), _REF_PATCH)
+    assert any("à la fois retiré" in e for e in exc.value.errors)
+
+
 # ─── Robustesse : gardes defensives (entrees non conformes) ─────────────────
 
 

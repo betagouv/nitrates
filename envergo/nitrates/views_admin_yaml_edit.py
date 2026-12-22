@@ -818,9 +818,13 @@ class EditBrancheView(View):
         patch_ajouts = (branche.get("patch") or {}).get(
             "ajouter_code_prescription"
         ) or []
+        patch_retraits = (branche.get("patch") or {}).get(
+            "retirer_code_prescription"
+        ) or []
         patch_pc_text = "\n".join(
             [f"{src} -> {dst}" for src, dst in patch_remap.items()]
             + [f"+ {pc}" for pc in patch_ajouts]
+            + [f"- {pc}" for pc in patch_retraits]
         )
         return render(
             request,
@@ -943,6 +947,25 @@ class EditBrancheView(View):
                     expr_err,
                 )
 
+        # Patch contradictoire (#756) : refuse avant d'ecrire, la validation
+        # profonde ne passe qu'a la verification de l'arbre.
+        if "renvoi_vers" in branche or "renvoi_arbre" in branche:
+            from envergo.nitrates.yaml_tree.validator import erreurs_patch
+
+            contradictions = erreurs_patch(
+                _parse_patch(request.POST.get("patch_pc", ""))
+            )
+            if contradictions:
+                return _render_branche_error(
+                    request,
+                    tree,
+                    branche,
+                    parent_path,
+                    valeur,
+                    "",
+                    f"Patch : {contradictions[0]}.",
+                )
+
         # Si la nouvelle valeur != ancienne, on verifie qu'elle n'entre pas
         # en collision avec une autre branche du meme parent.
         if new_valeur != valeur:
@@ -1052,6 +1075,12 @@ def _render_branche_error(request, tree, branche, parent_path, valeur, field, ms
                 parent.get("type_noeud") if isinstance(parent, dict) else None
             ),
             "valeur_choices": _branche_value_choices(tree.contenu, parent_path),
+            # Le bloc « renvoi » du formulaire (cible, patch) revient avec la
+            # saisie : sans la liste des cibles il disparaissait du formulaire.
+            "renvoi_targets": (
+                _list_renvoi_targets(tree.contenu) if "renvoi_vers" in branche else []
+            ),
+            "patch_pc_text": request.POST.get("patch_pc", ""),
         },
         status=422,
     )
@@ -1147,21 +1176,50 @@ _SCOPES_RENVOI_ARBRE = ("national", "region", "zar")
 
 def _parse_patch(raw: str) -> dict:
     """Patch complet saisi dans le textarea : les lignes 'pcX -> pcY'
-    remappent, les lignes '+ pcX' ajoutent un code a la feuille atteinte."""
+    remappent, les lignes '+ pcX' ajoutent un code a la feuille atteinte, les
+    lignes '- pcX' en retirent un (#756)."""
     patch: dict = {}
     remap = _parse_patch_pc(raw)
     if remap:
         patch["code_prescription"] = remap
-    ajouts = []
-    for line in (raw or "").splitlines():
-        line = line.strip()
+    ajouts, retraits = [], []
+    for line in _lignes_patch(raw):
+        # une ligne qui porte '->' est un remap, jamais un ajout ni un retrait
+        if "->" in line:
+            continue
         if line.startswith("+"):
-            pc = _normalise_pc(line[1:])
-            if pc and pc not in ajouts:
-                ajouts.append(pc)
+            cible = ajouts
+        elif line.startswith("-"):
+            cible = retraits
+        else:
+            continue
+        pc = _normalise_pc(line[1:])
+        if pc and pc not in cible:
+            cible.append(pc)
     if ajouts:
         patch["ajouter_code_prescription"] = ajouts
+    if retraits:
+        patch["retirer_code_prescription"] = retraits
     return patch
+
+
+# Tirets que l'on peut coller depuis l'arbre ou un traitement de texte : le
+# signe moins typographique affiche dans l'arbre (U+2212), demi-cadratin,
+# cadratin. Tous valent un retrait en tete de ligne.
+_TIRETS = ("\u2212", "\u2013", "\u2014")
+
+
+def _lignes_patch(raw: str) -> list[str]:
+    """Lignes non vides du textarea, tiret de tete normalise en '-'."""
+    lignes = []
+    for line in (raw or "").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith(_TIRETS):
+            line = "-" + line[1:]
+        lignes.append(line)
+    return lignes
 
 
 def _parse_patch_pc(raw: str) -> dict:
@@ -1170,9 +1228,10 @@ def _parse_patch_pc(raw: str) -> dict:
     un numero nu '13' devient 'pc13'). Ignore les lignes vides / mal formees.
     Accepte '->' ou ':' comme separateur, espaces tolerants."""
     remap: dict = {}
-    for line in (raw or "").splitlines():
-        line = line.strip()
-        if not line:
+    for line in _lignes_patch(raw):
+        # '+ pcX' et '- pcX' sont lus par _parse_patch ; une ligne qui melange
+        # les deux ('- pc12 -> pc14') ne veut rien dire, elle est ignoree
+        if line[0] in "+-":
             continue
         sep = "->" if "->" in line else (":" if ":" in line else None)
         if not sep:

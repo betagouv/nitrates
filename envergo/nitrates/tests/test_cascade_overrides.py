@@ -735,6 +735,33 @@ def test_renvoi_arbre_patch_remappe_les_codes_de_la_feuille_pan(cascade_patch):
     assert list(ev.regle.codes_prescription) == ["pc_test_autre", "pc_x"]
 
 
+def test_renvoi_arbre_patch_retire_une_pc_de_la_feuille_pan(cascade_patch):
+    """#756 : le PAR renvoie au PAN sans le recoder et n'affiche plus une PC
+    de la feuille atteinte."""
+    par = DecisionTree.objects.get(name="par")
+
+    def walk(n):
+        if isinstance(n, dict):
+            if n.get("renvoi_arbre") == "national":
+                n["patch"] = {"retirer_code_prescription": ["pc_test_base"]}
+            for v in n.values():
+                walk(v)
+        elif isinstance(n, list):
+            for v in n:
+                walk(v)
+
+    walk(par.contenu)
+    par.save()
+
+    ev = _evaluateur(
+        occupation_sol="culture_principale",
+        sous_culture="autres_cultures",
+        type_fertilisant="type_II",
+    )
+    assert ev.regle.regle_id == "r_pan_printemps_type_II"
+    assert list(ev.regle.codes_prescription) == ["pc_test_autre"]
+
+
 def test_renvoi_arbre_sans_patch_garde_les_codes_du_pan(cascade_noeud_cible):
     _poser_codes(
         DecisionTree.objects.get(name="pan"),

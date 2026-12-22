@@ -85,8 +85,8 @@
       </div>
       <div class="yaml-tree__form-row">
         <label class="yaml-tree__form-label"
-               title="Optionnel : remplace des codes de prescription sur la feuille atteinte via ce renvoi. Une regle par ligne, format 'pcX -> pcY'. Plusieurs lignes = plusieurs remaps. Laisser vide = pas de patch.">
-          <span>patch prescription (remap, 1 par ligne)</span>
+               title="Optionnel : modifie les codes de prescription de la feuille atteinte via ce renvoi. Une règle par ligne : 'pcX -> pcY' pour remplacer, '+ pcX' pour ajouter, '- pcX' pour retirer. Vide = pas de patch.">
+          <span>patch prescription (1 par ligne : pcX -> pcY, + pcX, - pcX)</span>
           <textarea name="patch_pc"
                     rows="2"
                     placeholder="pc13 -> pc14&#10;pc12 -> pc16"
@@ -120,8 +120,8 @@
       </div>
       <div class="yaml-tree__form-row">
         <label class="yaml-tree__form-label"
-               title="Optionnel : remplace des codes de prescription sur la feuille atteinte dans l'arbre cible. Une règle par ligne, format 'pcX -> pcY' pour remplacer, '+ pcX' pour ajouter. Vide = pas de patch.">
-          <span>patch prescription (remap, 1 par ligne)</span>
+               title="Optionnel : modifie les codes de prescription de la feuille atteinte dans l'arbre cible. Une règle par ligne : 'pcX -> pcY' pour remplacer, '+ pcX' pour ajouter, '- pcX' pour retirer. Vide = pas de patch.">
+          <span>patch prescription (1 par ligne : pcX -> pcY, + pcX, - pcX)</span>
           <textarea name="patch_pc"
                     rows="2"
                     placeholder="pc12 -> pc_12_cine_aura"

@@ -118,3 +118,20 @@ def test_edit_branche_retire_patch_si_vide(setup):
     t.refresh_from_db()
     br = editor.get_branche_at(t.contenu, ("n_zvn", "q_occ"), "source")
     assert "patch" not in br
+
+
+def test_edit_branche_refuse_un_patch_contradictoire(setup):
+    """#756 : une PC ne peut pas etre retiree et ajoutee par le meme patch.
+    Le formulaire revient avec la saisie, rien n'est ecrit."""
+    c, t = setup
+    assert _post(c, t, "- pc13").status_code == 200
+    r = _post(c, t, "- pc13\n+ pc13")
+    assert r.status_code == 422
+    html = r.content.decode()
+    assert "à la fois retiré" in html
+    import re
+
+    assert re.search(r"- pc13\s+\+ pc13</textarea>", html)
+    t.refresh_from_db()
+    br = editor.get_branche_at(t.contenu, ("n_zvn", "q_occ"), "source")
+    assert br["patch"] == {"retirer_code_prescription": ["pc13"]}

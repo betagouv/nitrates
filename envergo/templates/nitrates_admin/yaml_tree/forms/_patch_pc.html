@@ -1,0 +1,26 @@
+{% load yaml_admin_extras %}
+
+{% comment %}
+Patch des codes de prescription d'un renvoi (renvoi_vers ou renvoi_arbre) :
+remplacements (pcX→pcY), ajouts (+ pcX) et retraits (− pcX, #756) appliques a
+la feuille atteinte.
+{% endcomment %}
+{% if patch.code_prescription or patch.ajouter_code_prescription or patch.retirer_code_prescription %}
+  <span class="yaml-tag tag-renvoi"
+        title="Patch : codes de prescription remplacés, ajoutés ou retirés sur la feuille atteinte">
+    <span class="yaml-tag__icon" aria-hidden="true">🩹</span>
+    <span class="yaml-tag__label">patch PC</span>
+  </span>
+  <code class="yaml-tree__renvoi-target">
+    {% for src, dst in patch.code_prescription.items %}
+      <span class="yaml-tree__patch-pc" title="{{ src }} remplacée par {{ dst }}">{{ src|lien_pc }}→{{ dst|lien_pc }}</span>
+    {% endfor %}
+    {% for pc in patch.ajouter_code_prescription %}
+      <span class="yaml-tree__patch-pc" title="{{ pc }} ajoutée">+ {{ pc|lien_pc }}</span>
+    {% endfor %}
+    {% for pc in patch.retirer_code_prescription %}
+      <span class="yaml-tree__patch-pc yaml-tree__patch-pc--retrait"
+            title="{{ pc }} retirée">− {{ pc|lien_pc }}</span>
+    {% endfor %}
+  </code>
+{% endif %}

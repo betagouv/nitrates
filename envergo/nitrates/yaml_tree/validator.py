@@ -458,6 +458,27 @@ def _check_regimes_coherents(arbre: dict) -> list[str]:
     return errors
 
 
+# ─── Patch d'un renvoi (#756) ───────────────────────────────────────────────
+
+
+def erreurs_patch(patch) -> list[str]:
+    """Contradictions d'un patch de renvoi, sans referentiel : un code retire
+    ne peut pas etre aussi remplace ou ajoute, le patch dirait deux choses
+    contraires sur la meme PC. Sert a la validation profonde et a
+    l'enregistrement d'une branche dans l'editeur."""
+    if not isinstance(patch, dict):
+        return []
+    remap = patch.get("code_prescription") or {}
+    if not isinstance(remap, dict):
+        remap = {}
+    ajouts = patch.get("ajouter_code_prescription") or []
+    return [
+        f"code_prescription '{pc}' est à la fois retiré et remplacé ou ajouté"
+        for pc in patch.get("retirer_code_prescription") or []
+        if pc in remap or pc in remap.values() or pc in ajouts
+    ]
+
+
 # ─── Prescription posee sur une periode (#729) ──────────────────────────────
 
 
@@ -1135,7 +1156,14 @@ def _check_references_referentiels(arbre: dict, referentiels: dict) -> list[str]
         else:
             cible = f"renvoi_vers '{(branche or {}).get('renvoi_vers')}'"
         ajouts = (patch or {}).get("ajouter_code_prescription") or []
-        paires = list(remap.items()) + [(pc, pc) for pc in ajouts]
+        retraits = (patch or {}).get("retirer_code_prescription") or []
+        for message in erreurs_patch(patch):
+            errors.append(f"[reference] patch {cible} : {message}")
+        paires = (
+            list(remap.items())
+            + [(pc, pc) for pc in ajouts]
+            + [(pc, pc) for pc in retraits]
+        )
         for src, dst in paires:
             for pc in (src, dst):
                 if pc not in codes_pc:

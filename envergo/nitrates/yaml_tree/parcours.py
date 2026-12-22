@@ -682,12 +682,35 @@ def appliquer_patch(res: "Resultat", patch: dict) -> None:
     """Applique un patch d'une branche renvoi_vers ou renvoi_arbre sur la
     feuille atteinte.
 
+    Retrait de codes (`patch['retirer_code_prescription'] = [pc12]`, #756) :
+    la feuille atteinte ne porte plus ces codes, ni sur la regle ni sur une
+    periode. Une feuille qui ne les porte pas reste intacte.
     Remap des codes de prescription par valeur
     (`patch['code_prescription'] = {pc12: pc14}`) : on ne touche que si la
     feuille porte un code present dans le mapping, les autres restent intacts.
     Puis ajout de codes (`patch['ajouter_code_prescription'] = [pcX]`) sur la
     feuille, quelle qu'elle soit, sans doublon.
+
+    Le validateur refuse un code a la fois retire et remplace ou ajoute :
+    l'ordre des trois operations ne change donc pas le resultat.
     """
+    retraits = set((patch or {}).get("retirer_code_prescription") or [])
+    if retraits and res.codes_prescription:
+        res.codes_prescription = [
+            cp for cp in res.codes_prescription if cp not in retraits
+        ]
+    if retraits and res.codes_prescription_periodes:
+        res.periodes = [
+            (
+                avec_codes_periode(
+                    p,
+                    [cp for cp in codes_prescription_periode(p) if cp not in retraits],
+                )
+                if isinstance(p, dict)
+                else p
+            )
+            for p in res.periodes
+        ]
     remap = (patch or {}).get("code_prescription") or {}
     if remap and res.codes_prescription:
         res.codes_prescription = [remap.get(cp, cp) for cp in res.codes_prescription]
