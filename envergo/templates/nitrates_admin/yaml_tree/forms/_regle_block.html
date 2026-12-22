@@ -51,6 +51,11 @@
               <span class="yaml-tree__periode-pc"
                     title="Prescription appliquée à cette période seulement"><code>{{ cp|lien_pc }}</code></span>
             {% endfor %}
+            {% comment %}#755 : ou ces prescriptions s'affichent, si ce n'est pas le tiroir.{% endcomment %}
+            {% if p|affichage_pc_periode_libelle %}
+              <span class="yaml-tree__periode-flag"
+                    title="Affichage des prescriptions de cette période dans le simulateur">↳ {{ p|affichage_pc_periode_libelle }}</span>
+            {% endif %}
             {% if p.masque %}
               <span class="yaml-tree__periode-flag"
                     title="Periode masque : ne s'applique que sur l'intersection avec les periodes principales. Cf. spec_grammaire_calculatrice.">🎭 masque</span>

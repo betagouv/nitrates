@@ -82,7 +82,8 @@ REGLE_SCHEMA = {
                     # forme que sur la regle (scalaire ou liste). Absente :
                     # les prescriptions de la regle valent pour toutes ses
                     # periodes sous condition (comportement historique).
-                    # Reservee aux periodes sous condition, cf. validator.
+                    # Periodes sous condition (#729) ou d'interdiction (#755),
+                    # cf. validator.
                     "code_prescription": {
                         "oneOf": [
                             {"type": "string"},
@@ -92,6 +93,12 @@ REGLE_SCHEMA = {
                                 "minItems": 1,
                             },
                         ]
+                    },
+                    # Ou s'affichent les prescriptions de cette periode (#755).
+                    # Absent = tiroir.
+                    "affichage_prescription": {
+                        "type": "string",
+                        "enum": ["tiroir", "sous_periode", "sous_calendrier"],
                     },
                 },
             },

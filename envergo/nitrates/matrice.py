@@ -904,14 +904,19 @@ def construire_matrice(
                     en_zar=en_zar,
                 )
                 pc_periodes: dict[str, list[str]] = {}
+                # #755 : seule une prescription posee sur une periode sous
+                # condition empeche la feuille d'etre « 100 % plafond ».
+                pc_sur_asc = False
                 for p in periodes_resolues or []:
                     for code in codes_prescription_periode(p):
                         pc_periodes.setdefault(code, []).append(
                             f"{p.get('du')} → {p.get('au')}"
                         )
+                        if (p.get("regime") or res.type) != "interdiction":
+                            pc_sur_asc = True
                 tous_plafonds = (
                     bool(codes)
-                    and not pc_periodes
+                    and not pc_sur_asc
                     and all(_est_plafond(c, referentiel_pc) for c in codes)
                 )
                 for code in codes:

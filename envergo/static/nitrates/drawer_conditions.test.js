@@ -107,3 +107,45 @@ test("prescription dont la période ne s'applique pas aux dates saisies : jamais
   assert.strictEqual(t.hiver.hidden, true);
   assert.strictEqual(t.ete.hidden, false);
 });
+
+// ─── #755 : précision posée sur une période d'interdiction ─────────────────
+
+test("lien d'une interdiction : sa précision seule, sans les conditions communes", () => {
+  const t = tiroir();
+  const lien = element({
+    "data-drawer-periode": "asc-1",
+    "data-drawer-codes": "pc_ete",
+    "data-drawer-sans-general": "",
+  });
+  filtrerPourPeriode(t, lien);
+  assert.strictEqual(t.groupeGeneral.hidden, true);
+  assert.strictEqual(t.ete.hidden, false);
+  assert.strictEqual(t.hiver.hidden, true);
+});
+
+test("après le lien d'une interdiction, les autres liens retrouvent les conditions communes", () => {
+  const t = tiroir();
+  filtrerPourPeriode(
+    t,
+    element({ "data-drawer-periode": "asc-1", "data-drawer-codes": "pc_ete", "data-drawer-sans-general": "" })
+  );
+  filtrerPourPeriode(t, lienPeriode("asc-2", "pc_hiver"));
+  assert.strictEqual(t.groupeGeneral.hidden, false);
+  filtrerPourPeriode(t, element());
+  assert.strictEqual(t.groupeGeneral.hidden, false);
+});
+
+test("lien commun : la précision d'une interdiction n'y figure pas", () => {
+  const t = tiroir();
+  t.hiver.attrs["data-drawer-interdiction"] = "";
+  filtrerPourPeriode(t, element());
+  assert.strictEqual(t.ete.hidden, false);
+  assert.strictEqual(t.hiver.hidden, true);
+  // son propre lien l'ouvre
+  filtrerPourPeriode(
+    t,
+    element({ "data-drawer-periode": "asc-2", "data-drawer-codes": "pc_hiver", "data-drawer-sans-general": "" })
+  );
+  assert.strictEqual(t.hiver.hidden, false);
+  assert.strictEqual(t.ete.hidden, true);
+});

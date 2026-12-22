@@ -175,7 +175,9 @@ def test_arbre_sans_prescription_de_periode_toujours_valide():
 
 
 def test_refus_sur_une_periode_qui_n_est_pas_sous_condition():
+    """Ni sous condition ni interdiction (#755) : rien a preciser."""
     regle = _regle_deux_asc()
+    regle["periodes"][1]["regime"] = "plafonnement"
     regle["periodes"][1]["code_prescription"] = "pc1"
     erreurs = erreurs_pc_periodes(regle)
     assert [i for i, _ in erreurs] == [1]
@@ -193,7 +195,10 @@ def test_regime_herite_du_type_de_la_regle():
         "periodes": [{"du": "01/02", "au": "28/02", "code_prescription": "pc_hiver"}],
     }
     assert erreurs_pc_periodes(regle) == []
+    # #755 : une interdiction peut porter une precision
     regle["type"] = "interdiction"
+    assert erreurs_pc_periodes(regle) == []
+    regle["type"] = "plafonnement"
     assert len(erreurs_pc_periodes(regle)) == 1
 
 
@@ -226,6 +231,7 @@ def test_validation_locale_de_l_editeur():
     """L'editeur signale l'erreur a l'enregistrement de la feuille, sans
     attendre la validation profonde de l'activation."""
     regle = _regle_deux_asc()
+    regle["periodes"][1]["regime"] = "plafonnement"
     regle["periodes"][1]["code_prescription"] = "pc1"
     res = validate_node_local(regle, "regle")
     assert not res.ok

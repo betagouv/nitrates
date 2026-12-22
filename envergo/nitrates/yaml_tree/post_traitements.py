@@ -79,6 +79,7 @@ import re
 
 from envergo.nitrates.yaml_tree.expression import evaluer_expression, valider_expression
 from envergo.nitrates.yaml_tree.parcours import (
+    CLE_AFFICHAGE_PC_PERIODE,
     CLE_PC_PERIODE,
     Resultat,
     avec_codes_periode,
@@ -470,6 +471,9 @@ def _origine_periode(p: dict, origine: dict) -> dict:
     codes = codes_prescription_periode(p)
     if codes:
         entree[CLE_PC_PERIODE] = codes
+        # ... avec leur mode d'affichage (#755)
+        if p.get(CLE_AFFICHAGE_PC_PERIODE):
+            entree[CLE_AFFICHAGE_PC_PERIODE] = p[CLE_AFFICHAGE_PC_PERIODE]
     return {**entree, **origine}
 
 
@@ -672,7 +676,13 @@ def _aplatir(periodes: list[dict]) -> tuple[list[dict], list[dict]]:
         # Les prescriptions propres à une période (#729) la suivent : deux
         # morceaux de même régime mais de prescriptions différentes restent
         # deux périodes.
-        codes = tuple(codes_prescription_periode(p))
+        # Le mode d'affichage (#755) voyage avec les codes : (codes, mode).
+        codes = (
+            tuple(codes_prescription_periode(p)),
+            p.get(CLE_AFFICHAGE_PC_PERIODE) or "",
+        )
+        if not codes[0]:
+            codes = ((), "")
         marque = (p.get("regime"), sources.index(origine), codes)
         for j in _jours_de(p):
             jours[j] = marque
@@ -681,7 +691,13 @@ def _aplatir(periodes: list[dict]) -> tuple[list[dict], list[dict]]:
         return (marque[0], marque[2]) if marque else None
 
     def avec_codes(periode: dict, codes: tuple) -> dict:
-        return {**periode, CLE_PC_PERIODE: list(codes)} if codes else periode
+        liste, mode = codes
+        if not liste:
+            return periode
+        periode = {**periode, CLE_PC_PERIODE: list(liste)}
+        if mode:
+            periode[CLE_AFFICHAGE_PC_PERIODE] = mode
+        return periode
 
     calendrier = [
         avec_codes(

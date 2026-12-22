@@ -218,7 +218,8 @@ exemple_regle_periodes_mixtes:
 #
 # Règles (validator) :
 #   - seulement sur une période dont le régime est autorisation_sous_condition
-#     (régime de la période, ou type de la règle à défaut) ;
+#     ou interdiction (régime de la période, ou type de la règle à défaut),
+#     cf. #755 plus bas ;
 #   - pas une PC plafond (un plafond se pose sur la règle) ;
 #   - pas une PC déjà posée sur la règle (elle vaut déjà partout) ;
 #   - PC de base, jamais une déclinaison géographique (comme sur la règle).
@@ -239,6 +240,39 @@ exemple_regle_periodes_mixtes:
 # Règles (validator) : codes connus du référentiel, PC de base (jamais une
 # déclinaison géographique), et un code retiré n'est ni remplacé ni ajouté par
 # le même patch.
+
+# ── Précision posée sur une période d'interdiction, affichage au choix (#755) ─
+# Une période d'INTERDICTION peut porter un `code_prescription`, comme une
+# période sous condition : une précision qui ne vaut que pour elle (ex. une
+# interdiction qui ne concerne que certains sols). Le texte de la PC n'a plus
+# à redire la période, c'est son emplacement qui la désigne.
+#
+# `affichage_prescription` (sur la période, sous condition ou interdiction)
+# dit où ses prescriptions s'affichent dans le simulateur :
+#   - "tiroir" (défaut, clé absente) : un lien sous la période ouvre le tiroir
+#     sur cette seule prescription (« Voir les précisions pour cette période »
+#     pour une interdiction) ;
+#   - "sous_periode" : le texte est rendu dans le récapitulatif des périodes,
+#     sous la ligne de la période. Pour une phrase courte ;
+#   - "sous_calendrier" : le texte est rendu en permanence sous le calendrier,
+#     précédé d'un badge qui rappelle les dates de la période.
+# Règles (validator) : valeur parmi les trois, et seulement sur une période qui
+# porte un `code_prescription`. Une précision posée sur une interdiction ne
+# change pas la couleur des périodes sous condition d'une feuille 100 % plafond.
+
+exemple_regle_precision_sur_interdiction:
+  regle:
+    id: "r_exemple_interdiction_precisee"
+    type: "mixte"
+    periodes:
+      - du: "01/07"
+        au: "31/08"
+        regime: "interdiction"
+        code_prescription: "pc_exemple_sols"
+        affichage_prescription: "sous_periode"
+      - du: "01/09"
+        au: "31/01"
+        regime: "autorisation_sous_condition"
 
 exemple_branche_renvoi_patch:
   valeur: "couvert_intercultures"

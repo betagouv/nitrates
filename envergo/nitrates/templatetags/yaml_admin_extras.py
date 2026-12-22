@@ -31,6 +31,18 @@ def codes_pc_periode(periode):
     return codes_prescription_periode(periode)
 
 
+@register.filter
+def affichage_pc_periode_libelle(periode):
+    """Libelle court du mode d'affichage des prescriptions d'une periode
+    (#755), vide pour le tiroir (le defaut)."""
+    from envergo.nitrates.yaml_tree.parcours import affichage_pc_periode
+
+    return {
+        "sous_periode": "sous la période",
+        "sous_calendrier": "sous le calendrier",
+    }.get(affichage_pc_periode(periode), "")
+
+
 @register.simple_tag
 def rappel_input(arbre, regle, input_id):
     """Rappel réglementaire (#407) que l'arbre applique à cet input de cette

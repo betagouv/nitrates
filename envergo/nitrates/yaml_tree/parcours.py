@@ -588,6 +588,32 @@ def normaliser_codes_prescription(valeur) -> list[str]:
 CLE_PC_PERIODE_YAML = "code_prescription"
 CLE_PC_PERIODE = "codes_prescription"
 
+# Ou s'affiche une prescription posee sur une periode (#755). Meme cle dans le
+# YAML et dans un Resultat, absente = tiroir (comportement de #729).
+#   tiroir          : lien sous la periode, la prescription s'ouvre dans le tiroir
+#   sous_periode    : texte rendu dans le recapitulatif, sous la periode
+#   sous_calendrier : texte rendu en permanence sous le calendrier
+CLE_AFFICHAGE_PC_PERIODE = "affichage_prescription"
+AFFICHAGE_PC_TIROIR = "tiroir"
+AFFICHAGE_PC_SOUS_PERIODE = "sous_periode"
+AFFICHAGE_PC_SOUS_CALENDRIER = "sous_calendrier"
+AFFICHAGES_PC_PERIODE = (
+    AFFICHAGE_PC_TIROIR,
+    AFFICHAGE_PC_SOUS_PERIODE,
+    AFFICHAGE_PC_SOUS_CALENDRIER,
+)
+# Regimes de periode qui peuvent porter une prescription : l'autorisation sous
+# condition (#729) et l'interdiction (#755).
+REGIMES_PC_PERIODE = ("autorisation_sous_condition", "interdiction")
+
+
+def affichage_pc_periode(periode) -> str:
+    """Mode d'affichage des prescriptions posees sur `periode` (#755)."""
+    if not isinstance(periode, dict):
+        return AFFICHAGE_PC_TIROIR
+    mode = periode.get(CLE_AFFICHAGE_PC_PERIODE)
+    return mode if mode in AFFICHAGES_PC_PERIODE else AFFICHAGE_PC_TIROIR
+
 
 def codes_prescription_periode(periode) -> list[str]:
     """Codes de prescription poses sur UNE periode (#729), [] si aucun.
@@ -613,6 +639,9 @@ def avec_codes_periode(periode: dict, codes) -> dict:
     codes = [c for c in (codes or []) if c]
     if codes:
         copie[CLE_PC_PERIODE] = codes
+    else:
+        # plus de prescription sur la periode : son mode d'affichage n'a plus d'objet
+        copie.pop(CLE_AFFICHAGE_PC_PERIODE, None)
     return copie
 
 

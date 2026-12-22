@@ -498,17 +498,22 @@ def _contexte_prescriptions(regle: dict) -> dict:
       (`periode` vide), puis celles limitees a une periode (`periode` = index
       de la periode dans la regle).
     - `pc_periodes` : periodes proposees comme cible, soit les periodes
-      d'autorisation sous condition, plus toute periode qui porte deja une
-      prescription (sinon le choix disparaitrait du formulaire sans prevenir).
+      d'autorisation sous condition ou d'interdiction (#755), plus toute
+      periode qui porte deja une prescription (sinon le choix disparaitrait
+      du formulaire sans prevenir).
+    - `pc_affichages` : modes d'affichage d'une prescription de periode (#755).
     """
     from envergo.nitrates.yaml_tree.parcours import (
+        AFFICHAGE_PC_TIROIR,
+        REGIMES_PC_PERIODE,
+        affichage_pc_periode,
         codes_prescription_periode,
         normaliser_codes_prescription,
     )
 
     regle = regle or {}
     lignes = [
-        {"code": code, "periode": ""}
+        {"code": code, "periode": "", "affichage": AFFICHAGE_PC_TIROIR}
         for code in normaliser_codes_prescription(regle.get("code_prescription"))
     ]
     periodes = []
@@ -516,18 +521,39 @@ def _contexte_prescriptions(regle: dict) -> dict:
         if not isinstance(periode, dict):
             continue
         codes = codes_prescription_periode(periode)
-        lignes.extend({"code": code, "periode": index} for code in codes)
+        lignes.extend(
+            {
+                "code": code,
+                "periode": index,
+                "affichage": affichage_pc_periode(periode),
+            }
+            for code in codes
+        )
         regime = periode.get("regime") or regle.get("type")
-        if codes or regime == "autorisation_sous_condition":
+        if codes or regime in REGIMES_PC_PERIODE:
             periodes.append(
                 {
                     "index": index,
                     "numero": index + 1,
                     "du": periode.get("du") or "",
                     "au": periode.get("au") or "",
+                    "interdiction": regime == "interdiction",
                 }
             )
-    return {"pc_lignes": lignes, "pc_periodes": periodes}
+    return {
+        "pc_lignes": lignes,
+        "pc_periodes": periodes,
+        "pc_affichages": PC_AFFICHAGES,
+    }
+
+
+# Modes d'affichage d'une prescription posee sur une periode (#755), dans
+# l'ordre du menu du formulaire de regle.
+PC_AFFICHAGES = (
+    ("tiroir", "dans le tiroir (lien sous la période)"),
+    ("sous_periode", "sous la période, dans le calendrier (texte court)"),
+    ("sous_calendrier", "sous le calendrier, en permanence"),
+)
 
 
 def _regle_from_post(regle_orig: dict, post, form: RegleForm) -> dict:

@@ -985,6 +985,25 @@
   background: #1c1c1c;
 }
 
+.theme-sombre .cr-copie__bouton {
+  border: 1px solid #36496f;
+  background: #141d2f;
+  color: #8bade5;
+}
+
+.theme-sombre .cr-copie__bouton:hover,
+.theme-sombre .cr-copie__bouton:focus-visible {
+  background: #19253b;
+}
+
+.theme-sombre .cr-copie__etat {
+  color: #89e7ad;
+}
+
+.theme-sombre .cr-copie__etat--erreur {
+  color: #f4a67b;
+}
+
 /* ── templates/nitrates_admin/aplsh/index.html ── */
 
 .theme-sombre .aplsh-intro {

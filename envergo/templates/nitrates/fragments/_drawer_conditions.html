@@ -102,9 +102,11 @@ tout. Sans prescription de période, il n'y a que le groupe « general ».
 {% endif %}
 
 {% for groupe in groupes_periodes %}
+  {# data-drawer-interdiction : precision d'une interdiction, hors du lien commun des periodes sous condition (#755) #}
   <div class="drawer-conditions__groupe"
        data-drawer-groupe="periode"
-       data-drawer-pc="{{ groupe.code }}">
+       data-drawer-pc="{{ groupe.code }}"
+       {% if groupe.interdiction %}data-drawer-interdiction{% endif %}>
     <div class="drawer-conditions__application" data-drawer-application>
       {% if ev.regle.type == "calculatrice" %}
         <div class="drawer-conditions__badges"
@@ -112,7 +114,8 @@ tout. Sans prescription de période, il n'y a que le groupe « general ».
       {% else %}
         <div class="drawer-conditions__badges">
           {% for periode in groupe.periodes %}
-            <p class="fr-badge fr-badge--sm fr-badge--yellow-tournesol drawer-conditions__date-badge"
+            {# #755 : badge rouge pale pour une periode d'interdiction. #}
+            <p class="fr-badge fr-badge--sm {% if periode.interdiction %}fr-badge--pink-tuile{% else %}fr-badge--yellow-tournesol{% endif %} drawer-conditions__date-badge"
                data-drawer-periode-badge="{{ periode.cle }}">{{ periode.phrase }}</p>
           {% endfor %}
         </div>

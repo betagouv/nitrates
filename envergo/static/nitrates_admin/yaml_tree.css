@@ -1361,6 +1361,15 @@ details[open] > summary.yaml-tree__row::before {
   display: none;
 }
 
+/* #755 : ou s'affiche une prescription limitee a une periode. */
+.yaml-tree__pc-affichage {
+  max-width: 40ch;
+}
+
+.yaml-tree__pc-affichage[hidden] {
+  display: none;
+}
+
 /* PC cliquables (#716) : lien vers la fiche, apercu rendu au survol. */
 .yaml-tree__pc-lien {
   color: inherit;

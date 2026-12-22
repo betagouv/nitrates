@@ -14,7 +14,13 @@ from django.conf import settings
 from django.contrib.staticfiles import finders
 from django.templatetags.static import static
 
-from envergo.nitrates.yaml_tree.parcours import codes_prescription_periode
+from envergo.nitrates.yaml_tree.parcours import (
+    AFFICHAGE_PC_SOUS_CALENDRIER,
+    AFFICHAGE_PC_SOUS_PERIODE,
+    AFFICHAGE_PC_TIROIR,
+    affichage_pc_periode,
+    codes_prescription_periode,
+)
 
 DATE_JJMM_RE = re.compile(r"^\d{2}/\d{2}$")
 
@@ -559,18 +565,34 @@ def regle_uniquement_plafonds(regle, referentiel=None) -> bool:
     codes = getattr(regle, "codes_prescription", None) or []
     if not codes:
         return False
-    # #729 : une prescription posee sur une periode est une vraie condition,
-    # la feuille n'est plus « 100 % plafond » et ses periodes restent orange.
-    if _codes_periodes(regle):
+    # #729 : une prescription posee sur une periode sous condition est une
+    # vraie condition, la feuille n'est plus « 100 % plafond » et ses periodes
+    # restent orange. Une precision posee sur une interdiction (#755) n'y
+    # change rien.
+    if _codes_periodes(regle, regimes=(_REGIME_ASC,)):
         return False
     return all(_est_plafond(cp, referentiel) for cp in codes)
 
 
-def _codes_periodes(regle) -> list:
+_REGIME_ASC = "autorisation_sous_condition"
+_REGIME_INTERDICTION = "interdiction"
+# Prefixe de la cle d'une periode qui peut porter une prescription. La cle
+# relie une puce, son lien et ses badges (`asc-1`, `int-2`...).
+_PREFIXE_CLE_PERIODE = {_REGIME_ASC: "asc", _REGIME_INTERDICTION: "int"}
+
+
+def _codes_periodes(regle, regimes=None, affichage=None) -> list:
     """Codes de prescription poses sur une periode precise (#729), sans
-    doublon, dans l'ordre des periodes."""
+    doublon, dans l'ordre des periodes. `regimes` : ne garder que les periodes
+    de ces regimes. `affichage` : ne garder que les periodes dont les
+    prescriptions s'affichent de cette facon (#755)."""
+    regle_type = getattr(regle, "type", None) or ""
     codes: list = []
     for p in getattr(regle, "periodes", None) or []:
+        if regimes is not None and _regime_effectif(p, regle_type) not in regimes:
+            continue
+        if affichage is not None and affichage_pc_periode(p) != affichage:
+            continue
         for cp in codes_prescription_periode(p):
             if cp not in codes:
                 codes.append(cp)
@@ -578,6 +600,8 @@ def _codes_periodes(regle) -> list:
 
 
 def _regime_effectif(periode, regle_type) -> str:
+    if not isinstance(periode, dict):
+        return regle_type
     return periode.get("regime") or regle_type
 
 
@@ -591,18 +615,70 @@ def groupes_conditions_periodes(regle, referentiel=None) -> list[dict]:
     `cle` que les puces de `periodes_par_section`. Pour une feuille a
     calendrier dynamique la liste est vide : les dates dependent de la saisie,
     c'est calculatrice-calendrier.js qui pose les badges."""
+    return _groupes_pc_periodes(regle, AFFICHAGE_PC_TIROIR)
+
+
+def _groupes_pc_periodes(regle, affichage) -> list[dict]:
+    """Prescriptions de periode affichees selon `affichage`, chacune avec les
+    periodes qui la portent : [{"code", "periodes": [{"cle", "phrase",
+    "interdiction"}]}]. `interdiction` choisit la couleur du badge de dates."""
     if regle is None:
         return []
     regle_type = getattr(regle, "type", None) or ""
     groupes: dict = {}
-    for cp in _codes_periodes(regle):
+    for cp in _codes_periodes(regle, affichage=affichage):
         groupes[cp] = {"code": cp, "periodes": []}
     if not groupes or regle_type == "calculatrice":
         return list(groupes.values())
-    for cle, p in _periodes_sous_condition_triees(regle):
+    for cle, p in _periodes_a_cle(regle):
+        if affichage_pc_periode(p) != affichage:
+            continue
         for cp in codes_prescription_periode(p):
-            groupes[cp]["periodes"].append({"cle": cle, "phrase": periode_phrase(p)})
+            groupes[cp]["periodes"].append(
+                {
+                    "cle": cle,
+                    "phrase": periode_phrase(p),
+                    "interdiction": cle.startswith("int-"),
+                }
+            )
+    # Groupe qui ne precise que des interdictions : le lien commun des periodes
+    # sous condition ne l'ouvre pas, il a son propre lien.
+    for groupe in groupes.values():
+        groupe["interdiction"] = bool(groupe["periodes"]) and all(
+            p["interdiction"] for p in groupe["periodes"]
+        )
     return list(groupes.values())
+
+
+@register.simple_tag
+def pc_periodes_sous_calendrier(regle) -> list[dict]:
+    """Prescriptions posees sur une periode et rendues en permanence sous le
+    calendrier (#755), avec leurs periodes pour le rappel des dates. Meme
+    forme que `groupes_conditions_periodes`."""
+    return _groupes_pc_periodes(regle, AFFICHAGE_PC_SOUS_CALENDRIER)
+
+
+@register.simple_tag
+def pc_periodes_sous_periode(regle) -> list:
+    """Codes des prescriptions rendues dans le recapitulatif, sous leur
+    periode (#755). Le calendrier dynamique en a besoin pour recevoir leur
+    texte, le recapitulatif etant construit par le JS."""
+    return _codes_periodes(regle, affichage=AFFICHAGE_PC_SOUS_PERIODE)
+
+
+@register.simple_tag
+def conditions_asc_a_du_contenu(regle, referentiel=None) -> bool:
+    """True si le tiroir a quelque chose a montrer pour les periodes sous
+    condition : conditions communes, ou prescription posee sur l'une d'elles.
+    Decide du lien commun quand la feuille n'a qu'une periode sous condition
+    (une precision posee sur une interdiction a son propre lien, #755)."""
+    if regle is None:
+        return False
+    if conditions_generales_a_du_contenu(regle, referentiel):
+        return True
+    return bool(
+        _codes_periodes(regle, regimes=(_REGIME_ASC,), affichage=AFFICHAGE_PC_TIROIR)
+    )
 
 
 @register.simple_tag
@@ -619,10 +695,10 @@ def pc_par_periode(regle) -> list[dict]:
     ]
 
 
-def _periodes_sous_condition_triees(regle) -> list[tuple]:
-    """Periodes sous condition d'une feuille dans l'ordre du recapitulatif
-    (annee agricole), chacune avec sa cle stable (`asc-1`, `asc-2`...). La cle
-    relie une puce, son lien et ses badges dans le tiroir (#729)."""
+def _periodes_triees(regle, regime) -> list[tuple]:
+    """Periodes d'un regime dans l'ordre du recapitulatif (annee agricole),
+    chacune avec sa cle stable (`asc-1`, `int-1`...). La cle relie une puce,
+    son lien et ses badges (#729, #755)."""
     regle_type = getattr(regle, "type", None) or ""
     periodes = getattr(regle, "periodes", None) or []
 
@@ -631,14 +707,22 @@ def _periodes_sous_condition_triees(regle) -> list[tuple]:
         return _day_of_year(*jjmm) if jjmm else float("inf")
 
     triees = sorted(
-        (
-            p
-            for p in periodes
-            if _regime_effectif(p, regle_type) == "autorisation_sous_condition"
-        ),
+        (p for p in periodes if _regime_effectif(p, regle_type) == regime),
         key=rang,
     )
-    return [(f"asc-{i}", p) for i, p in enumerate(triees, start=1)]
+    prefixe = _PREFIXE_CLE_PERIODE[regime]
+    return [(f"{prefixe}-{i}", p) for i, p in enumerate(triees, start=1)]
+
+
+def _periodes_sous_condition_triees(regle) -> list[tuple]:
+    return _periodes_triees(regle, _REGIME_ASC)
+
+
+def _periodes_a_cle(regle) -> list[tuple]:
+    """Toutes les periodes qui peuvent porter une prescription, avec leur cle."""
+    return _periodes_triees(regle, _REGIME_ASC) + _periodes_triees(
+        regle, _REGIME_INTERDICTION
+    )
 
 
 @register.simple_tag
@@ -661,8 +745,17 @@ def calculatrice_data_json(regle, referentiel=None) -> dict:
     )
     base["codes_prescription_plafond"] = plafonds
     base["tous_plafonds"] = (
-        bool(codes) and len(plafonds) == len(codes) and not _codes_periodes(regle)
+        bool(codes)
+        and len(plafonds) == len(codes)
+        and not _codes_periodes(regle, regimes=(_REGIME_ASC,))
     )
+    # #755 : ou s'affiche chaque prescription posee sur une periode. Absente
+    # de ce dict = tiroir.
+    base["affichage_pc_periodes"] = {
+        cp: mode
+        for mode in (AFFICHAGE_PC_SOUS_PERIODE, AFFICHAGE_PC_SOUS_CALENDRIER)
+        for cp in _codes_periodes(regle, affichage=mode)
+    }
     base["conditions_hors_periode"] = _pc_post_traitement_au_tiroir(regle, referentiel)
     return base
 
@@ -711,8 +804,9 @@ def drawer_conditions_a_du_contenu(regle, referentiel=None) -> bool:
         return False
     if conditions_generales_a_du_contenu(regle, referentiel):
         return True
-    # #729 : une prescription posee sur une periode suffit a remplir le tiroir.
-    return len(_codes_periodes(regle)) > 0
+    # #729 : une prescription posee sur une periode suffit a remplir le tiroir,
+    # sauf si elle s'affiche ailleurs (#755).
+    return len(_codes_periodes(regle, affichage=AFFICHAGE_PC_TIROIR)) > 0
 
 
 @register.simple_tag
@@ -820,7 +914,9 @@ def periodes_par_section(regle, referentiel=None) -> list[dict]:
     # #729 : chaque puce sous condition porte sa cle et les prescriptions
     # posees sur sa periode (`codes`, vide si aucune). Le gabarit pose un lien
     # sous la puce quand la feuille a plusieurs periodes sous condition.
-    cles_asc = {id(p): cle for cle, p in _periodes_sous_condition_triees(regle)}
+    # #755 : meme chose pour une periode d'interdiction (cle `int-N`), avec
+    # le mode d'affichage de ses prescriptions.
+    cles_asc = {id(p): cle for cle, p in _periodes_a_cle(regle)}
 
     for regime in _ORDRE_REGIME:
         # Regle 100% plafond : les periodes ASC ont deja ete versees dans la
@@ -837,6 +933,8 @@ def periodes_par_section(regle, referentiel=None) -> list[dict]:
                 "justification": justification,
                 "cle": cles_asc.get(id(p), ""),
                 "codes": codes_prescription_periode(p),
+                "affichage": affichage_pc_periode(p),
+                "regime": regime,
             }
             for p in periodes_regime
         ]

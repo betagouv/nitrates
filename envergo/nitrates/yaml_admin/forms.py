@@ -266,6 +266,37 @@ class RegleForm(_BaseYamlForm):
                 out.append(ligne)
         return out
 
+    def affichages_prescription(self) -> dict[int, str]:
+        """Mode d'affichage choisi pour les prescriptions de chaque periode
+        (#755) : {index de periode: mode}. Le champ
+        `code_prescription_affichage` va de pair avec les deux autres listes
+        du widget. Le mode est porte par la periode : si deux prescriptions
+        d'une meme periode en demandent deux, le premier qui n'est pas le
+        tiroir l'emporte. Absent du dict = tiroir."""
+        from envergo.nitrates.yaml_tree.parcours import (
+            AFFICHAGE_PC_TIROIR,
+            AFFICHAGES_PC_PERIODE,
+        )
+
+        if not self.is_bound:
+            return {}
+        getlist = getattr(self.data, "getlist", None)
+        if not getlist:
+            return {}
+        codes = getlist("code_prescription")
+        cibles = getlist("code_prescription_periode")
+        modes = getlist("code_prescription_affichage")
+        if not (len(codes) == len(cibles) == len(modes)):
+            return {}
+        out: dict[int, str] = {}
+        for tok, cible, mode in zip(codes, cibles, modes):
+            cible = (cible or "").strip()
+            if not _normalise_pc_code(tok) or not cible.isdigit():
+                continue
+            if mode in AFFICHAGES_PC_PERIODE and mode != AFFICHAGE_PC_TIROIR:
+                out.setdefault(int(cible), mode)
+        return out
+
     def codes_prescription(self) -> list[str]:
         """Code(s) de prescription poses sur la REGLE (valables pour toutes ses
         periodes sous condition). Le champ Django `code_prescription`
@@ -294,10 +325,14 @@ class RegleForm(_BaseYamlForm):
             codes = par_periode.setdefault(index, [])
             if code not in codes:
                 codes.append(code)
+        affichages = self.affichages_prescription()
         for index, codes in par_periode.items():
             periodes[index]["code_prescription"] = (
                 codes[0] if len(codes) == 1 else codes
             )
+            # #755 : le tiroir est le defaut, on ne l'ecrit pas dans le YAML
+            if index in affichages:
+                periodes[index]["affichage_prescription"] = affichages[index]
 
     def _parse_periodes(self) -> list[dict]:
         """Lit periodes-0-du, periodes-0-au, periodes-0-regime,
